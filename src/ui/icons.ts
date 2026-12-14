@@ -8,7 +8,7 @@ function wrap(body: string, size = 18): string {
 }
 
 export const icons = {
-  brandMark: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.75"/><path d="M12 6.8L17.2 12L12 17.2L6.8 12Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>`,
+  brandMark: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="8" height="17" rx="2.2" fill="currentColor"/><rect x="13.5" y="3.5" width="8" height="17" rx="2.2" stroke="currentColor" stroke-width="1.65"/><path d="M13.5 8.2L17.4 12L13.5 15.8Z" fill="var(--match-gold)"/><circle cx="12" cy="12" r="1.75" fill="var(--hud-accent)"/></svg>`,
   atlas: wrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   calendar: wrap('<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/>'),
   sliders: wrap('<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--hud-card)"/><circle cx="15" cy="17" r="2.2" fill="var(--hud-card)"/>'),

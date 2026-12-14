@@ -98,7 +98,10 @@ function bootstrapGame(mount: HTMLElement): void {
           <div class="sidebar-header">
             <div class="sidebar-brand">
               <span class="brand-mark">${icons.brandMark}</span>
-              <h1>Recall</h1>
+              <div class="sidebar-brand-text">
+                <h1>Recall</h1>
+                <span class="brand-tagline">Single-Glance Pattern Memory</span>
+              </div>
             </div>
             <div class="top-actions">
               <button type="button" class="icon-btn" id="d-sound-btn" title="Toggle Sound (M)" aria-label="Toggle sound"></button>

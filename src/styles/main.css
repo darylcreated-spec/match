@@ -463,12 +463,25 @@ select:focus-visible {
     gap: 9px;
   }
 
+  .sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+
   .sidebar-brand h1 {
     font-family: var(--font-serif);
     font-size: 21px;
     font-weight: 600;
+    line-height: 1.05;
     margin: 0;
     letter-spacing: -0.015em;
+  }
+
+  .brand-tagline {
+    font-size: 10.5px;
+    color: var(--hud-muted);
+    letter-spacing: 0.02em;
+    margin-top: 2px;
   }
 
   .stage-card {
