@@ -65,7 +65,32 @@ export function createBoard(params: {
   for (const mIdx of chosenIndices) {
     rawPairs.push({ motifIndex: mIdx }, { motifIndex: mIdx });
   }
-  const shuffled = shuffleWithRng(rawPairs, rng);
+
+  // Pick the best of several independent shuffles to minimize adjacent matching pairs
+  // so frequent players cannot rely on accidental neighbor clusters or predictable layouts.
+  const countAdjacentPairs = (arr: Array<{ motifIndex: number }>): number => {
+    let adj = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        const m = arr[idx].motifIndex;
+        if (c + 1 < cols && arr[idx + 1].motifIndex === m) adj += 1;
+        if (r + 1 < rows && arr[idx + cols].motifIndex === m) adj += 1;
+      }
+    }
+    return adj;
+  };
+
+  let shuffled = shuffleWithRng(rawPairs, rng);
+  let bestAdj = countAdjacentPairs(shuffled);
+  for (let attempt = 0; attempt < 12 && bestAdj > 0; attempt++) {
+    const candidate = shuffleWithRng(rawPairs, rng);
+    const adj = countAdjacentPairs(candidate);
+    if (adj < bestAdj) {
+      shuffled = candidate;
+      bestAdj = adj;
+    }
+  }
 
   const tiles: TileState[] = shuffled.map((entry, index) => {
     const motif = params.theme.motifs[entry.motifIndex];

@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: 'Recall',
         short_name: 'Recall',
-        description: 'Tactile single-glance pattern memory board game across ten studio material suites.',
+        description: 'Tactile single-glance pattern memory board game across studio material suites.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

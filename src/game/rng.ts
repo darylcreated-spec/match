@@ -50,11 +50,15 @@ export function getDailyStageId(dateKey: string, stageCount = 10): number {
   return idx + 1;
 }
 
+let seedNonce = 0;
+
 export function randomSeed(): number {
+  seedNonce = (seedNonce + 1) >>> 0;
+  const timeMix = ((Date.now() & 0xffffffff) ^ Math.imul(seedNonce, 0x9e3779b1)) >>> 0;
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const buf = new Uint32Array(1);
+    const buf = new Uint32Array(2);
     crypto.getRandomValues(buf);
-    return buf[0] || 1;
+    return ((buf[0] ^ buf[1] ^ timeMix) >>> 0) || 1;
   }
-  return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0 || 1;
+  return ((timeMix ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 1;
 }

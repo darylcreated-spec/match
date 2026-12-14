@@ -493,7 +493,7 @@ export function buildSettingsContent(
     {
       key: 'unlockAllStages',
       title: 'Unlock All Stages',
-      desc: 'Open all ten Atlas suites immediately without clearing prior boards.',
+      desc: 'Open all Atlas suites immediately without clearing prior boards.',
     },
   ];
 

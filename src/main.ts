@@ -215,7 +215,7 @@ function bootstrapGame(mount: HTMLElement): void {
           </svg>
         </div>
         <h2 class="cover-title">Recall</h2>
-        <p class="cover-tagline">Single-glance pattern memory across ten studio material suites.</p>
+        <p class="cover-tagline">Single-glance pattern memory across studio material suites.</p>
         <div class="cover-diff-wrap">
           <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
             <button type="button" class="diff-tab" data-diff="easy">Easy</button>
@@ -452,7 +452,7 @@ function bootstrapGame(mount: HTMLElement): void {
       theme: currentTheme,
       cols: board.cols,
       rows: board.rows,
-      seed: board.seed,
+      seed: board.mode === 'daily' ? board.seed : randomSeed(),
       dateKey: board.dateKey,
     });
     startBoard(restarted, currentTheme, { animateDeal: !coverOpen });
@@ -654,7 +654,7 @@ function bootstrapGame(mount: HTMLElement): void {
       theme: currentTheme,
       cols: board.cols,
       rows: board.rows,
-      seed: board.seed,
+      seed: board.mode === 'daily' ? board.seed : randomSeed(),
       dateKey: board.dateKey,
     });
     startBoard(next, currentTheme, { animateDeal: true });
@@ -756,7 +756,7 @@ function bootstrapGame(mount: HTMLElement): void {
       closeModal();
       launchAtlasStage(stageId);
     });
-    openModal('Atlas — Ten Material Suites', content);
+    openModal('Atlas — Material Suites', content);
   }
 
   function openFreePlayModal(): void {
