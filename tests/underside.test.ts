@@ -101,6 +101,40 @@ describe('Single-Glance Reveal Engine', () => {
     expect(evaluateRank(20, 6)).toEqual({ rank: 'Clean Sweep', stars: 2, minFlips: 12 });
     expect(evaluateRank(21, 6)).toEqual({ rank: 'Board Cleared', stars: 1, minFlips: 12 });
   });
+
+  it('enforces Medium countdown limit and Hard single-look rule', () => {
+    const theme = STAGES[0];
+    const easyBoard = createBoard({ mode: 'atlas', difficulty: 'easy', theme, seed: 7 });
+    expect(easyBoard.timeLimitMs).toBeNull();
+
+    const medBoard = createBoard({ mode: 'atlas', difficulty: 'medium', theme, seed: 7 });
+    expect(medBoard.timeLimitMs).toBeGreaterThan(0);
+
+    const hardBoard = createBoard({ mode: 'atlas', difficulty: 'hard', theme, seed: 7 });
+    expect(hardBoard.timeLimitMs).toBeGreaterThan(0);
+
+    const a = 0;
+    const aPartner = hardBoard.tiles.findIndex((t, i) => i !== a && t.patternId === hardBoard.tiles[a].patternId);
+    const other = hardBoard.tiles.findIndex((t) => t.patternId !== hardBoard.tiles[a].patternId);
+
+    // Inspect a, then mismatch onto other (a closes, now inspected=true; other is open)
+    expect(tapTile(hardBoard, a).kind).toBe('open');
+    expect(hardBoard.tiles[a].inspected).toBe(true);
+    expect(tapTile(hardBoard, other).kind).toBe('mismatch');
+
+    // Tapping a again while non-matching `other` is open must trigger relook-fail
+    const fail = tapTile(hardBoard, a);
+    expect(fail.kind).toBe('relook-fail');
+    expect(hardBoard.failedReason).toBe('relook');
+
+    // Fresh hard board: tapping already-inspected `a` DOES succeed when its partner `aPartner` is open!
+    const hard2 = createBoard({ mode: 'atlas', difficulty: 'hard', theme, seed: 7 });
+    expect(tapTile(hard2, a).kind).toBe('open');
+    expect(tapTile(hard2, other).kind).toBe('mismatch');
+    expect(tapTile(hard2, aPartner).kind).toBe('mismatch');
+    expect(tapTile(hard2, a).kind).toBe('match');
+    expect(hard2.failedReason).toBeNull();
+  });
 });
 
 describe('Deterministic Daily Seeding', () => {

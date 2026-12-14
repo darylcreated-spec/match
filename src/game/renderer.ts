@@ -1013,6 +1013,17 @@ export class BoardRenderer {
     const sprite = this.getTileSprite(showingFace ? 'face' : 'back', tile.motifIndex, rect.size);
     ctx.drawImage(sprite, -halfW, -half, halfW * 2, rect.size);
 
+    // 4b. In Hard mode, show a subtle corner registration pin on closed tiles already inspected once
+    if (board.difficulty === 'hard' && tile.inspected && !showingFace && scaleX > 0.35) {
+      ctx.save();
+      ctx.fillStyle = theme.palette.matchGold;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(halfW - 12 * scaleX, -half + 12, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // 5. Specular Glaze Sweep Band during flip
     if (!this.reducedMotion && sinA > 0.08) {
       ctx.save();

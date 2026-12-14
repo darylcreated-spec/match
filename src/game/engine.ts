@@ -1,5 +1,6 @@
 import type {
   BoardState,
+  Difficulty,
   GameMode,
   RankEvaluation,
   SerializedSession,
@@ -8,6 +9,12 @@ import type {
   TileState,
 } from '../types/game';
 import { mulberry32, shuffleWithRng } from './rng';
+
+export function getTimeLimitMs(pairCount: number): number {
+  const rawSec = pairCount * 9.5 + Math.max(0, pairCount - 8) * 2.5;
+  const roundedSec = Math.max(45, Math.ceil(rawSec / 5) * 5);
+  return roundedSec * 1000;
+}
 
 export function evaluateRank(flips: number, pairCount: number): RankEvaluation {
   const minFlips = pairCount * 2;
@@ -25,12 +32,14 @@ export function evaluateRank(flips: number, pairCount: number): RankEvaluation {
 
 export function createBoard(params: {
   mode: GameMode;
+  difficulty?: Difficulty;
   theme: StageTheme;
   cols?: number;
   rows?: number;
   seed: number;
   dateKey?: string;
 }): BoardState {
+  const difficulty: Difficulty = params.difficulty ?? 'easy';
   const cols = params.cols ?? params.theme.cols;
   const rows = params.rows ?? params.theme.rows;
   const totalTiles = cols * rows;
@@ -67,11 +76,13 @@ export function createBoard(params: {
       name: motif.name,
       pigment: motif.pigment,
       matched: false,
+      inspected: false,
     };
   });
 
   return {
     mode: params.mode,
+    difficulty,
     stageId: params.theme.id,
     cols,
     rows,
@@ -85,8 +96,10 @@ export function createBoard(params: {
     streak: 0,
     bestStreak: 0,
     elapsedMs: 0,
+    timeLimitMs: difficulty === 'easy' ? null : getTimeLimitMs(pairCount),
     started: false,
     completed: false,
+    failedReason: null,
     trace: [],
     lastClosedName: null,
   };
@@ -97,7 +110,7 @@ export function createBoard(params: {
  * At most one unmatched tile is ever face-up at a time.
  */
 export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
-  if (state.completed) {
+  if (state.completed || state.failedReason !== null) {
     return { kind: 'ignored' };
   }
   const target = state.tiles[tileIndex];
@@ -110,9 +123,21 @@ export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
     return { kind: 'retap', index: tileIndex, patternName: target.name };
   }
 
+  // Hard mode Single-Look rule: a previously inspected tile may only be tapped to complete a match
+  if (state.difficulty === 'hard' && target.inspected) {
+    const isMatchingOpen =
+      state.activeIdx >= 0 && state.tiles[state.activeIdx].patternId === target.patternId;
+    if (!isMatchingOpen) {
+      state.started = true;
+      state.failedReason = 'relook';
+      return { kind: 'relook-fail', index: tileIndex, patternName: target.name };
+    }
+  }
+
   const isFirstFlip = !state.started;
   state.started = true;
   state.flips += 1;
+  target.inspected = true;
 
   // No tile currently open
   if (state.activeIdx === -1) {
@@ -186,17 +211,19 @@ export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
 }
 
 export function serializeBoard(state: BoardState): SerializedSession | null {
-  if (!state.started || state.completed) {
+  if (!state.started || state.completed || state.failedReason !== null) {
     return null;
   }
   return {
     mode: state.mode,
+    difficulty: state.difficulty,
     stageId: state.stageId,
     cols: state.cols,
     rows: state.rows,
     seed: state.seed,
     dateKey: state.dateKey,
     matchedIndices: state.tiles.filter((t) => t.matched).map((t) => t.index),
+    inspectedIndices: state.tiles.filter((t) => t.inspected).map((t) => t.index),
     activeIdx: state.activeIdx,
     flips: state.flips,
     streak: state.streak,
@@ -210,6 +237,7 @@ export function serializeBoard(state: BoardState): SerializedSession | null {
 export function restoreBoard(session: SerializedSession, theme: StageTheme): BoardState {
   const board = createBoard({
     mode: session.mode,
+    difficulty: session.difficulty ?? 'easy',
     theme,
     cols: session.cols,
     rows: session.rows,
@@ -217,11 +245,15 @@ export function restoreBoard(session: SerializedSession, theme: StageTheme): Boa
     dateKey: session.dateKey,
   });
   const matchedSet = new Set(session.matchedIndices);
+  const inspectedSet = new Set(session.inspectedIndices ?? []);
   let matchedCount = 0;
   for (const tile of board.tiles) {
     if (matchedSet.has(tile.index)) {
       tile.matched = true;
+      tile.inspected = true;
       matchedCount += 1;
+    } else if (inspectedSet.has(tile.index)) {
+      tile.inspected = true;
     }
   }
   board.matchedPairs = Math.floor(matchedCount / 2);
@@ -253,10 +285,16 @@ export function formatShareText(
   stageName: string,
   evalResult: RankEvaluation,
 ): string {
+  const diffSuffix =
+    state.difficulty === 'hard'
+      ? ' · Hard'
+      : state.difficulty === 'medium'
+        ? ' · Medium'
+        : '';
   const header =
     state.mode === 'daily' && state.dateKey
-      ? `RECALL · Daily ${state.dateKey}`
-      : `RECALL · ${stageName} (${state.cols}×${state.rows})`;
+      ? `RECALL · Daily ${state.dateKey}${diffSuffix}`
+      : `RECALL · ${stageName} (${state.cols}×${state.rows})${diffSuffix}`;
   const stars = '◆'.repeat(evalResult.stars) + '◇'.repeat(3 - evalResult.stars);
   const traceStr = state.trace.map((e) => (e.hit ? '▪' : '·')).join('');
   return [

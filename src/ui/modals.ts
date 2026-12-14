@@ -1,6 +1,8 @@
 import type {
   AppSettings,
   BoardState,
+  Difficulty,
+  FailReason,
   PersistedData,
   StageTheme,
 } from '../types/game';
@@ -323,6 +325,84 @@ export function buildCompletionContent(
   return wrap;
 }
 
+export function buildFailedContent(
+  board: BoardState,
+  theme: StageTheme,
+  reason: FailReason,
+  patternName: string | null,
+  onRetry: () => void,
+  onShuffle: () => void,
+  onSwitchEasy: () => void,
+): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '14px';
+
+  const heading = reason === 'time' ? 'Time Expired' : 'Single-Look Spent';
+  const detail =
+    reason === 'time'
+      ? `The ${formatTime(board.timeLimitMs ?? 0)} stage timer ran out on ${theme.name}.`
+      : patternName
+        ? `You tapped "${patternName}" again without matching it. In Hard mode, each tile may only be inspected once.`
+        : 'In Hard mode, each tile may only be inspected once unless completing a match.';
+
+  const hero = document.createElement('div');
+  hero.className = 'complete-hero';
+  hero.innerHTML = `
+    <h3 class="complete-rank">${heading}</h3>
+    <div class="complete-sub">${detail}</div>
+  `;
+  wrap.appendChild(hero);
+
+  const metrics = document.createElement('div');
+  metrics.className = 'complete-metrics';
+  metrics.innerHTML = `
+    <div class="metric-box">
+      <span class="stat-label">Pairs</span>
+      <div class="stat-value tabular">${board.matchedPairs}/${board.pairCount}</div>
+    </div>
+    <div class="metric-box">
+      <span class="stat-label">Flips</span>
+      <div class="stat-value tabular">${board.flips}</div>
+    </div>
+    <div class="metric-box">
+      <span class="stat-label">Time</span>
+      <div class="stat-value tabular">${formatTime(board.elapsedMs)}</div>
+    </div>
+  `;
+  wrap.appendChild(metrics);
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+
+  const easyBtn = document.createElement('button');
+  easyBtn.type = 'button';
+  easyBtn.className = 'pill-btn';
+  easyBtn.textContent = 'Switch to Easy';
+  easyBtn.addEventListener('click', onSwitchEasy);
+  actions.appendChild(easyBtn);
+
+  if (board.mode !== 'daily') {
+    const shuffleBtn = document.createElement('button');
+    shuffleBtn.type = 'button';
+    shuffleBtn.className = 'pill-btn';
+    shuffleBtn.innerHTML = `${icons.shuffle}<span>New Shuffle</span>`;
+    shuffleBtn.addEventListener('click', onShuffle);
+    actions.appendChild(shuffleBtn);
+  }
+
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'pill-btn primary';
+  retryBtn.innerHTML = `${icons.restart}<span>Try Again</span>`;
+  retryBtn.addEventListener('click', onRetry);
+  actions.appendChild(retryBtn);
+
+  wrap.appendChild(actions);
+  return wrap;
+}
+
 export function buildRulesContent(): HTMLElement {
   const wrap = document.createElement('div');
   wrap.style.display = 'flex';
@@ -334,7 +414,7 @@ export function buildRulesContent(): HTMLElement {
       <li><strong>Single-Glance Rule:</strong> At most one unmatched tile stays face-up at a time.</li>
       <li><strong>Match:</strong> Tap a face-down tile that matches the open underside to clear both into their recessed sockets. You can tap the next tile immediately without waiting.</li>
       <li><strong>Mismatch:</strong> If the new underside differs, the previous tile turns back face-down at once while the newly tapped tile stays open so you can chain straight into a known pair.</li>
-      <li><strong>Mastery Ranks:</strong> Clear the board in fewest flips—no fail timers or move limits. Photographic equals 2 flips per pair.</li>
+      <li><strong>Difficulty Modes:</strong> <em>Easy</em> has a calm count-up clock; <em>Medium</em> adds a countdown timer scaled to the board; <em>Hard</em> keeps the countdown timer and allows inspecting each tile only once (a seen tile is marked with a gold pin and may only be tapped again to complete its match).</li>
       <li><strong>Pan &amp; Zoom:</strong> Pinch or scroll to inspect large boards closely. Double-tap the empty desk or tray border to toggle zoom.</li>
     </ul>
     <div>
@@ -354,13 +434,47 @@ export function buildRulesContent(): HTMLElement {
   return wrap;
 }
 
+type BooleanSettingKey = 'soundEnabled' | 'hapticsEnabled' | 'reducedMotion' | 'unlockAllStages';
+
 export function buildSettingsContent(
   settings: AppSettings,
-  onToggle: (key: keyof AppSettings, next: boolean) => void,
+  onToggle: (key: BooleanSettingKey, next: boolean) => void,
+  onDifficultyChange: (difficulty: Difficulty) => void,
 ): HTMLElement {
   const wrap = document.createElement('div');
 
-  const rows: Array<{ key: keyof AppSettings; title: string; desc: string }> = [
+  // Difficulty selector row
+  const diffRow = document.createElement('div');
+  diffRow.className = 'setting-row setting-row-col';
+  diffRow.innerHTML = `
+    <div>
+      <div class="setting-title">Difficulty</div>
+      <div class="setting-desc">Easy: relaxed · Medium: stage timer · Hard: timer + single look per tile</div>
+    </div>
+  `;
+  const diffTabs = document.createElement('div');
+  diffTabs.className = 'diff-tabs';
+  const diffs: Array<{ id: Difficulty; label: string }> = [
+    { id: 'easy', label: 'Easy' },
+    { id: 'medium', label: 'Medium' },
+    { id: 'hard', label: 'Hard' },
+  ];
+  for (const d of diffs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `diff-tab${settings.difficulty === d.id ? ' active' : ''}`;
+    btn.textContent = d.label;
+    btn.addEventListener('click', () => {
+      diffTabs.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      onDifficultyChange(d.id);
+    });
+    diffTabs.appendChild(btn);
+  }
+  diffRow.appendChild(diffTabs);
+  wrap.appendChild(diffRow);
+
+  const rows: Array<{ key: BooleanSettingKey; title: string; desc: string }> = [
     {
       key: 'soundEnabled',
       title: 'Tabletop Acoustics',

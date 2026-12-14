@@ -32,6 +32,7 @@ export function createDefaultData(): PersistedData {
       hapticsEnabled: true,
       reducedMotion: prefersReducedMotion(),
       unlockAllStages: false,
+      difficulty: 'easy',
     },
     activeSession: null,
     tutorialStep: 0,
@@ -77,6 +78,10 @@ export function loadPersistedData(): PersistedData {
         hapticsEnabled: parsed.settings?.hapticsEnabled ?? defaults.settings.hapticsEnabled,
         reducedMotion: parsed.settings?.reducedMotion ?? defaults.settings.reducedMotion,
         unlockAllStages: parsed.settings?.unlockAllStages ?? false,
+        difficulty:
+          parsed.settings?.difficulty === 'medium' || parsed.settings?.difficulty === 'hard'
+            ? parsed.settings.difficulty
+            : 'easy',
       },
       activeSession:
         parsed.activeSession && typeof parsed.activeSession === 'object'

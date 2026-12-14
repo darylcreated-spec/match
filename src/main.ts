@@ -1,6 +1,6 @@
 import './styles/main.css';
 import { registerSW } from 'virtual:pwa-register';
-import type { BoardState, GameMode, PersistedData, StageTheme } from './types/game';
+import type { BoardState, Difficulty, FailReason, GameMode, PersistedData, StageTheme } from './types/game';
 import { getStageById } from './themes';
 import {
   getDailySeed,
@@ -32,6 +32,7 @@ import { icons } from './ui/icons';
 import {
   buildAtlasContent,
   buildCompletionContent,
+  buildFailedContent,
   buildFreePlayContent,
   buildRulesContent,
   buildSettingsContent,
@@ -119,6 +120,12 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="mode-tab" data-mode="atlas" role="tab">${icons.atlas}<span>Atlas</span></button>
             <button type="button" class="mode-tab" data-mode="daily" role="tab">${icons.calendar}<span>Daily</span></button>
             <button type="button" class="mode-tab" data-mode="free" role="tab">${icons.sliders}<span>Free</span></button>
+          </div>
+
+          <div class="diff-tabs" role="radiogroup" aria-label="Difficulty">
+            <button type="button" class="diff-tab" data-diff="easy">Easy</button>
+            <button type="button" class="diff-tab" data-diff="medium">Medium</button>
+            <button type="button" class="diff-tab" data-diff="hard">Hard</button>
           </div>
 
           <button type="button" class="stage-card" id="d-stage-btn" aria-label="Choose stage">
@@ -209,6 +216,14 @@ function bootstrapGame(mount: HTMLElement): void {
         </div>
         <h2 class="cover-title">Recall</h2>
         <p class="cover-tagline">Single-glance pattern memory across ten studio material suites.</p>
+        <div class="cover-diff-wrap">
+          <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
+            <button type="button" class="diff-tab" data-diff="easy">Easy</button>
+            <button type="button" class="diff-tab" data-diff="medium">Medium</button>
+            <button type="button" class="diff-tab" data-diff="hard">Hard</button>
+          </div>
+          <div class="cover-diff-note" id="cover-diff-note">Relaxed play · no timer</div>
+        </div>
         <div class="cover-actions">
           <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
           <div class="cover-secondary-row">
@@ -274,6 +289,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
+  const coverDiffNote = document.getElementById('cover-diff-note')!;
 
   const elDStageKicker = document.getElementById('d-stage-kicker')!;
   const elDStageGrid = document.getElementById('d-stage-grid')!;
@@ -402,13 +418,59 @@ function bootstrapGame(mount: HTMLElement): void {
     zoomFitBtn.disabled = !zoomed;
   }
 
+  function getDisplayTimeInfo(): { text: string; urgent: boolean } {
+    if (board.timeLimitMs !== null) {
+      const remaining = Math.max(0, board.timeLimitMs - board.elapsedMs);
+      return {
+        text: formatTime(remaining),
+        urgent: board.started && !board.completed && remaining <= 10000,
+      };
+    }
+    return { text: formatTime(board.elapsedMs), urgent: false };
+  }
+
+  function syncDifficultyControls(): void {
+    const d = data.settings.difficulty;
+    document.querySelectorAll<HTMLButtonElement>('.diff-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === d);
+    });
+    coverDiffNote.textContent =
+      d === 'hard'
+        ? 'Countdown timer · each tile flips once'
+        : d === 'medium'
+          ? 'Countdown timer per stage'
+          : 'Relaxed play · no time limit';
+  }
+
+  function applyDifficulty(next: Difficulty): void {
+    if (data.settings.difficulty === next && board.difficulty === next) return;
+    updateSettings(data, { difficulty: next });
+    syncDifficultyControls();
+    const restarted = createBoard({
+      mode: board.mode,
+      difficulty: next,
+      theme: currentTheme,
+      cols: board.cols,
+      rows: board.rows,
+      seed: board.seed,
+      dateKey: board.dateKey,
+    });
+    startBoard(restarted, currentTheme, { animateDeal: !coverOpen });
+  }
+
   function syncHud(): void {
+    const diffBadge =
+      board.difficulty === 'hard'
+        ? ' · Hard'
+        : board.difficulty === 'medium'
+          ? ' · Medium'
+          : '';
     const modeLabel =
       board.mode === 'daily'
-        ? `Daily · ${board.dateKey ?? ''}`
+        ? `Daily · ${board.dateKey ?? ''}${diffBadge}`
         : board.mode === 'free'
-          ? 'Free Play'
-          : `Stage ${currentTheme.id} · Atlas`;
+          ? `Free Play${diffBadge}`
+          : `Stage ${currentTheme.id} · Atlas${diffBadge}`;
 
     elMStageName.textContent =
       board.mode === 'daily' ? `Daily · ${currentTheme.name}` : currentTheme.name;
@@ -439,19 +501,21 @@ function bootstrapGame(mount: HTMLElement): void {
     }
 
     const pairsStr = `${board.matchedPairs}/${board.pairCount}`;
-    const timeStr = formatTime(board.elapsedMs);
+    const timeInfo = getDisplayTimeInfo();
 
     elMFlips.textContent = String(board.flips);
     elMPairs.textContent = pairsStr;
     elMStreak.textContent = String(board.streak);
     elMBest.textContent = bestStr;
-    elMTime.textContent = timeStr;
+    elMTime.textContent = timeInfo.text;
+    elMTime.classList.toggle('accent', timeInfo.urgent);
 
     elDFlips.textContent = String(board.flips);
     elDPairs.textContent = pairsStr;
     elDStreak.textContent = String(board.streak);
     elDBest.textContent = bestStr;
-    elDTime.textContent = timeStr;
+    elDTime.textContent = timeInfo.text;
+    elDTime.classList.toggle('accent', timeInfo.urgent);
 
     // Pairs progress track
     const pct = board.pairCount > 0 ? Math.min(100, (board.matchedPairs / board.pairCount) * 100) : 0;
@@ -474,10 +538,17 @@ function bootstrapGame(mount: HTMLElement): void {
     if (board.completed) {
       const evalRes = evaluateRank(board.flips, board.pairCount);
       elMStatusPrimary.textContent = evalRes.rank;
-      elMStatusSecondary.textContent = `${board.flips} flips · ${timeStr}`;
+      elMStatusSecondary.textContent = `${board.flips} flips · ${formatTime(board.elapsedMs)}`;
       elDPlateKicker.textContent = 'Completed';
       elDPlateName.textContent = evalRes.rank;
       elDPlateNote.textContent = `Cleared in ${board.flips} flips`;
+    } else if (board.failedReason !== null) {
+      const label = board.failedReason === 'time' ? 'Time Expired' : 'Single-Look Spent';
+      elMStatusPrimary.textContent = label;
+      elMStatusSecondary.textContent = `${board.matchedPairs}/${board.pairCount} pairs cleared`;
+      elDPlateKicker.textContent = 'Round Ended';
+      elDPlateName.textContent = label;
+      elDPlateNote.textContent = `${board.matchedPairs}/${board.pairCount} pairs cleared`;
     } else if (board.activeIdx >= 0) {
       const openTile = board.tiles[board.activeIdx];
       elMStatusPrimary.textContent = openTile.name;
@@ -544,7 +615,7 @@ function bootstrapGame(mount: HTMLElement): void {
 
   function launchAtlasStage(stageId: number, seed = randomSeed()): void {
     const theme = getStageById(stageId);
-    const next = createBoard({ mode: 'atlas', theme, seed });
+    const next = createBoard({ mode: 'atlas', difficulty: data.settings.difficulty, theme, seed });
     startBoard(next, theme, { animateDeal: true });
   }
 
@@ -553,19 +624,33 @@ function bootstrapGame(mount: HTMLElement): void {
     const stageId = getDailyStageId(dateKey, 10);
     const theme = getStageById(stageId);
     const seed = getDailySeed(dateKey);
-    const next = createBoard({ mode: 'daily', theme, seed, dateKey });
+    const next = createBoard({
+      mode: 'daily',
+      difficulty: data.settings.difficulty,
+      theme,
+      seed,
+      dateKey,
+    });
     startBoard(next, theme, { animateDeal: true });
   }
 
   function launchFreeBoard(stageId: number, cols: number, rows: number, seed = randomSeed()): void {
     const theme = getStageById(stageId);
-    const next = createBoard({ mode: 'free', theme, cols, rows, seed });
+    const next = createBoard({
+      mode: 'free',
+      difficulty: data.settings.difficulty,
+      theme,
+      cols,
+      rows,
+      seed,
+    });
     startBoard(next, theme, { animateDeal: true });
   }
 
   function restartSameLayout(): void {
     const next = createBoard({
       mode: board.mode,
+      difficulty: data.settings.difficulty,
       theme: currentTheme,
       cols: board.cols,
       rows: board.rows,
@@ -583,6 +668,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
     const next = createBoard({
       mode: board.mode,
+      difficulty: data.settings.difficulty,
       theme: currentTheme,
       cols: board.cols,
       rows: board.rows,
@@ -607,6 +693,15 @@ function bootstrapGame(mount: HTMLElement): void {
     if (data.tutorialStep < 2) {
       data.tutorialStep = Math.min(2, data.tutorialStep + 1);
       savePersistedData(data);
+    }
+
+    if (outcome.kind === 'relook-fail') {
+      renderer.triggerRetap(outcome.index);
+      sound.playRetap(currentTheme.acoustics);
+      saveActiveSession(data, null);
+      syncHud();
+      openFailedModal('relook', outcome.patternName);
+      return;
     }
 
     if (outcome.kind === 'open') {
@@ -703,19 +798,47 @@ function bootstrapGame(mount: HTMLElement): void {
     openModal('Board Complete', content);
   }
 
+  function openFailedModal(reason: FailReason, patternName: string | null = null): void {
+    const content = buildFailedContent(
+      board,
+      currentTheme,
+      reason,
+      patternName,
+      () => {
+        closeModal();
+        restartSameLayout();
+      },
+      () => {
+        closeModal();
+        shuffleNewLayout();
+      },
+      () => {
+        closeModal();
+        applyDifficulty('easy');
+      },
+    );
+    openModal(reason === 'time' ? 'Time Expired' : 'Single-Look Spent', content);
+  }
+
   function openRulesModal(): void {
     openModal('How to Play', buildRulesContent());
   }
 
   function openSettingsModal(): void {
-    const content = buildSettingsContent(data.settings, (key, next) => {
-      updateSettings(data, { [key]: next });
-      sound.setEnabled(data.settings.soundEnabled);
-      sound.setHapticsEnabled(data.settings.hapticsEnabled);
-      camera.setReducedMotion(data.settings.reducedMotion);
-      renderer.setReducedMotion(data.settings.reducedMotion);
-      syncSoundButton();
-    });
+    const content = buildSettingsContent(
+      data.settings,
+      (key, next) => {
+        updateSettings(data, { [key]: next });
+        sound.setEnabled(data.settings.soundEnabled);
+        sound.setHapticsEnabled(data.settings.hapticsEnabled);
+        camera.setReducedMotion(data.settings.reducedMotion);
+        renderer.setReducedMotion(data.settings.reducedMotion);
+        syncSoundButton();
+      },
+      (difficulty) => {
+        applyDifficulty(difficulty);
+      },
+    );
     openModal('Settings', content);
   }
 
@@ -751,6 +874,13 @@ function bootstrapGame(mount: HTMLElement): void {
       } else if (mode === 'free') {
         openFreePlayModal();
       }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.diff-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.diff as Difficulty;
+      if (next) applyDifficulty(next);
     });
   });
 
@@ -916,6 +1046,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverPlayBtn.textContent = `Play · ${currentTheme.name}`;
   }
   syncSoundButton();
+  syncDifficultyControls();
 
   // Main animation & timer loop
   let prevDisplayedSec = -1;
@@ -923,18 +1054,39 @@ function bootstrapGame(mount: HTMLElement): void {
     const dtSec = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    if (board.started && !board.completed && !modalOpen && !coverOpen && !document.hidden) {
+    if (
+      board.started &&
+      !board.completed &&
+      board.failedReason === null &&
+      !modalOpen &&
+      !coverOpen &&
+      !document.hidden
+    ) {
       board.elapsedMs += dtSec * 1000;
-      const sec = Math.floor(board.elapsedMs / 1000);
-      if (sec !== prevDisplayedSec) {
-        prevDisplayedSec = sec;
-        const tStr = formatTime(board.elapsedMs);
-        elMTime.textContent = tStr;
-        elDTime.textContent = tStr;
-      }
-      if (now - lastTickPersist > 4000) {
-        lastTickPersist = now;
-        saveActiveSession(data, serializeBoard(board));
+
+      if (board.timeLimitMs !== null && board.elapsedMs >= board.timeLimitMs) {
+        board.elapsedMs = board.timeLimitMs;
+        board.failedReason = 'time';
+        saveActiveSession(data, null);
+        syncHud();
+        openFailedModal('time');
+      } else {
+        const timeInfo = getDisplayTimeInfo();
+        const sec =
+          board.timeLimitMs !== null
+            ? Math.ceil(Math.max(0, board.timeLimitMs - board.elapsedMs) / 1000)
+            : Math.floor(board.elapsedMs / 1000);
+        if (sec !== prevDisplayedSec) {
+          prevDisplayedSec = sec;
+          elMTime.textContent = timeInfo.text;
+          elDTime.textContent = timeInfo.text;
+          elMTime.classList.toggle('accent', timeInfo.urgent);
+          elDTime.classList.toggle('accent', timeInfo.urgent);
+        }
+        if (now - lastTickPersist > 4000) {
+          lastTickPersist = now;
+          saveActiveSession(data, serializeBoard(board));
+        }
       }
     }
 

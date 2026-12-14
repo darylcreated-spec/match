@@ -330,11 +330,50 @@ select:focus-visible {
 }
 
 .cover-tagline {
-  margin: 8px 0 22px;
+  margin: 8px 0 16px;
   font-size: 13.5px;
   color: var(--hud-muted);
   max-width: 280px;
   line-height: 1.45;
+}
+
+.cover-diff-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.cover-diff-note {
+  font-size: 11.5px;
+  color: var(--hud-muted);
+}
+
+.diff-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  width: 100%;
+}
+
+.diff-tab {
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hud-muted);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.diff-tab.active {
+  background: var(--hud-card);
+  color: var(--hud-ink);
+  box-shadow: 0 1px 3px rgba(24, 20, 14, 0.08);
 }
 
 .cover-actions {
@@ -1114,6 +1153,12 @@ select:focus-visible {
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--hud-border);
+}
+
+.setting-row-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .setting-row:last-child {

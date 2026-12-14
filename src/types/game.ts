@@ -79,6 +79,10 @@ export interface StageTheme {
 
 export type GameMode = 'atlas' | 'daily' | 'free';
 
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export type FailReason = 'time' | 'relook';
+
 export type MasteryRank =
   | 'Photographic'
   | 'Razor Sharp'
@@ -98,6 +102,7 @@ export interface TileState {
   name: string;
   pigment: string;
   matched: boolean;
+  inspected: boolean;
 }
 
 export interface FlipTraceEntry {
@@ -108,6 +113,7 @@ export interface FlipTraceEntry {
 
 export interface BoardState {
   mode: GameMode;
+  difficulty: Difficulty;
   stageId: number;
   cols: number;
   rows: number;
@@ -121,8 +127,10 @@ export interface BoardState {
   streak: number;
   bestStreak: number;
   elapsedMs: number;
+  timeLimitMs: number | null;
   started: boolean;
   completed: boolean;
+  failedReason: FailReason | null;
   trace: FlipTraceEntry[];
   lastClosedName: string | null;
 }
@@ -147,6 +155,11 @@ export type TapOutcome =
       closedName: string;
       openedIndex: number;
       openedName: string;
+    }
+  | {
+      kind: 'relook-fail';
+      index: number;
+      patternName: string;
     };
 
 export interface StageRecord {
@@ -168,16 +181,19 @@ export interface AppSettings {
   hapticsEnabled: boolean;
   reducedMotion: boolean;
   unlockAllStages: boolean;
+  difficulty: Difficulty;
 }
 
 export interface SerializedSession {
   mode: GameMode;
+  difficulty: Difficulty;
   stageId: number;
   cols: number;
   rows: number;
   seed: number;
   dateKey?: string;
   matchedIndices: number[];
+  inspectedIndices: number[];
   activeIdx: number;
   flips: number;
   streak: number;
