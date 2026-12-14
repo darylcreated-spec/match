@@ -1040,10 +1040,10 @@ function bootstrapGame(mount: HTMLElement): void {
     const savedTheme = getStageById(data.activeSession.stageId);
     const restored = restoreBoard(data.activeSession, savedTheme);
     startBoard(restored, savedTheme, { animateDeal: false, persist: false });
-    coverPlayBtn.textContent = `Continue · ${savedTheme.name}`;
+    coverPlayBtn.textContent = `Continue Stage ${savedTheme.id}`;
   } else {
     launchAtlasStage(1);
-    coverPlayBtn.textContent = `Play · ${currentTheme.name}`;
+    coverPlayBtn.textContent = 'Play';
   }
   syncSoundButton();
   syncDifficultyControls();
