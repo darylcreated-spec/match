@@ -229,9 +229,28 @@ export function buildCompletionContent(
     ${renderStarsHtml(evalResult.stars)}
     <h3 class="complete-rank">${evalResult.rank}</h3>
     <div class="complete-sub">${subtitle}</div>
-    <div class="complete-targets tabular">3 stars ≤ ${threeStarMax} flips · 2 stars ≤ ${twoStarMax} flips</div>
   `;
   wrap.appendChild(hero);
+
+  // Tactile Mastery Scale (replaces raw comparison symbols)
+  const scaleWrap = document.createElement('div');
+  scaleWrap.className = 'mastery-scale';
+  const tiers = [
+    { label: 'Photographic', target: `${evalResult.minFlips} flips`, active: evalResult.rank === 'Photographic' },
+    { label: 'Razor Sharp', target: `Up to ${threeStarMax}`, active: evalResult.rank === 'Razor Sharp' },
+    { label: 'Clean Sweep', target: `Up to ${twoStarMax}`, active: evalResult.rank === 'Clean Sweep' },
+    { label: 'Board Cleared', target: `Over ${twoStarMax}`, active: evalResult.rank === 'Board Cleared' },
+  ];
+  scaleWrap.innerHTML = tiers
+    .map(
+      (t) => `
+      <div class="mastery-tier${t.active ? ' active' : ''}">
+        <span class="mastery-tier-name">${t.label}</span>
+        <span class="mastery-tier-val tabular">${t.target}</span>
+      </div>`,
+    )
+    .join('');
+  wrap.appendChild(scaleWrap);
 
   const metrics = document.createElement('div');
   metrics.className = 'complete-metrics';

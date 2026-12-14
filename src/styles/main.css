@@ -191,13 +191,169 @@ select:focus-visible {
 
 /* Stat Strip */
 .stat-strip {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
-  padding: 6px 12px;
+  padding: 6px 12px 9px;
   background: var(--hud-surface);
   border-bottom: 1px solid var(--hud-border);
   transition: background-color 320ms ease, border-color 320ms ease;
+}
+
+.progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--hud-border);
+  overflow: hidden;
+}
+
+.mobile-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+  height: 3px;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--match-gold);
+  transition: width 280ms ease;
+}
+
+.plate-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.plate-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+.plate-swatch.visible {
+  display: inline-block;
+}
+
+/* Understated Stage Chapter Banner */
+.chapter-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border);
+  box-shadow: 0 4px 14px rgba(20, 16, 12, 0.12);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--hud-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease, transform 240ms ease;
+  z-index: 8;
+}
+
+.chapter-banner.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.chapter-num {
+  color: var(--hud-accent);
+}
+
+.chapter-sep {
+  color: var(--hud-muted);
+}
+
+/* Tactile Title Cover Overlay */
+.title-cover {
+  position: fixed;
+  inset: 0;
+  background: rgba(243, 238, 228, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.title-cover.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cover-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 26px 26px;
+  border-radius: 18px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border);
+  box-shadow: 0 20px 48px rgba(24, 18, 12, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cover-emblem {
+  margin-bottom: 14px;
+}
+
+.cover-title {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--hud-ink);
+}
+
+.cover-tagline {
+  margin: 8px 0 22px;
+  font-size: 13.5px;
+  color: var(--hud-muted);
+  max-width: 280px;
+  line-height: 1.45;
+}
+
+.cover-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cover-play {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 14.5px;
+}
+
+.cover-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .stat-cell {
@@ -833,10 +989,43 @@ select:focus-visible {
   color: var(--hud-muted);
 }
 
-.complete-targets {
-  font-size: 11.5px;
+/* Completion Mastery Scale */
+.mastery-scale {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.mastery-tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  opacity: 0.62;
+}
+
+.mastery-tier.active {
+  opacity: 1;
+  border-color: var(--match-gold);
+  background: var(--hud-card);
+  box-shadow: inset 0 2px 0 var(--match-gold);
+}
+
+.mastery-tier-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--hud-ink);
+  line-height: 1.15;
+}
+
+.mastery-tier-val {
+  font-size: 10.5px;
   color: var(--hud-muted);
-  margin-top: 2px;
 }
 
 .complete-metrics {

@@ -63,8 +63,12 @@ function bootstrapGame(mount: HTMLElement): void {
   let completionTimer: number | null = null;
   let toastTimer: number | null = null;
   let modalOpen = false;
+  let coverOpen = true;
+  let chapterTimer: number | null = null;
   let lastFrameTime = performance.now();
   let lastTickPersist = 0;
+
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
   // Build application DOM shell
   mount.innerHTML = `
@@ -91,6 +95,7 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="stat-cell"><span class="stat-label">Streak</span><span class="stat-value tabular accent" id="m-streak">0</span></div>
         <div class="stat-cell"><span class="stat-label">Best</span><span class="stat-value tabular" id="m-best">—</span></div>
         <div class="stat-cell"><span class="stat-label">Time</span><span class="stat-value tabular" id="m-time">0:00</span></div>
+        <div class="progress-track mobile-progress" aria-hidden="true"><div class="progress-fill" id="m-progress-fill"></div></div>
       </section>
 
       <aside class="sidebar" aria-label="Game controls and status">
@@ -133,9 +138,14 @@ function bootstrapGame(mount: HTMLElement): void {
             <div class="sidebar-stat wide"><span class="stat-label">Time</span><span class="stat-value tabular" id="d-time">0:00</span></div>
           </div>
 
+          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="d-progress-fill"></div></div>
+
           <div class="plate-box" aria-live="polite">
             <span class="plate-kicker" id="d-plate-kicker">Underside</span>
-            <div class="plate-name" id="d-plate-name">Resting</div>
+            <div class="plate-name-row">
+              <span class="plate-swatch" id="d-plate-swatch" aria-hidden="true"></span>
+              <div class="plate-name" id="d-plate-name">Resting</div>
+            </div>
             <div class="plate-note" id="d-plate-note">Tap a tile to inspect its underside</div>
           </div>
         </div>
@@ -152,6 +162,12 @@ function bootstrapGame(mount: HTMLElement): void {
       <main class="playfield" id="playfield">
         <canvas class="board-canvas" id="board-canvas" tabindex="-1" aria-label="Recall tile board"></canvas>
 
+        <div class="chapter-banner" id="chapter-banner" aria-hidden="true">
+          <span class="chapter-num" id="chapter-num">I</span>
+          <span class="chapter-sep">·</span>
+          <span class="chapter-name" id="chapter-name">Kiln &amp; Cobalt</span>
+        </div>
+
         <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
           ${icons.arrow}
         </button>
@@ -165,13 +181,42 @@ function bootstrapGame(mount: HTMLElement): void {
 
       <footer class="bottombar">
         <div class="status-copy" aria-live="polite">
-          <div class="status-primary" id="m-status-primary">Tap a tile to inspect its underside</div>
+          <div class="plate-name-row">
+            <span class="plate-swatch" id="m-plate-swatch" aria-hidden="true"></span>
+            <div class="status-primary" id="m-status-primary">Tap a tile to inspect its underside</div>
+          </div>
           <div class="status-secondary" id="m-status-secondary"></div>
         </div>
         <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
           ${icons.restart}<span>Restart</span>
         </button>
       </footer>
+    </div>
+
+    <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Recall title screen">
+      <div class="cover-card">
+        <div class="cover-emblem">
+          <svg width="64" height="64" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+            <rect x="14" y="22" width="46" height="86" rx="11" fill="#8A462C"/>
+            <rect x="14" y="17" width="46" height="86" rx="11" fill="#263C5B" stroke="#182840" stroke-width="2.5"/>
+            <path d="M60 39 L37 60 L60 81" stroke="rgba(252,249,243,0.34)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="68" y="22" width="46" height="86" rx="11" fill="#C46F4E"/>
+            <rect x="68" y="17" width="46" height="86" rx="11" fill="#FCF9F3" stroke="#CFC3AE" stroke-width="2.5"/>
+            <path d="M68 39 L91 60 L68 81 Z" fill="#C88A14"/>
+            <circle cx="79" cy="60" r="4.5" fill="#FCF9F3"/>
+            <circle cx="64" cy="60" r="6" fill="#D6533C" stroke="#FCF9F3" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <h2 class="cover-title">Recall</h2>
+        <p class="cover-tagline">Single-glance pattern memory across ten studio material suites.</p>
+        <div class="cover-actions">
+          <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
+          <div class="cover-secondary-row">
+            <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
+            <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -217,6 +262,17 @@ function bootstrapGame(mount: HTMLElement): void {
   const elMTime = document.getElementById('m-time')!;
   const elMStatusPrimary = document.getElementById('m-status-primary')!;
   const elMStatusSecondary = document.getElementById('m-status-secondary')!;
+  const elMProgressFill = document.getElementById('m-progress-fill')!;
+  const elMPlateSwatch = document.getElementById('m-plate-swatch')!;
+  const elDProgressFill = document.getElementById('d-progress-fill')!;
+  const elDPlateSwatch = document.getElementById('d-plate-swatch')!;
+  const chapterBanner = document.getElementById('chapter-banner')!;
+  const chapterNum = document.getElementById('chapter-num')!;
+  const chapterName = document.getElementById('chapter-name')!;
+  const titleCover = document.getElementById('title-cover')!;
+  const coverPlayBtn = document.getElementById('cover-play-btn')!;
+  const coverDailyBtn = document.getElementById('cover-daily-btn')!;
+  const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
 
   const elDStageKicker = document.getElementById('d-stage-kicker')!;
   const elDStageGrid = document.getElementById('d-stage-grid')!;
@@ -239,7 +295,7 @@ function bootstrapGame(mount: HTMLElement): void {
 
   const camera = new BoardCamera({
     onTap(worldX, worldY) {
-      if (modalOpen) return;
+      if (modalOpen || coverOpen) return;
       sound.unlock();
       const idx = renderer.hitTestTile(worldX, worldY);
       if (idx >= 0) {
@@ -259,6 +315,35 @@ function bootstrapGame(mount: HTMLElement): void {
   renderer = new BoardRenderer(canvas, camera);
   renderer.setReducedMotion(data.settings.reducedMotion);
   camera.attach(canvas);
+
+  function dismissCover(): void {
+    if (!coverOpen) return;
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    showChapterBanner(currentTheme);
+    canvas.focus({ preventScroll: true });
+  }
+
+  function hideChapterBanner(): void {
+    if (chapterTimer !== null) {
+      window.clearTimeout(chapterTimer);
+      chapterTimer = null;
+    }
+    chapterBanner.classList.remove('visible');
+  }
+
+  function showChapterBanner(theme: StageTheme): void {
+    if (data.settings.reducedMotion || coverOpen) return;
+    hideChapterBanner();
+    chapterNum.textContent = ROMAN[theme.id - 1] ?? String(theme.id);
+    chapterName.textContent =
+      board.mode === 'daily' ? `Daily · ${theme.name}` : theme.name;
+    chapterBanner.classList.add('visible');
+    chapterTimer = window.setTimeout(() => {
+      chapterBanner.classList.remove('visible');
+    }, 1700);
+  }
 
   function showToast(message: string): void {
     toastEl.textContent = message;
@@ -367,6 +452,23 @@ function bootstrapGame(mount: HTMLElement): void {
     elDBest.textContent = bestStr;
     elDTime.textContent = timeStr;
 
+    // Pairs progress track
+    const pct = board.pairCount > 0 ? Math.min(100, (board.matchedPairs / board.pairCount) * 100) : 0;
+    elMProgressFill.style.width = `${pct}%`;
+    elDProgressFill.style.width = `${pct}%`;
+
+    // Specimen plate swatch dot
+    const activeTile = board.activeIdx >= 0 ? board.tiles[board.activeIdx] : null;
+    if (activeTile && !board.completed) {
+      elMPlateSwatch.style.backgroundColor = activeTile.pigment;
+      elDPlateSwatch.style.backgroundColor = activeTile.pigment;
+      elMPlateSwatch.classList.add('visible');
+      elDPlateSwatch.classList.add('visible');
+    } else {
+      elMPlateSwatch.classList.remove('visible');
+      elDPlateSwatch.classList.remove('visible');
+    }
+
     // Status copy + calm self-teaching first-visit whisper
     if (board.completed) {
       const evalRes = evaluateRank(board.flips, board.pairCount);
@@ -433,7 +535,10 @@ function bootstrapGame(mount: HTMLElement): void {
     }
     syncHud();
     syncZoomControls();
-    canvas.focus({ preventScroll: true });
+    if (!coverOpen) {
+      showChapterBanner(theme);
+      canvas.focus({ preventScroll: true });
+    }
   }
 
   function launchAtlasStage(stageId: number, seed = randomSeed()): void {
@@ -487,6 +592,7 @@ function bootstrapGame(mount: HTMLElement): void {
 
   function handleTileTap(index: number): void {
     clearShuffleTimers();
+    hideChapterBanner();
     const outcome = tapTile(board, index);
     if (outcome.kind === 'ignored') return;
 
@@ -658,6 +764,20 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   });
 
+  coverPlayBtn.addEventListener('click', dismissCover);
+  coverDailyBtn.addEventListener('click', () => {
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    launchDailyBoard();
+  });
+  coverAtlasBtn.addEventListener('click', () => {
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    openAtlasModal();
+  });
+
   modalCloseBtn.addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', (e) => {
     if (e.target === modalBackdrop) closeModal();
@@ -667,6 +787,13 @@ function bootstrapGame(mount: HTMLElement): void {
   window.addEventListener('keydown', (e) => {
     if (e.key === ' ') {
       camera.setSpacePressed(true);
+    }
+    if (coverOpen) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        dismissCover();
+      }
+      return;
     }
     if (e.key === 'Escape' && modalOpen) {
       e.preventDefault();
@@ -782,8 +909,10 @@ function bootstrapGame(mount: HTMLElement): void {
     const savedTheme = getStageById(data.activeSession.stageId);
     const restored = restoreBoard(data.activeSession, savedTheme);
     startBoard(restored, savedTheme, { animateDeal: false, persist: false });
+    coverPlayBtn.textContent = `Continue · ${savedTheme.name}`;
   } else {
     launchAtlasStage(1);
+    coverPlayBtn.textContent = `Play · ${currentTheme.name}`;
   }
   syncSoundButton();
 
@@ -793,7 +922,7 @@ function bootstrapGame(mount: HTMLElement): void {
     const dtSec = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    if (board.started && !board.completed && !modalOpen && !document.hidden) {
+    if (board.started && !board.completed && !modalOpen && !coverOpen && !document.hidden) {
       board.elapsedMs += dtSec * 1000;
       const sec = Math.floor(board.elapsedMs / 1000);
       if (sec !== prevDisplayedSec) {
