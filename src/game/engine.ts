@@ -1,0 +1,267 @@
+import type {
+  BoardState,
+  GameMode,
+  RankEvaluation,
+  SerializedSession,
+  StageTheme,
+  TapOutcome,
+  TileState,
+} from '../types/game';
+import { mulberry32, shuffleWithRng } from './rng';
+
+export function evaluateRank(flips: number, pairCount: number): RankEvaluation {
+  const minFlips = pairCount * 2;
+  if (flips <= minFlips) {
+    return { rank: 'Photographic', stars: 3, minFlips };
+  }
+  if (flips <= Math.round(pairCount * 2.5)) {
+    return { rank: 'Razor Sharp', stars: 3, minFlips };
+  }
+  if (flips <= Math.round(pairCount * 3.3)) {
+    return { rank: 'Clean Sweep', stars: 2, minFlips };
+  }
+  return { rank: 'Board Cleared', stars: 1, minFlips };
+}
+
+export function createBoard(params: {
+  mode: GameMode;
+  theme: StageTheme;
+  cols?: number;
+  rows?: number;
+  seed: number;
+  dateKey?: string;
+}): BoardState {
+  const cols = params.cols ?? params.theme.cols;
+  const rows = params.rows ?? params.theme.rows;
+  const totalTiles = cols * rows;
+  if (totalTiles % 2 !== 0) {
+    throw new Error(`Grid ${cols}x${rows} must have an even tile count`);
+  }
+  const pairCount = totalTiles / 2;
+  if (pairCount > params.theme.motifs.length) {
+    throw new Error(
+      `Stage ${params.theme.id} has ${params.theme.motifs.length} motifs, fewer than required ${pairCount}`,
+    );
+  }
+
+  const rng = mulberry32(params.seed);
+  // Select motifs deterministically if playing a smaller grid on a larger theme
+  const motifIndices = Array.from({ length: params.theme.motifs.length }, (_, i) => i);
+  const chosenIndices =
+    pairCount === params.theme.motifs.length
+      ? motifIndices
+      : shuffleWithRng(motifIndices, rng).slice(0, pairCount);
+
+  const rawPairs: Array<{ motifIndex: number }> = [];
+  for (const mIdx of chosenIndices) {
+    rawPairs.push({ motifIndex: mIdx }, { motifIndex: mIdx });
+  }
+  const shuffled = shuffleWithRng(rawPairs, rng);
+
+  const tiles: TileState[] = shuffled.map((entry, index) => {
+    const motif = params.theme.motifs[entry.motifIndex];
+    return {
+      index,
+      patternId: motif.id,
+      motifIndex: entry.motifIndex,
+      name: motif.name,
+      pigment: motif.pigment,
+      matched: false,
+    };
+  });
+
+  return {
+    mode: params.mode,
+    stageId: params.theme.id,
+    cols,
+    rows,
+    pairCount,
+    seed: params.seed,
+    dateKey: params.dateKey,
+    tiles,
+    activeIdx: -1,
+    flips: 0,
+    matchedPairs: 0,
+    streak: 0,
+    bestStreak: 0,
+    elapsedMs: 0,
+    started: false,
+    completed: false,
+    trace: [],
+    lastClosedName: null,
+  };
+}
+
+/**
+ * Core single-glance reveal state transition.
+ * At most one unmatched tile is ever face-up at a time.
+ */
+export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
+  if (state.completed) {
+    return { kind: 'ignored' };
+  }
+  const target = state.tiles[tileIndex];
+  if (!target || target.matched) {
+    return { kind: 'ignored' };
+  }
+
+  // Re-tapping the already-open tile: tactile micro-pulse, no flip increment, no streak reset
+  if (state.activeIdx === tileIndex) {
+    return { kind: 'retap', index: tileIndex, patternName: target.name };
+  }
+
+  const isFirstFlip = !state.started;
+  state.started = true;
+  state.flips += 1;
+
+  // No tile currently open
+  if (state.activeIdx === -1) {
+    state.activeIdx = tileIndex;
+    state.lastClosedName = null;
+    return {
+      kind: 'open',
+      index: tileIndex,
+      patternName: target.name,
+      isFirstFlip,
+    };
+  }
+
+  const openTile = state.tiles[state.activeIdx];
+
+  // Match!
+  if (openTile.patternId === target.patternId) {
+    const firstIndex = openTile.index;
+    const secondIndex = target.index;
+    openTile.matched = true;
+    target.matched = true;
+    // Immediately release activeIdx so fast players can tap the next tile mid-animation
+    state.activeIdx = -1;
+    state.matchedPairs += 1;
+    state.streak += 1;
+    if (state.streak > state.bestStreak) {
+      state.bestStreak = state.streak;
+    }
+    state.lastClosedName = null;
+    state.trace.push({
+      hit: true,
+      pigment: target.pigment,
+      patternId: target.patternId,
+    });
+
+    if (state.matchedPairs >= state.pairCount) {
+      state.completed = true;
+    }
+
+    return {
+      kind: 'match',
+      firstIndex,
+      secondIndex,
+      patternId: target.patternId,
+      patternName: target.name,
+      pigment: target.pigment,
+      streak: state.streak,
+      completed: state.completed,
+    };
+  }
+
+  // Mismatch: immediately close openTile and keep newly tapped target open
+  const closedIndex = openTile.index;
+  const closedName = openTile.name;
+  state.activeIdx = tileIndex;
+  state.streak = 0;
+  state.lastClosedName = closedName;
+  state.trace.push({
+    hit: false,
+    pigment: '#9E9689',
+    patternId: target.patternId,
+  });
+
+  return {
+    kind: 'mismatch',
+    closedIndex,
+    closedName,
+    openedIndex: tileIndex,
+    openedName: target.name,
+  };
+}
+
+export function serializeBoard(state: BoardState): SerializedSession | null {
+  if (!state.started || state.completed) {
+    return null;
+  }
+  return {
+    mode: state.mode,
+    stageId: state.stageId,
+    cols: state.cols,
+    rows: state.rows,
+    seed: state.seed,
+    dateKey: state.dateKey,
+    matchedIndices: state.tiles.filter((t) => t.matched).map((t) => t.index),
+    activeIdx: state.activeIdx,
+    flips: state.flips,
+    streak: state.streak,
+    bestStreak: state.bestStreak,
+    elapsedMs: state.elapsedMs,
+    started: state.started,
+    trace: state.trace.slice(),
+  };
+}
+
+export function restoreBoard(session: SerializedSession, theme: StageTheme): BoardState {
+  const board = createBoard({
+    mode: session.mode,
+    theme,
+    cols: session.cols,
+    rows: session.rows,
+    seed: session.seed,
+    dateKey: session.dateKey,
+  });
+  const matchedSet = new Set(session.matchedIndices);
+  let matchedCount = 0;
+  for (const tile of board.tiles) {
+    if (matchedSet.has(tile.index)) {
+      tile.matched = true;
+      matchedCount += 1;
+    }
+  }
+  board.matchedPairs = Math.floor(matchedCount / 2);
+  board.activeIdx =
+    session.activeIdx >= 0 &&
+    session.activeIdx < board.tiles.length &&
+    !board.tiles[session.activeIdx].matched
+      ? session.activeIdx
+      : -1;
+  board.flips = session.flips;
+  board.streak = session.streak;
+  board.bestStreak = session.bestStreak;
+  board.elapsedMs = session.elapsedMs;
+  board.started = session.started;
+  board.completed = board.matchedPairs >= board.pairCount;
+  board.trace = Array.isArray(session.trace) ? session.trace.slice() : [];
+  return board;
+}
+
+export function formatTime(ms: number): string {
+  const totalSec = Math.floor(Math.max(0, ms) / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+export function formatShareText(
+  state: BoardState,
+  stageName: string,
+  evalResult: RankEvaluation,
+): string {
+  const header =
+    state.mode === 'daily' && state.dateKey
+      ? `UNDERSIDE · Daily ${state.dateKey}`
+      : `UNDERSIDE · ${stageName} (${state.cols}×${state.rows})`;
+  const stars = '◆'.repeat(evalResult.stars) + '◇'.repeat(3 - evalResult.stars);
+  const traceStr = state.trace.map((e) => (e.hit ? '▪' : '·')).join('');
+  return [
+    header,
+    `${evalResult.rank} ${stars} · ${state.flips} flips · ${formatTime(state.elapsedMs)}`,
+    traceStr,
+  ].join('\n');
+}

@@ -1,0 +1,375 @@
+import type {
+  AppSettings,
+  BoardState,
+  PersistedData,
+  StageTheme,
+} from '../types/game';
+import { GRID_OPTIONS } from '../types/game';
+import { STAGES } from '../themes';
+import { evaluateRank, formatShareText, formatTime } from '../game/engine';
+import { getStageRecord, isStageUnlocked } from '../storage/persistence';
+import { icons } from './icons';
+import { renderStagePreviewCanvas } from './previewChip';
+
+export function renderStarsHtml(count: number): string {
+  let html = '<span class="star-row" aria-label="' + count + ' of 3 stars">';
+  for (let i = 1; i <= 3; i++) {
+    html += i <= count ? icons.starFilled : icons.starEmpty;
+  }
+  html += '</span>';
+  return html;
+}
+
+export async function copyTextWithFallback(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function buildAtlasContent(
+  data: PersistedData,
+  currentStageId: number,
+  onSelectStage: (stageId: number) => void,
+): HTMLElement {
+  const container = document.createElement('div');
+  container.className = 'atlas-grid';
+
+  for (const stage of STAGES) {
+    const unlocked = isStageUnlocked(data, stage.id);
+    const rec = getStageRecord(data, stage.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `atlas-item${stage.id === currentStageId ? ' current' : ''}`;
+    btn.disabled = !unlocked;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'atlas-chip';
+    renderStagePreviewCanvas(canvas, stage, !unlocked);
+    btn.appendChild(canvas);
+
+    const meta = document.createElement('div');
+    meta.className = 'atlas-meta';
+
+    const bestText =
+      rec.bestFlips !== null && rec.bestTimeMs !== null
+        ? `Best ${rec.bestFlips} flips · ${formatTime(rec.bestTimeMs)}`
+        : unlocked
+          ? `${stage.pairCount} pairs · Unplayed`
+          : 'Clear prior stage to unlock';
+
+    meta.innerHTML = `
+      <div class="atlas-name-row">
+        <span class="atlas-name">${stage.id}. ${stage.name}</span>
+        <span class="atlas-dims tabular">${stage.cols}×${stage.rows}</span>
+      </div>
+      <div class="atlas-sub">${stage.subtitle}</div>
+      <div class="atlas-stats-row">
+        <span class="tabular">${bestText}</span>
+        <span>${unlocked ? renderStarsHtml(rec.bestStars) : icons.lock}</span>
+      </div>
+    `;
+
+    btn.appendChild(meta);
+    if (unlocked) {
+      btn.addEventListener('click', () => onSelectStage(stage.id));
+    }
+    container.appendChild(btn);
+  }
+
+  return container;
+}
+
+export function buildFreePlayContent(
+  data: PersistedData,
+  initialStageId: number,
+  initialCols: number,
+  initialRows: number,
+  onLaunch: (stageId: number, cols: number, rows: number) => void,
+): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '14px';
+
+  const unlockedStages = STAGES.filter((s) => isStageUnlocked(data, s.id));
+  let selectedStage =
+    unlockedStages.find((s) => s.id === initialStageId) ?? unlockedStages[0] ?? STAGES[0];
+  let selectedCols = initialCols;
+  let selectedRows = initialRows;
+
+  // Ensure initial grid fits chosen stage capacity
+  if ((selectedCols * selectedRows) / 2 > selectedStage.motifs.length) {
+    selectedCols = selectedStage.cols;
+    selectedRows = selectedStage.rows;
+  }
+
+  const themeGroup = document.createElement('div');
+  themeGroup.className = 'form-group';
+  themeGroup.innerHTML = '<label class="form-label" for="free-theme-select">Material Suite</label>';
+  const select = document.createElement('select');
+  select.id = 'free-theme-select';
+  select.className = 'theme-select';
+  for (const stage of unlockedStages) {
+    const opt = document.createElement('option');
+    opt.value = String(stage.id);
+    opt.textContent = `${stage.id}. ${stage.name} (up to ${stage.cols}×${stage.rows})`;
+    if (stage.id === selectedStage.id) opt.selected = true;
+    select.appendChild(opt);
+  }
+  themeGroup.appendChild(select);
+
+  const gridGroup = document.createElement('div');
+  gridGroup.className = 'form-group';
+  gridGroup.innerHTML = '<span class="form-label">Board Size</span>';
+  const chips = document.createElement('div');
+  chips.className = 'grid-chips';
+  gridGroup.appendChild(chips);
+
+  const renderGridChips = () => {
+    chips.innerHTML = '';
+    for (const opt of GRID_OPTIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = opt.cols === selectedCols && opt.rows === selectedRows;
+      btn.className = `choice-chip tabular${active ? ' active' : ''}`;
+      btn.disabled = opt.pairs > selectedStage.motifs.length;
+      btn.textContent = `${opt.label} (${opt.pairs})`;
+      btn.addEventListener('click', () => {
+        selectedCols = opt.cols;
+        selectedRows = opt.rows;
+        renderGridChips();
+      });
+      chips.appendChild(btn);
+    }
+  };
+
+  select.addEventListener('change', () => {
+    const id = Number(select.value);
+    const next = unlockedStages.find((s) => s.id === id);
+    if (!next) return;
+    selectedStage = next;
+    if ((selectedCols * selectedRows) / 2 > selectedStage.motifs.length) {
+      selectedCols = selectedStage.cols;
+      selectedRows = selectedStage.rows;
+    }
+    renderGridChips();
+  });
+
+  renderGridChips();
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  const startBtn = document.createElement('button');
+  startBtn.type = 'button';
+  startBtn.className = 'pill-btn primary';
+  startBtn.innerHTML = `${icons.shuffle}<span>Deal Board</span>`;
+  startBtn.addEventListener('click', () => {
+    onLaunch(selectedStage.id, selectedCols, selectedRows);
+  });
+  actions.appendChild(startBtn);
+
+  wrap.appendChild(themeGroup);
+  wrap.appendChild(gridGroup);
+  wrap.appendChild(actions);
+  return wrap;
+}
+
+export function buildCompletionContent(
+  board: BoardState,
+  theme: StageTheme,
+  data: PersistedData,
+  onCopy: (text: string) => void,
+  onReplay: () => void,
+  onNextStage: (() => void) | null,
+): HTMLElement {
+  const evalResult = evaluateRank(board.flips, board.pairCount);
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '14px';
+
+  const subtitle =
+    board.mode === 'daily' && board.dateKey
+      ? `Daily Board · ${board.dateKey} · Streak ${data.daily.currentStreak}`
+      : `${theme.name} · ${board.cols}×${board.rows}`;
+
+  const hero = document.createElement('div');
+  hero.className = 'complete-hero';
+  hero.innerHTML = `
+    ${renderStarsHtml(evalResult.stars)}
+    <h3 class="complete-rank">${evalResult.rank}</h3>
+    <div class="complete-sub">${subtitle}</div>
+  `;
+  wrap.appendChild(hero);
+
+  const metrics = document.createElement('div');
+  metrics.className = 'complete-metrics';
+  metrics.innerHTML = `
+    <div class="metric-box">
+      <span class="stat-label">Flips</span>
+      <div class="stat-value tabular">${board.flips} <span style="font-size:11px;color:var(--hud-muted);font-weight:500;">/ ${evalResult.minFlips} min</span></div>
+    </div>
+    <div class="metric-box">
+      <span class="stat-label">Time</span>
+      <div class="stat-value tabular">${formatTime(board.elapsedMs)}</div>
+    </div>
+    <div class="metric-box">
+      <span class="stat-label">Best Streak</span>
+      <div class="stat-value tabular">${board.bestStreak}</div>
+    </div>
+  `;
+  wrap.appendChild(metrics);
+
+  // Flip-Trace woven strip
+  const traceSec = document.createElement('div');
+  traceSec.className = 'trace-section';
+  traceSec.innerHTML = '<span class="form-label">Flip-Trace Record</span>';
+  const strip = document.createElement('div');
+  strip.className = 'trace-strip';
+  for (const entry of board.trace) {
+    const pip = document.createElement('span');
+    pip.className = `trace-dot${entry.hit ? '' : ' miss'}`;
+    pip.style.backgroundColor = entry.hit ? entry.pigment : '#A59E92';
+    pip.title = entry.hit ? 'Match' : 'Miss';
+    strip.appendChild(pip);
+  }
+  traceSec.appendChild(strip);
+  wrap.appendChild(traceSec);
+
+  const shareText = formatShareText(board, theme.name, evalResult);
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'pill-btn';
+  copyBtn.innerHTML = `${icons.copy}<span>Copy Result</span>`;
+  copyBtn.addEventListener('click', () => onCopy(shareText));
+  actions.appendChild(copyBtn);
+
+  const replayBtn = document.createElement('button');
+  replayBtn.type = 'button';
+  replayBtn.className = 'pill-btn';
+  replayBtn.innerHTML = `${icons.restart}<span>Play Again</span>`;
+  replayBtn.addEventListener('click', onReplay);
+  actions.appendChild(replayBtn);
+
+  if (onNextStage) {
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'pill-btn primary';
+    nextBtn.innerHTML = `<span>Next Stage</span>${icons.chevronRight}`;
+    nextBtn.addEventListener('click', onNextStage);
+    actions.appendChild(nextBtn);
+  }
+
+  wrap.appendChild(actions);
+  return wrap;
+}
+
+export function buildRulesContent(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '14px';
+
+  wrap.innerHTML = `
+    <ul class="rules-list">
+      <li><strong>Single-Glance Rule:</strong> At most one unmatched tile stays face-up at a time.</li>
+      <li><strong>Match:</strong> Tap a face-down tile that matches the open underside to clear both into their recessed sockets. You can tap the next tile immediately without waiting.</li>
+      <li><strong>Mismatch:</strong> If the new underside differs, the previous tile turns back face-down at once while the newly tapped tile stays open so you can chain straight into a known pair.</li>
+      <li><strong>Mastery Ranks:</strong> Clear the board in fewest flips—no fail timers or move limits. Photographic equals 2 flips per pair.</li>
+      <li><strong>Pan &amp; Zoom:</strong> Pinch or scroll to inspect large boards closely. Double-tap the empty desk or tray border to toggle zoom.</li>
+    </ul>
+    <div>
+      <div class="form-label" style="margin-bottom:8px;">Keyboard Controls</div>
+      <div class="kbd-grid">
+        <div><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move focus</div>
+        <div><kbd>Enter</kbd> / <kbd>Space</kbd> Flip tile</div>
+        <div><kbd>+</kbd> / <kbd>-</kbd> Zoom in / out</div>
+        <div><kbd>0</kbd> Fit board</div>
+        <div><kbd>R</kbd> Restart board</div>
+        <div><kbd>M</kbd> Toggle sound</div>
+        <div><kbd>?</kbd> Rules</div>
+        <div><kbd>Esc</kbd> Close dialog</div>
+      </div>
+    </div>
+  `;
+  return wrap;
+}
+
+export function buildSettingsContent(
+  settings: AppSettings,
+  onToggle: (key: keyof AppSettings, next: boolean) => void,
+): HTMLElement {
+  const wrap = document.createElement('div');
+
+  const rows: Array<{ key: keyof AppSettings; title: string; desc: string }> = [
+    {
+      key: 'soundEnabled',
+      title: 'Tabletop Acoustics',
+      desc: 'Material-tuned ceramic, wood, brass, and stone sound effects.',
+    },
+    {
+      key: 'hapticsEnabled',
+      title: 'Tactile Haptics',
+      desc: 'Brief vibration feedback on flip and match on supported devices.',
+    },
+    {
+      key: 'reducedMotion',
+      title: 'Reduced Motion',
+      desc: 'Replace lifted flip arcs, flecks, and pan inertia with crisp transitions.',
+    },
+    {
+      key: 'unlockAllStages',
+      title: 'Unlock All Stages',
+      desc: 'Open all ten Atlas suites immediately without clearing prior boards.',
+    },
+  ];
+
+  for (const row of rows) {
+    const div = document.createElement('div');
+    div.className = 'setting-row';
+
+    const text = document.createElement('div');
+    text.innerHTML = `<div class="setting-title">${row.title}</div><div class="setting-desc">${row.desc}</div>`;
+
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-label', row.title);
+    sw.setAttribute('aria-checked', String(settings[row.key]));
+    sw.addEventListener('click', () => {
+      const next = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(next));
+      onToggle(row.key, next);
+    });
+
+    div.appendChild(text);
+    div.appendChild(sw);
+    wrap.appendChild(div);
+  }
+
+  return wrap;
+}

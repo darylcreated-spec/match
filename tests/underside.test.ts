@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { STAGES } from '../src/themes';
+import { createBoard, evaluateRank, tapTile } from '../src/game/engine';
+import { getDailySeed, getDailyStageId } from '../src/game/rng';
+
+describe('Underside Stage & Motif Registry', () => {
+  it('registers all 10 stages with exact pair counts summing to 123 unique motifs', () => {
+    const expectedCounts = [6, 8, 8, 10, 10, 12, 12, 15, 18, 24];
+    expect(STAGES).toHaveLength(10);
+
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    let totalMotifs = 0;
+
+    STAGES.forEach((stage, i) => {
+      const expected = expectedCounts[i];
+      expect(stage.id).toBe(i + 1);
+      expect(stage.pairCount).toBe(expected);
+      expect((stage.cols * stage.rows) / 2).toBe(expected);
+      expect(stage.motifs).toHaveLength(expected);
+
+      for (const motif of stage.motifs) {
+        expect(motif.id.trim().length).toBeGreaterThan(0);
+        expect(motif.name.trim().length).toBeGreaterThan(0);
+        expect(seenIds.has(motif.id)).toBe(false);
+        expect(seenNames.has(motif.name.toLowerCase())).toBe(false);
+        seenIds.add(motif.id);
+        seenNames.add(motif.name.toLowerCase());
+        totalMotifs += 1;
+      }
+    });
+
+    expect(totalMotifs).toBe(123);
+  });
+});
+
+describe('Single-Glance Reveal Engine', () => {
+  it('enforces single-reveal mismatch chaining, instant match unlock, and retap neutrality', () => {
+    const theme = STAGES[0];
+    const board = createBoard({ mode: 'atlas', theme, seed: 42 });
+
+    // Find two mismatching tiles and a matching pair
+    const firstIdx = 0;
+    const firstId = board.tiles[firstIdx].patternId;
+    const matchIdx = board.tiles.findIndex((t, i) => i !== firstIdx && t.patternId === firstId);
+    const mismatchIdx = board.tiles.findIndex((t) => t.patternId !== firstId);
+    const mismatchPartnerIdx = board.tiles.findIndex(
+      (t, i) => i !== mismatchIdx && t.patternId === board.tiles[mismatchIdx].patternId,
+    );
+
+    expect(matchIdx).toBeGreaterThan(0);
+    expect(mismatchIdx).toBeGreaterThan(0);
+    expect(mismatchPartnerIdx).toBeGreaterThanOrEqual(0);
+
+    // 1. Open first tile
+    const o1 = tapTile(board, firstIdx);
+    expect(o1.kind).toBe('open');
+    expect(board.activeIdx).toBe(firstIdx);
+    expect(board.flips).toBe(1);
+    expect(board.started).toBe(true);
+
+    // 2. Re-tapping open tile must NOT increment flips or reset activeIdx
+    const oRetap = tapTile(board, firstIdx);
+    expect(oRetap.kind).toBe('retap');
+    expect(board.flips).toBe(1);
+    expect(board.activeIdx).toBe(firstIdx);
+
+    // 3. Mismatch hides firstIdx and keeps mismatchIdx open as activeIdx
+    const oMiss = tapTile(board, mismatchIdx);
+    expect(oMiss.kind).toBe('mismatch');
+    if (oMiss.kind === 'mismatch') {
+      expect(oMiss.closedIndex).toBe(firstIdx);
+      expect(oMiss.openedIndex).toBe(mismatchIdx);
+    }
+    expect(board.activeIdx).toBe(mismatchIdx);
+    expect(board.flips).toBe(2);
+    expect(board.streak).toBe(0);
+
+    // 4. Chain directly into matching partner of mismatchIdx
+    const oMatch = tapTile(board, mismatchPartnerIdx);
+    expect(oMatch.kind).toBe('match');
+    expect(board.activeIdx).toBe(-1); // Immediately unlocked
+    expect(board.tiles[mismatchIdx].matched).toBe(true);
+    expect(board.tiles[mismatchPartnerIdx].matched).toBe(true);
+    expect(board.matchedPairs).toBe(1);
+    expect(board.streak).toBe(1);
+    expect(board.flips).toBe(3);
+
+    // 5. Tapping an already matched tile is ignored
+    const oIgnored = tapTile(board, mismatchIdx);
+    expect(oIgnored.kind).toBe('ignored');
+    expect(board.flips).toBe(3);
+  });
+
+  it('awards exact mastery ranks according to flip thresholds', () => {
+    expect(evaluateRank(12, 6)).toEqual({ rank: 'Photographic', stars: 3, minFlips: 12 });
+    expect(evaluateRank(15, 6)).toEqual({ rank: 'Razor Sharp', stars: 3, minFlips: 12 });
+    expect(evaluateRank(20, 6)).toEqual({ rank: 'Clean Sweep', stars: 2, minFlips: 12 });
+    expect(evaluateRank(21, 6)).toEqual({ rank: 'Board Cleared', stars: 1, minFlips: 12 });
+  });
+});
+
+describe('Deterministic Daily Seeding', () => {
+  it('returns identical layouts for the same date and distinct layouts across dates', () => {
+    const dateA = '2026-12-14';
+    const dateB = '2026-12-15';
+
+    const stageA = STAGES[getDailyStageId(dateA) - 1];
+    const b1 = createBoard({ mode: 'daily', theme: stageA, seed: getDailySeed(dateA), dateKey: dateA });
+    const b2 = createBoard({ mode: 'daily', theme: stageA, seed: getDailySeed(dateA), dateKey: dateA });
+    expect(b1.tiles.map((t) => t.patternId)).toEqual(b2.tiles.map((t) => t.patternId));
+
+    const stageB = STAGES[getDailyStageId(dateB) - 1];
+    const b3 = createBoard({ mode: 'daily', theme: stageB, seed: getDailySeed(dateB), dateKey: dateB });
+    expect(b1.tiles.map((t) => t.patternId)).not.toEqual(b3.tiles.map((t) => t.patternId));
+  });
+});
+
+describe('Repository Copy & Aesthetic Hygiene', () => {
+  it('contains zero emojis or forbidden promotional/tooling terms in source and public files', () => {
+    const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    const scanDirs = [join(rootDir, 'src'), join(rootDir, 'public')];
+    const files: string[] = [join(rootDir, 'index.html')];
+
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        const st = statSync(full);
+        if (st.isDirectory()) walk(full);
+        else if (/\.(ts|css|html|svg|webmanifest|json)$/i.test(entry)) {
+          files.push(full);
+        }
+      }
+    };
+    scanDirs.forEach(walk);
+
+    // Emoji range check (pictographs, emoticons, symbols)
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
+    const forbiddenRe = /\b(llm|llms|openai|chatgpt|claude|gemini|anthropic|copilot|antigravity|artificial intelligence)\b/i;
+
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      expect(emojiRe.test(content), `Unexpected emoji in ${file}`).toBe(false);
+      expect(forbiddenRe.test(content), `Forbidden term in ${file}`).toBe(false);
+    }
+  });
+});

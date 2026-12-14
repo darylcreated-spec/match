@@ -1,0 +1,841 @@
+import './styles/main.css';
+import { registerSW } from 'virtual:pwa-register';
+import type { BoardState, GameMode, PersistedData, StageTheme } from './types/game';
+import { getStageById } from './themes';
+import {
+  getDailySeed,
+  getDailyStageId,
+  getLocalDateKey,
+  randomSeed,
+} from './game/rng';
+import {
+  createBoard,
+  evaluateRank,
+  formatTime,
+  restoreBoard,
+  serializeBoard,
+  tapTile,
+} from './game/engine';
+import { BoardCamera } from './game/camera';
+import { BoardRenderer } from './game/renderer';
+import { SoundEngine } from './audio/soundEngine';
+import {
+  getStageRecord,
+  loadPersistedData,
+  recordAtlasCompletion,
+  recordDailyCompletion,
+  saveActiveSession,
+  savePersistedData,
+  updateSettings,
+} from './storage/persistence';
+import { icons } from './ui/icons';
+import {
+  buildAtlasContent,
+  buildCompletionContent,
+  buildFreePlayContent,
+  buildRulesContent,
+  buildSettingsContent,
+  copyTextWithFallback,
+} from './ui/modals';
+import { renderStageGallery } from './ui/gallery';
+
+const root = document.getElementById('app')!;
+
+// Check for isolated motif inspection view (?gallery=3)
+const urlParams = new URLSearchParams(window.location.search);
+const galleryParam = urlParams.get('gallery');
+if (galleryParam) {
+  const stageNum = Math.max(1, Math.min(10, Number(galleryParam) || 1));
+  renderStageGallery(root, stageNum);
+} else {
+  bootstrapGame(root);
+}
+
+function bootstrapGame(mount: HTMLElement): void {
+  const data: PersistedData = loadPersistedData();
+  const sound = new SoundEngine();
+  sound.setEnabled(data.settings.soundEnabled);
+  sound.setHapticsEnabled(data.settings.hapticsEnabled);
+
+  let currentTheme: StageTheme = getStageById(1);
+  let board: BoardState;
+  let shuffleTimers: number[] = [];
+  let completionTimer: number | null = null;
+  let toastTimer: number | null = null;
+  let modalOpen = false;
+  let lastFrameTime = performance.now();
+  let lastTickPersist = 0;
+
+  // Build application DOM shell
+  mount.innerHTML = `
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand-group">
+          <span class="brand-mark">${icons.brandMark}</span>
+          <button type="button" class="stage-pill" id="m-stage-btn" aria-label="Open Atlas stage picker">
+            <span class="stage-pill-label" id="m-stage-name"></span>
+            <span class="stage-pill-grid tabular" id="m-stage-grid"></span>
+          </button>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="m-mode-daily" title="Daily Board" aria-label="Daily Board">${icons.calendar}</button>
+          <button type="button" class="icon-btn" id="m-mode-free" title="Free Play" aria-label="Free Play">${icons.sliders}</button>
+          <button type="button" class="icon-btn" id="m-help-btn" title="Rules" aria-label="Rules">${icons.help}</button>
+          <button type="button" class="icon-btn" id="m-settings-btn" title="Settings" aria-label="Settings">${icons.settings}</button>
+        </div>
+      </header>
+
+      <section class="stat-strip" aria-label="Board statistics">
+        <div class="stat-cell"><span class="stat-label">Flips</span><span class="stat-value tabular" id="m-flips">0</span></div>
+        <div class="stat-cell"><span class="stat-label">Pairs</span><span class="stat-value tabular" id="m-pairs">0/6</span></div>
+        <div class="stat-cell"><span class="stat-label">Streak</span><span class="stat-value tabular accent" id="m-streak">0</span></div>
+        <div class="stat-cell"><span class="stat-label">Best</span><span class="stat-value tabular" id="m-best">—</span></div>
+        <div class="stat-cell"><span class="stat-label">Time</span><span class="stat-value tabular" id="m-time">0:00</span></div>
+      </section>
+
+      <aside class="sidebar" aria-label="Game controls and status">
+        <div class="sidebar-top">
+          <div class="sidebar-header">
+            <div class="sidebar-brand">
+              <span class="brand-mark">${icons.brandMark}</span>
+              <h1>Underside</h1>
+            </div>
+            <div class="top-actions">
+              <button type="button" class="icon-btn" id="d-sound-btn" title="Toggle Sound (M)" aria-label="Toggle sound"></button>
+              <button type="button" class="icon-btn" id="d-help-btn" title="Rules (?)" aria-label="Rules">${icons.help}</button>
+              <button type="button" class="icon-btn" id="d-settings-btn" title="Settings" aria-label="Settings">${icons.settings}</button>
+            </div>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="Game mode">
+            <button type="button" class="mode-tab" data-mode="atlas" role="tab">${icons.atlas}<span>Atlas</span></button>
+            <button type="button" class="mode-tab" data-mode="daily" role="tab">${icons.calendar}<span>Daily</span></button>
+            <button type="button" class="mode-tab" data-mode="free" role="tab">${icons.sliders}<span>Free</span></button>
+          </div>
+
+          <button type="button" class="stage-card" id="d-stage-btn" aria-label="Choose stage">
+            <div class="stage-card-kicker">
+              <span id="d-stage-kicker">Stage 1 · Atlas</span>
+              <span class="tabular" id="d-stage-grid">4×3</span>
+            </div>
+            <div class="stage-card-title" id="d-stage-name">Kiln &amp; Cobalt</div>
+            <div class="stage-card-sub" id="d-stage-sub">Stoneware &amp; Mediterranean majolica</div>
+          </button>
+
+          <div class="sidebar-stats">
+            <div class="sidebar-stat"><span class="stat-label">Flips</span><span class="stat-value tabular" id="d-flips">0</span></div>
+            <div class="sidebar-stat"><span class="stat-label">Pairs</span><span class="stat-value tabular" id="d-pairs">0/6</span></div>
+            <div class="sidebar-stat"><span class="stat-label">Streak</span><span class="stat-value tabular accent" id="d-streak">0</span></div>
+            <div class="sidebar-stat"><span class="stat-label">Best</span><span class="stat-value tabular" id="d-best">—</span></div>
+            <div class="sidebar-stat wide"><span class="stat-label">Time</span><span class="stat-value tabular" id="d-time">0:00</span></div>
+          </div>
+
+          <div class="plate-box" aria-live="polite">
+            <span class="plate-kicker" id="d-plate-kicker">Underside</span>
+            <div class="plate-name" id="d-plate-name">Resting</div>
+            <div class="plate-note" id="d-plate-note">Tap a tile to inspect its underside</div>
+          </div>
+        </div>
+
+        <div class="sidebar-actions">
+          <div class="sidebar-row">
+            <button type="button" class="pill-btn" id="d-restart-btn">${icons.restart}<span>Restart</span></button>
+            <button type="button" class="pill-btn" id="d-shuffle-btn">${icons.shuffle}<span>Shuffle</span></button>
+          </div>
+          <button type="button" class="pill-btn" id="d-atlas-btn">${icons.atlas}<span>Open Atlas</span></button>
+        </div>
+      </aside>
+
+      <main class="playfield" id="playfield">
+        <canvas class="board-canvas" id="board-canvas" aria-label="Underside tile board"></canvas>
+
+        <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
+          ${icons.arrow}
+        </button>
+
+        <div class="zoom-capsule" id="zoom-capsule" aria-label="Zoom controls">
+          <button type="button" class="zoom-btn" id="zoom-out-btn" title="Zoom out (-)" aria-label="Zoom out">${icons.zoomOut}</button>
+          <button type="button" class="zoom-btn" id="zoom-fit-btn" title="Fit board (0)" aria-label="Fit board">${icons.fitView}</button>
+          <button type="button" class="zoom-btn" id="zoom-in-btn" title="Zoom in (+)" aria-label="Zoom in">${icons.zoomIn}</button>
+        </div>
+      </main>
+
+      <footer class="bottombar">
+        <div class="status-copy" aria-live="polite">
+          <div class="status-primary" id="m-status-primary">Tap a tile to inspect its underside</div>
+          <div class="status-secondary" id="m-status-secondary"></div>
+        </div>
+        <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
+          ${icons.restart}<span>Restart</span>
+        </button>
+      </footer>
+    </div>
+
+    <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-title">Atlas</h2>
+          <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close dialog">${icons.close}</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="update-pill" id="update-pill" role="status">
+      <span>Update available</span>
+      <button type="button" id="update-reload-btn">Reload</button>
+    </div>
+  `;
+
+  // DOM references
+  const playfield = document.getElementById('playfield')!;
+  const canvas = document.getElementById('board-canvas') as HTMLCanvasElement;
+  const zoomCapsule = document.getElementById('zoom-capsule')!;
+  const zoomOutBtn = document.getElementById('zoom-out-btn') as HTMLButtonElement;
+  const zoomFitBtn = document.getElementById('zoom-fit-btn') as HTMLButtonElement;
+  const zoomInBtn = document.getElementById('zoom-in-btn') as HTMLButtonElement;
+  const tileBeacon = document.getElementById('tile-beacon') as HTMLButtonElement;
+  const modalBackdrop = document.getElementById('modal-backdrop')!;
+  const modalTitle = document.getElementById('modal-title')!;
+  const modalBody = document.getElementById('modal-body')!;
+  const modalCloseBtn = document.getElementById('modal-close-btn')!;
+  const toastEl = document.getElementById('toast')!;
+  const updatePill = document.getElementById('update-pill')!;
+  const updateReloadBtn = document.getElementById('update-reload-btn')!;
+
+  const elMStageName = document.getElementById('m-stage-name')!;
+  const elMStageGrid = document.getElementById('m-stage-grid')!;
+  const elMFlips = document.getElementById('m-flips')!;
+  const elMPairs = document.getElementById('m-pairs')!;
+  const elMStreak = document.getElementById('m-streak')!;
+  const elMBest = document.getElementById('m-best')!;
+  const elMTime = document.getElementById('m-time')!;
+  const elMStatusPrimary = document.getElementById('m-status-primary')!;
+  const elMStatusSecondary = document.getElementById('m-status-secondary')!;
+
+  const elDStageKicker = document.getElementById('d-stage-kicker')!;
+  const elDStageGrid = document.getElementById('d-stage-grid')!;
+  const elDStageName = document.getElementById('d-stage-name')!;
+  const elDStageSub = document.getElementById('d-stage-sub')!;
+  const elDFlips = document.getElementById('d-flips')!;
+  const elDPairs = document.getElementById('d-pairs')!;
+  const elDStreak = document.getElementById('d-streak')!;
+  const elDBest = document.getElementById('d-best')!;
+  const elDTime = document.getElementById('d-time')!;
+  const elDPlateKicker = document.getElementById('d-plate-kicker')!;
+  const elDPlateName = document.getElementById('d-plate-name')!;
+  const elDPlateNote = document.getElementById('d-plate-note')!;
+  const elDSoundBtn = document.getElementById('d-sound-btn')!;
+  const elMModeDaily = document.getElementById('m-mode-daily')!;
+  const elMModeFree = document.getElementById('m-mode-free')!;
+
+  let renderer!: BoardRenderer;
+
+  const camera = new BoardCamera({
+    onTap(worldX, worldY) {
+      if (modalOpen) return;
+      sound.unlock();
+      const idx = renderer.hitTestTile(worldX, worldY);
+      if (idx >= 0) {
+        renderer.setFocusedTile(-1);
+        handleTileTap(idx);
+      }
+    },
+    isPointOnTile(worldX, worldY) {
+      return renderer.isPointOnPlayableTile(worldX, worldY);
+    },
+    onCameraChange() {
+      syncZoomControls();
+    },
+  });
+  camera.setReducedMotion(data.settings.reducedMotion);
+
+  renderer = new BoardRenderer(canvas, camera);
+  renderer.setReducedMotion(data.settings.reducedMotion);
+  camera.attach(canvas);
+
+  function showToast(message: string): void {
+    toastEl.textContent = message;
+    toastEl.classList.add('visible');
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove('visible');
+    }, 2000);
+  }
+
+  function applyStagePalette(theme: StageTheme): void {
+    const p = theme.palette;
+    const s = document.documentElement.style;
+    s.setProperty('--hud-bg', p.hudBg);
+    s.setProperty('--hud-surface', p.hudSurface);
+    s.setProperty('--hud-card', p.hudCard);
+    s.setProperty('--hud-border', p.hudBorder);
+    s.setProperty('--hud-ink', p.hudInk);
+    s.setProperty('--hud-muted', p.hudMuted);
+    s.setProperty('--hud-accent', p.hudAccent);
+    s.setProperty('--match-gold', p.matchGold);
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', p.themeColor);
+    }
+  }
+
+  function clearShuffleTimers(): void {
+    for (const id of shuffleTimers) window.clearTimeout(id);
+    shuffleTimers = [];
+  }
+
+  function playStaggeredShuffle(theme: StageTheme, count: number): void {
+    clearShuffleTimers();
+    if (data.settings.reducedMotion || !data.settings.soundEnabled) return;
+    const ticks = Math.min(count, 8);
+    for (let i = 0; i < ticks; i++) {
+      const id = window.setTimeout(() => {
+        sound.playShuffleTick(theme.acoustics, i);
+      }, i * 32);
+      shuffleTimers.push(id);
+    }
+  }
+
+  function syncSoundButton(): void {
+    elDSoundBtn.innerHTML = data.settings.soundEnabled ? icons.soundOn : icons.soundOff;
+  }
+
+  function syncZoomControls(): void {
+    const zoomed = camera.isZoomed();
+    zoomCapsule.classList.toggle('zoomed', zoomed);
+    zoomOutBtn.disabled = camera.scale <= camera.minScale * 1.01;
+    zoomInBtn.disabled = camera.scale >= camera.maxScale * 0.99;
+    zoomFitBtn.disabled = !zoomed;
+  }
+
+  function syncHud(): void {
+    const modeLabel =
+      board.mode === 'daily'
+        ? `Daily · ${board.dateKey ?? ''}`
+        : board.mode === 'free'
+          ? 'Free Play'
+          : `Stage ${currentTheme.id} · Atlas`;
+
+    elMStageName.textContent =
+      board.mode === 'daily' ? `Daily · ${currentTheme.name}` : currentTheme.name;
+    elMStageGrid.textContent = `${board.cols}×${board.rows}`;
+    elDStageKicker.textContent = modeLabel;
+    elDStageGrid.textContent = `${board.cols}×${board.rows}`;
+    elDStageName.textContent = currentTheme.name;
+    elDStageSub.textContent = currentTheme.subtitle;
+
+    // Mode highlights
+    document.querySelectorAll<HTMLButtonElement>('.mode-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.mode === board.mode);
+    });
+    elMModeDaily.classList.toggle('active', board.mode === 'daily');
+    elMModeFree.classList.toggle('active', board.mode === 'free');
+
+    // Best flips display
+    let bestStr = '—';
+    if (board.mode === 'atlas') {
+      const rec = getStageRecord(data, currentTheme.id);
+      if (rec.bestFlips !== null) bestStr = String(rec.bestFlips);
+    } else if (board.mode === 'daily' && board.dateKey) {
+      const rec = data.daily.bestByDate[board.dateKey];
+      if (rec) bestStr = String(rec.flips);
+    }
+
+    const pairsStr = `${board.matchedPairs}/${board.pairCount}`;
+    const timeStr = formatTime(board.elapsedMs);
+
+    elMFlips.textContent = String(board.flips);
+    elMPairs.textContent = pairsStr;
+    elMStreak.textContent = String(board.streak);
+    elMBest.textContent = bestStr;
+    elMTime.textContent = timeStr;
+
+    elDFlips.textContent = String(board.flips);
+    elDPairs.textContent = pairsStr;
+    elDStreak.textContent = String(board.streak);
+    elDBest.textContent = bestStr;
+    elDTime.textContent = timeStr;
+
+    // Status copy + calm self-teaching first-visit whisper
+    if (board.completed) {
+      const evalRes = evaluateRank(board.flips, board.pairCount);
+      elMStatusPrimary.textContent = evalRes.rank;
+      elMStatusSecondary.textContent = `${board.flips} flips · ${timeStr}`;
+      elDPlateKicker.textContent = 'Completed';
+      elDPlateName.textContent = evalRes.rank;
+      elDPlateNote.textContent = `Cleared in ${board.flips} flips`;
+    } else if (board.activeIdx >= 0) {
+      const openTile = board.tiles[board.activeIdx];
+      elMStatusPrimary.textContent = openTile.name;
+      if (data.tutorialStep === 1) {
+        elMStatusSecondary.textContent = 'Tap another tile—a miss turns this one back over';
+        elDPlateNote.textContent = 'Tap another tile—a miss turns this one back over';
+      } else if (board.lastClosedName) {
+        elMStatusSecondary.textContent = `Closed: ${board.lastClosedName}`;
+        elDPlateNote.textContent = `Closed: ${board.lastClosedName}`;
+      } else {
+        elMStatusSecondary.textContent = 'Open underside';
+        elDPlateNote.textContent = 'Find its matching underside';
+      }
+      elDPlateKicker.textContent = 'Open Pattern';
+      elDPlateName.textContent = openTile.name;
+    } else {
+      if (data.tutorialStep === 0 && board.flips === 0) {
+        elMStatusPrimary.textContent = 'Tap a tile to inspect its underside';
+        elMStatusSecondary.textContent = '';
+        elDPlateKicker.textContent = 'First Glance';
+        elDPlateName.textContent = 'Ready';
+        elDPlateNote.textContent = 'Tap a tile to inspect its underside';
+      } else {
+        elMStatusPrimary.textContent = `${board.pairCount - board.matchedPairs} pairs remaining`;
+        elMStatusSecondary.textContent =
+          board.streak >= 2 ? `${board.streak} match streak` : 'Select any face-down tile';
+        elDPlateKicker.textContent = 'Underside';
+        elDPlateName.textContent = `${board.pairCount - board.matchedPairs} pairs left`;
+        elDPlateNote.textContent =
+          board.streak >= 2 ? `${board.streak} consecutive matches` : 'Tap any tile to reveal';
+      }
+    }
+  }
+
+  function startBoard(
+    newBoard: BoardState,
+    theme: StageTheme,
+    options: { animateDeal?: boolean; persist?: boolean } = {},
+  ): void {
+    if (completionTimer !== null) {
+      window.clearTimeout(completionTimer);
+      completionTimer = null;
+    }
+    currentTheme = theme;
+    board = newBoard;
+    applyStagePalette(theme);
+    renderer.setBoard(board, theme, {
+      animateDeal: options.animateDeal ?? true,
+      resetView: true,
+    });
+    if (options.animateDeal ?? true) {
+      playStaggeredShuffle(theme, board.tiles.length);
+    }
+    if (options.persist !== false) {
+      saveActiveSession(data, serializeBoard(board));
+    }
+    syncHud();
+    syncZoomControls();
+  }
+
+  function launchAtlasStage(stageId: number, seed = randomSeed()): void {
+    const theme = getStageById(stageId);
+    const next = createBoard({ mode: 'atlas', theme, seed });
+    startBoard(next, theme, { animateDeal: true });
+  }
+
+  function launchDailyBoard(): void {
+    const dateKey = getLocalDateKey();
+    const stageId = getDailyStageId(dateKey, 10);
+    const theme = getStageById(stageId);
+    const seed = getDailySeed(dateKey);
+    const next = createBoard({ mode: 'daily', theme, seed, dateKey });
+    startBoard(next, theme, { animateDeal: true });
+  }
+
+  function launchFreeBoard(stageId: number, cols: number, rows: number, seed = randomSeed()): void {
+    const theme = getStageById(stageId);
+    const next = createBoard({ mode: 'free', theme, cols, rows, seed });
+    startBoard(next, theme, { animateDeal: true });
+  }
+
+  function restartSameLayout(): void {
+    const next = createBoard({
+      mode: board.mode,
+      theme: currentTheme,
+      cols: board.cols,
+      rows: board.rows,
+      seed: board.seed,
+      dateKey: board.dateKey,
+    });
+    startBoard(next, currentTheme, { animateDeal: true });
+  }
+
+  function shuffleNewLayout(): void {
+    if (board.mode === 'daily') {
+      restartSameLayout();
+      showToast('Daily board uses today’s shared layout');
+      return;
+    }
+    const next = createBoard({
+      mode: board.mode,
+      theme: currentTheme,
+      cols: board.cols,
+      rows: board.rows,
+      seed: randomSeed(),
+    });
+    startBoard(next, currentTheme, { animateDeal: true });
+  }
+
+  function handleTileTap(index: number): void {
+    clearShuffleTimers();
+    const outcome = tapTile(board, index);
+    if (outcome.kind === 'ignored') return;
+
+    if (outcome.kind === 'retap') {
+      renderer.triggerRetap(outcome.index);
+      sound.playRetap(currentTheme.acoustics);
+      return;
+    }
+
+    // Advance calm self-teaching whisper through first two taps
+    if (data.tutorialStep < 2) {
+      data.tutorialStep = Math.min(2, data.tutorialStep + 1);
+      savePersistedData(data);
+    }
+
+    if (outcome.kind === 'open') {
+      renderer.triggerOpen(outcome.index);
+      sound.playFlip(currentTheme.acoustics);
+    } else if (outcome.kind === 'mismatch') {
+      renderer.triggerMismatch(outcome.closedIndex, outcome.openedIndex);
+      sound.playMismatch(currentTheme.acoustics);
+    } else if (outcome.kind === 'match') {
+      renderer.triggerMatch(outcome.firstIndex, outcome.secondIndex, outcome.pigment);
+      sound.playMatch(currentTheme.acoustics, outcome.streak);
+
+      if (outcome.completed) {
+        const evalRes = evaluateRank(board.flips, board.pairCount);
+        if (board.mode === 'atlas') {
+          recordAtlasCompletion(data, currentTheme.id, board.flips, board.elapsedMs, evalRes);
+        } else if (board.mode === 'daily' && board.dateKey) {
+          recordDailyCompletion(data, board.dateKey, board.flips, board.elapsedMs, evalRes);
+        } else {
+          saveActiveSession(data, null);
+        }
+        completionTimer = window.setTimeout(() => {
+          sound.playComplete(currentTheme.acoustics);
+          openCompletionModal();
+        }, data.settings.reducedMotion ? 260 : 620);
+      }
+    }
+
+    if (!board.completed) {
+      saveActiveSession(data, serializeBoard(board));
+    }
+    syncHud();
+  }
+
+  // Modal helpers
+  function openModal(title: string, content: HTMLElement): void {
+    modalTitle.textContent = title;
+    modalBody.innerHTML = '';
+    modalBody.appendChild(content);
+    modalBackdrop.classList.add('open');
+    modalOpen = true;
+  }
+
+  function closeModal(): void {
+    modalBackdrop.classList.remove('open');
+    modalOpen = false;
+  }
+
+  function openAtlasModal(): void {
+    const content = buildAtlasContent(data, currentTheme.id, (stageId) => {
+      closeModal();
+      launchAtlasStage(stageId);
+    });
+    openModal('Atlas — Ten Material Suites', content);
+  }
+
+  function openFreePlayModal(): void {
+    const content = buildFreePlayContent(
+      data,
+      currentTheme.id,
+      board.cols,
+      board.rows,
+      (stageId, cols, rows) => {
+        closeModal();
+        launchFreeBoard(stageId, cols, rows);
+      },
+    );
+    openModal('Free Play', content);
+  }
+
+  function openCompletionModal(): void {
+    const hasNext = board.mode === 'atlas' && currentTheme.id < 10;
+    const content = buildCompletionContent(
+      board,
+      currentTheme,
+      data,
+      async (text) => {
+        const ok = await copyTextWithFallback(text);
+        showToast(ok ? 'Result copied to clipboard' : 'Could not copy result');
+      },
+      () => {
+        closeModal();
+        if (board.mode === 'daily') restartSameLayout();
+        else shuffleNewLayout();
+      },
+      hasNext
+        ? () => {
+            closeModal();
+            launchAtlasStage(currentTheme.id + 1);
+          }
+        : null,
+    );
+    openModal('Board Complete', content);
+  }
+
+  function openRulesModal(): void {
+    openModal('How to Play', buildRulesContent());
+  }
+
+  function openSettingsModal(): void {
+    const content = buildSettingsContent(data.settings, (key, next) => {
+      updateSettings(data, { [key]: next });
+      sound.setEnabled(data.settings.soundEnabled);
+      sound.setHapticsEnabled(data.settings.hapticsEnabled);
+      camera.setReducedMotion(data.settings.reducedMotion);
+      renderer.setReducedMotion(data.settings.reducedMotion);
+      syncSoundButton();
+    });
+    openModal('Settings', content);
+  }
+
+  // Bind UI buttons
+  document.getElementById('m-stage-btn')!.addEventListener('click', openAtlasModal);
+  document.getElementById('d-stage-btn')!.addEventListener('click', openAtlasModal);
+  document.getElementById('d-atlas-btn')!.addEventListener('click', openAtlasModal);
+  document.getElementById('m-mode-daily')!.addEventListener('click', launchDailyBoard);
+  document.getElementById('m-mode-free')!.addEventListener('click', openFreePlayModal);
+  document.getElementById('m-help-btn')!.addEventListener('click', openRulesModal);
+  document.getElementById('d-help-btn')!.addEventListener('click', openRulesModal);
+  document.getElementById('m-settings-btn')!.addEventListener('click', openSettingsModal);
+  document.getElementById('d-settings-btn')!.addEventListener('click', openSettingsModal);
+  document.getElementById('m-restart-btn')!.addEventListener('click', restartSameLayout);
+  document.getElementById('d-restart-btn')!.addEventListener('click', restartSameLayout);
+  document.getElementById('d-shuffle-btn')!.addEventListener('click', shuffleNewLayout);
+
+  elDSoundBtn.addEventListener('click', () => {
+    const next = !data.settings.soundEnabled;
+    updateSettings(data, { soundEnabled: next });
+    sound.setEnabled(next);
+    syncSoundButton();
+    showToast(next ? 'Sound on' : 'Sound muted');
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.mode-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode as GameMode;
+      if (mode === 'atlas') {
+        openAtlasModal();
+      } else if (mode === 'daily') {
+        launchDailyBoard();
+      } else if (mode === 'free') {
+        openFreePlayModal();
+      }
+    });
+  });
+
+  zoomInBtn.addEventListener('click', () => camera.zoomBy(1.32));
+  zoomOutBtn.addEventListener('click', () => camera.zoomBy(1 / 1.32));
+  zoomFitBtn.addEventListener('click', () => camera.fitToBoard(true));
+
+  tileBeacon.addEventListener('click', () => {
+    const info = renderer.getActiveTileBeaconInfo();
+    if (info.visible) {
+      camera.panToWorldPoint(info.worldX, info.worldY, true);
+    }
+  });
+
+  modalCloseBtn.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+
+  // Keyboard support
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' ') {
+      camera.setSpacePressed(true);
+    }
+    if (e.key === 'Escape' && modalOpen) {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
+    if (modalOpen) return;
+
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+      e.preventDefault();
+      openRulesModal();
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      const next = !data.settings.soundEnabled;
+      updateSettings(data, { soundEnabled: next });
+      sound.setEnabled(next);
+      syncSoundButton();
+      showToast(next ? 'Sound on' : 'Sound muted');
+      return;
+    }
+    if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      restartSameLayout();
+      return;
+    }
+    if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      camera.zoomBy(1.28);
+      return;
+    }
+    if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      camera.zoomBy(1 / 1.28);
+      return;
+    }
+    if (e.key === '0') {
+      e.preventDefault();
+      camera.fitToBoard(true);
+      return;
+    }
+
+    const dirMap: Record<string, [number, number]> = {
+      ArrowUp: [0, -1],
+      w: [0, -1],
+      W: [0, -1],
+      ArrowDown: [0, 1],
+      s: [0, 1],
+      S: [0, 1],
+      ArrowLeft: [-1, 0],
+      a: [-1, 0],
+      A: [-1, 0],
+      ArrowRight: [1, 0],
+      d: [1, 0],
+      D: [1, 0],
+    };
+
+    if (e.key in dirMap) {
+      e.preventDefault();
+      const [dc, dr] = dirMap[e.key];
+      let cur = renderer.getFocusedTile();
+      if (cur < 0) {
+        cur = board.activeIdx >= 0 ? board.activeIdx : 0;
+      } else {
+        const col = (cur % board.cols + dc + board.cols) % board.cols;
+        const row = (Math.floor(cur / board.cols) + dr + board.rows) % board.rows;
+        cur = row * board.cols + col;
+      }
+      renderer.setFocusedTile(cur);
+      const geom = renderer.getGeometry();
+      if (geom && geom.tiles[cur]) {
+        camera.ensureWorldPointVisible(geom.tiles[cur].cx, geom.tiles[cur].cy);
+      }
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      const cur = renderer.getFocusedTile();
+      if (cur >= 0) {
+        e.preventDefault();
+        sound.unlock();
+        handleTileTap(cur);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === ' ') {
+      camera.setSpacePressed(false);
+    }
+  });
+
+  // ResizeObserver for crisp viewport sizing
+  const ro = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) {
+        renderer.resize(width, height, false);
+      }
+    }
+  });
+  ro.observe(playfield);
+
+  // Initial board setup: resume saved active session or launch Stage 1 directly
+  const initialRect = playfield.getBoundingClientRect();
+  renderer.resize(initialRect.width || window.innerWidth, initialRect.height || window.innerHeight, true);
+
+  if (data.activeSession) {
+    const savedTheme = getStageById(data.activeSession.stageId);
+    const restored = restoreBoard(data.activeSession, savedTheme);
+    startBoard(restored, savedTheme, { animateDeal: false, persist: false });
+  } else {
+    launchAtlasStage(1);
+  }
+  syncSoundButton();
+
+  // Main animation & timer loop
+  let prevDisplayedSec = -1;
+  function frame(now: number): void {
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    if (board.started && !board.completed && !modalOpen && !document.hidden) {
+      board.elapsedMs += dtSec * 1000;
+      const sec = Math.floor(board.elapsedMs / 1000);
+      if (sec !== prevDisplayedSec) {
+        prevDisplayedSec = sec;
+        const tStr = formatTime(board.elapsedMs);
+        elMTime.textContent = tStr;
+        elDTime.textContent = tStr;
+      }
+      if (now - lastTickPersist > 4000) {
+        lastTickPersist = now;
+        saveActiveSession(data, serializeBoard(board));
+      }
+    }
+
+    renderer.stepAndRender(now, dtSec);
+
+    // Update active-tile edge beacon when zoomed in
+    const beacon = renderer.getActiveTileBeaconInfo();
+    if (beacon.visible) {
+      tileBeacon.classList.add('visible');
+      tileBeacon.style.left = `${beacon.screenX}px`;
+      tileBeacon.style.top = `${beacon.screenY}px`;
+      tileBeacon.style.transform = `translate(-50%, -50%) rotate(${beacon.angleRad}rad)`;
+    } else {
+      tileBeacon.classList.remove('visible');
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Save elapsed time on page hide
+  window.addEventListener('pagehide', () => {
+    if (board.started && !board.completed) {
+      saveActiveSession(data, serializeBoard(board));
+    }
+  });
+
+  // Register offline-first Service Worker with non-blocking update pill
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      updatePill.classList.add('visible');
+    },
+    onOfflineReady() {
+      // Ready for offline play
+    },
+  });
+
+  updateReloadBtn.addEventListener('click', () => {
+    updatePill.classList.remove('visible');
+    void updateSW(true);
+  });
+}
