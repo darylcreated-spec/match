@@ -216,6 +216,7 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
           </div>
         </div>
+        <a class="cover-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
       </div>
     </div>
 
