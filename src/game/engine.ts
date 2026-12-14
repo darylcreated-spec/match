@@ -255,8 +255,8 @@ export function formatShareText(
 ): string {
   const header =
     state.mode === 'daily' && state.dateKey
-      ? `UNDERSIDE · Daily ${state.dateKey}`
-      : `UNDERSIDE · ${stageName} (${state.cols}×${state.rows})`;
+      ? `RECALL · Daily ${state.dateKey}`
+      : `RECALL · ${stageName} (${state.cols}×${state.rows})`;
   const stars = '◆'.repeat(evalResult.stars) + '◇'.repeat(3 - evalResult.stars);
   const traceStr = state.trace.map((e) => (e.hit ? '▪' : '·')).join('');
   return [

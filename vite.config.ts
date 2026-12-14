@@ -16,8 +16,8 @@ export default defineConfig({
         'icons/icon-512-maskable.png',
       ],
       manifest: {
-        name: 'Underside',
-        short_name: 'Underside',
+        name: 'Recall',
+        short_name: 'Recall',
         description: 'Tactile single-glance pattern memory board game across ten studio material suites.',
         start_url: '/',
         scope: '/',

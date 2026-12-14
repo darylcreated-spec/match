@@ -6,7 +6,7 @@ import type {
   StageRecord,
 } from '../types/game';
 
-const STORAGE_KEY = 'underside.save.v1';
+const STORAGE_KEY = 'recall.save.v1';
 const SCHEMA_VERSION = 1;
 
 function prefersReducedMotion(): boolean {

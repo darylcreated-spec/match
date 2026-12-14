@@ -39,7 +39,7 @@ export function getLocalDateKey(date: Date = new Date()): string {
 }
 
 export function getDailySeed(dateKey: string): number {
-  return hashString(`underside-daily-${dateKey}`);
+  return hashString(`recall-daily-${dateKey}`);
 }
 
 export function getDailyStageId(dateKey: string, stageCount = 10): number {

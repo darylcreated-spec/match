@@ -98,7 +98,7 @@ function bootstrapGame(mount: HTMLElement): void {
           <div class="sidebar-header">
             <div class="sidebar-brand">
               <span class="brand-mark">${icons.brandMark}</span>
-              <h1>Underside</h1>
+              <h1>Recall</h1>
             </div>
             <div class="top-actions">
               <button type="button" class="icon-btn" id="d-sound-btn" title="Toggle Sound (M)" aria-label="Toggle sound"></button>
@@ -147,7 +147,7 @@ function bootstrapGame(mount: HTMLElement): void {
       </aside>
 
       <main class="playfield" id="playfield">
-        <canvas class="board-canvas" id="board-canvas" aria-label="Underside tile board"></canvas>
+        <canvas class="board-canvas" id="board-canvas" aria-label="Recall tile board"></canvas>
 
         <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
           ${icons.arrow}
