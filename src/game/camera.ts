@@ -104,6 +104,7 @@ export class BoardCamera {
     this.boardW = Math.max(1, boardW);
     this.boardH = Math.max(1, boardH);
 
+    const wasAtFit = !this.isZoomed();
     const padX = this.viewportW < 520 ? 18 : 34;
     const padY = this.viewportH < 640 ? 18 : 32;
     const fitX = (this.viewportW - padX * 2) / this.boardW;
@@ -114,7 +115,7 @@ export class BoardCamera {
     const boardFactor = Math.max(cols, rows) >= 6 ? 3.45 : Math.max(cols, rows) >= 5 ? 3.1 : 2.75;
     this.maxScale = this.minScale * boardFactor;
 
-    if (resetView) {
+    if (resetView || wasAtFit) {
       this.x = 0;
       this.y = 0;
       this.scale = this.minScale;

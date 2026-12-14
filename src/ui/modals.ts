@@ -143,15 +143,21 @@ export function buildFreePlayContent(
   const chips = document.createElement('div');
   chips.className = 'grid-chips';
   gridGroup.appendChild(chips);
+  const gridHint = document.createElement('div');
+  gridHint.className = 'form-hint';
+  gridGroup.appendChild(gridHint);
 
   const renderGridChips = () => {
     chips.innerHTML = '';
+    let hasLocked = false;
     for (const opt of GRID_OPTIONS) {
       const btn = document.createElement('button');
       btn.type = 'button';
       const active = opt.cols === selectedCols && opt.rows === selectedRows;
+      const disabled = opt.pairs > selectedStage.motifs.length;
+      if (disabled) hasLocked = true;
       btn.className = `choice-chip tabular${active ? ' active' : ''}`;
-      btn.disabled = opt.pairs > selectedStage.motifs.length;
+      btn.disabled = disabled;
       btn.textContent = `${opt.label} (${opt.pairs})`;
       btn.addEventListener('click', () => {
         selectedCols = opt.cols;
@@ -160,6 +166,9 @@ export function buildFreePlayContent(
       });
       chips.appendChild(btn);
     }
+    gridHint.textContent = hasLocked
+      ? 'Larger boards require a suite with enough motifs. Unlock more suites in Atlas or Settings.'
+      : 'All board sizes available for this suite.';
   };
 
   select.addEventListener('change', () => {
@@ -212,12 +221,15 @@ export function buildCompletionContent(
       ? `Daily Board · ${board.dateKey} · Streak ${data.daily.currentStreak}`
       : `${theme.name} · ${board.cols}×${board.rows}`;
 
+  const threeStarMax = Math.round(board.pairCount * 2.5);
+  const twoStarMax = Math.round(board.pairCount * 3.3);
   const hero = document.createElement('div');
   hero.className = 'complete-hero';
   hero.innerHTML = `
     ${renderStarsHtml(evalResult.stars)}
     <h3 class="complete-rank">${evalResult.rank}</h3>
     <div class="complete-sub">${subtitle}</div>
+    <div class="complete-targets tabular">3 stars ≤ ${threeStarMax} flips · 2 stars ≤ ${twoStarMax} flips</div>
   `;
   wrap.appendChild(hero);
 
@@ -242,14 +254,19 @@ export function buildCompletionContent(
   // Flip-Trace woven strip
   const traceSec = document.createElement('div');
   traceSec.className = 'trace-section';
-  traceSec.innerHTML = '<span class="form-label">Flip-Trace Record</span>';
+  traceSec.innerHTML = `
+    <div class="trace-header">
+      <span class="form-label">Flip-Trace Record</span>
+      <span class="trace-legend">Pigment = match · Stone = miss</span>
+    </div>
+  `;
   const strip = document.createElement('div');
   strip.className = 'trace-strip';
   for (const entry of board.trace) {
     const pip = document.createElement('span');
     pip.className = `trace-dot${entry.hit ? '' : ' miss'}`;
     pip.style.backgroundColor = entry.hit ? entry.pigment : '#A59E92';
-    pip.title = entry.hit ? 'Match' : 'Miss';
+    pip.title = entry.hit ? 'Matched pair' : 'Mismatch';
     strip.appendChild(pip);
   }
   traceSec.appendChild(strip);

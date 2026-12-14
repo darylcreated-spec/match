@@ -244,6 +244,7 @@ select:focus-visible {
   width: 100%;
   height: 100%;
   touch-action: none;
+  outline: none;
 }
 
 /* Floating Zoom Capsule */
@@ -370,9 +371,14 @@ select:focus-visible {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.pill-btn:hover {
+.pill-btn:hover:not(:disabled) {
   background: var(--hud-surface);
   border-color: var(--hud-ink);
+}
+
+.pill-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .pill-btn.primary {
@@ -764,9 +770,15 @@ select:focus-visible {
 }
 
 .grid-chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   gap: 8px;
+}
+
+.form-hint {
+  font-size: 12px;
+  color: var(--hud-muted);
+  margin-top: 2px;
 }
 
 .choice-chip {
@@ -821,6 +833,12 @@ select:focus-visible {
   color: var(--hud-muted);
 }
 
+.complete-targets {
+  font-size: 11.5px;
+  color: var(--hud-muted);
+  margin-top: 2px;
+}
+
 .complete-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -839,6 +857,18 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.trace-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trace-legend {
+  font-size: 11px;
+  color: var(--hud-muted);
 }
 
 .trace-strip {

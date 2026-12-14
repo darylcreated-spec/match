@@ -150,7 +150,7 @@ function bootstrapGame(mount: HTMLElement): void {
       </aside>
 
       <main class="playfield" id="playfield">
-        <canvas class="board-canvas" id="board-canvas" aria-label="Recall tile board"></canvas>
+        <canvas class="board-canvas" id="board-canvas" tabindex="-1" aria-label="Recall tile board"></canvas>
 
         <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
           ${icons.arrow}
@@ -231,6 +231,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const elDPlateName = document.getElementById('d-plate-name')!;
   const elDPlateNote = document.getElementById('d-plate-note')!;
   const elDSoundBtn = document.getElementById('d-sound-btn')!;
+  const elDShuffleBtn = document.getElementById('d-shuffle-btn') as HTMLButtonElement;
   const elMModeDaily = document.getElementById('m-mode-daily')!;
   const elMModeFree = document.getElementById('m-mode-free')!;
 
@@ -337,6 +338,9 @@ function bootstrapGame(mount: HTMLElement): void {
     });
     elMModeDaily.classList.toggle('active', board.mode === 'daily');
     elMModeFree.classList.toggle('active', board.mode === 'free');
+    elDShuffleBtn.disabled = board.mode === 'daily';
+    elDShuffleBtn.title =
+      board.mode === 'daily' ? 'Daily board uses today’s shared layout' : 'Deal a new shuffle';
 
     // Best flips display
     let bestStr = '—';
@@ -429,6 +433,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
     syncHud();
     syncZoomControls();
+    canvas.focus({ preventScroll: true });
   }
 
   function launchAtlasStage(stageId: number, seed = randomSeed()): void {
@@ -541,6 +546,7 @@ function bootstrapGame(mount: HTMLElement): void {
   function closeModal(): void {
     modalBackdrop.classList.remove('open');
     modalOpen = false;
+    canvas.focus({ preventScroll: true });
   }
 
   function openAtlasModal(): void {
