@@ -126,7 +126,7 @@ function bootstrapGame(mount: HTMLElement): void {
     <div class="shell">
       <header class="topbar">
         <div class="brand-group">
-          <span class="brand-mark">${icons.brandMark}</span>
+          <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
           <button type="button" class="stage-pill" id="m-stage-btn" aria-label="Open Atlas stage picker">
             <span class="stage-pill-label" id="m-stage-name"></span>
             <span class="stage-pill-grid tabular" id="m-stage-grid"></span>
@@ -154,7 +154,7 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="sidebar-top">
           <div class="sidebar-header">
             <div class="sidebar-brand">
-              <span class="brand-mark">${icons.brandMark}</span>
+              <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
               <div class="sidebar-brand-text">
                 <h1>Recall</h1>
                 <span class="brand-tagline">Single-Glance Pattern Memory</span>
@@ -544,13 +544,13 @@ function bootstrapGame(mount: HTMLElement): void {
     }, 1700);
   }
 
-  function showToast(message: string): void {
+  function showToast(message: string, durationMs = 2000): void {
     toastEl.textContent = message;
     toastEl.classList.add('visible');
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
       toastEl.classList.remove('visible');
-    }, 2000);
+    }, durationMs);
   }
 
   const COLOR_THEME_OVERRIDES: Record<
@@ -1220,6 +1220,12 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   // Bind UI buttons
+  document.querySelectorAll<HTMLButtonElement>('[data-brand-contact]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      showToast('daryl.created@gmail.com', 3200);
+    });
+  });
+
   document.getElementById('m-stage-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('d-stage-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('d-atlas-btn')!.addEventListener('click', openAtlasModal);
