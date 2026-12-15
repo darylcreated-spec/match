@@ -727,6 +727,11 @@ export function buildSettingsContent(
     wrap.appendChild(installRow);
   }
 
+  const versionFoot = document.createElement('div');
+  versionFoot.className = 'settings-version';
+  versionFoot.textContent = 'Recall · v1.1';
+  wrap.appendChild(versionFoot);
+
   return wrap;
 }
 
