@@ -132,8 +132,6 @@ export class BoardRenderer {
     this.dpr = Math.min(window.devicePixelRatio || 1, 3);
     this.canvas.width = Math.round(this.viewportW * this.dpr);
     this.canvas.height = Math.round(this.viewportH * this.dpr);
-    this.canvas.style.width = `${this.viewportW}px`;
-    this.canvas.style.height = `${this.viewportH}px`;
 
     if (this.geom && this.board) {
       this.camera.configure(

@@ -23,12 +23,16 @@
 
 html,
 body {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   width: 100%;
   height: 100%;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background-color: var(--hud-bg);
   color: var(--hud-ink);
   font-family: var(--font-sans);
@@ -88,18 +92,20 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px 6px;
+  gap: 6px;
+  padding: 7px 10px 6px;
   background: var(--hud-bg);
   border-bottom: 1px solid var(--hud-border);
   transition: background-color 320ms ease, border-color 320ms ease;
   z-index: 10;
+  min-width: 0;
 }
 
 .brand-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -129,14 +135,15 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 5px 9px;
   border-radius: 999px;
   background: var(--hud-card);
   border: 1px solid var(--hud-border);
   font-size: 12.5px;
   font-weight: 600;
   color: var(--hud-ink);
-  max-width: 185px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
@@ -161,7 +168,7 @@ select:focus-visible {
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
@@ -169,13 +176,32 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-sm);
   color: var(--hud-ink);
   background: transparent;
   border: 1px solid transparent;
   transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+@media (max-width: 400px) {
+  .topbar {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .stage-pill {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
 }
 
 .icon-btn:hover {
@@ -286,11 +312,15 @@ select:focus-visible {
 .title-cover {
   position: fixed;
   inset: 0;
-  background: rgba(243, 238, 228, 0.88);
+  background: rgba(243, 238, 228, 0.9);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 20px;
+  justify-content: flex-start;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 60;
   opacity: 0;
   pointer-events: none;
@@ -305,7 +335,8 @@ select:focus-visible {
 .cover-card {
   width: 100%;
   max-width: 380px;
-  padding: 32px 26px 26px;
+  margin: auto;
+  padding: 26px 22px 22px;
   border-radius: 18px;
   background: var(--hud-card);
   border: 1px solid var(--hud-border);
@@ -314,6 +345,31 @@ select:focus-visible {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  flex-shrink: 0;
+}
+
+@media (max-height: 740px), (max-width: 480px) {
+  .cover-card {
+    padding: 20px 18px 16px;
+  }
+  .cover-emblem {
+    margin-bottom: 8px;
+  }
+  .cover-emblem svg {
+    width: 52px;
+    height: 52px;
+  }
+  .cover-title {
+    font-size: 27px;
+  }
+  .cover-tagline {
+    margin: 6px 0 12px;
+    font-size: 13px;
+  }
+  .cover-contact {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
 }
 
 .cover-emblem {
@@ -455,6 +511,7 @@ select:focus-visible {
   position: relative;
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   touch-action: none;
@@ -463,6 +520,8 @@ select:focus-visible {
 }
 
 .board-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -884,6 +943,8 @@ select:focus-visible {
 .modal-body {
   padding: 16px 18px 20px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1168,6 +1229,13 @@ select:focus-visible {
   outline-offset: 1px;
 }
 
+@media (max-width: 768px) {
+  .name-input,
+  .theme-select {
+    font-size: 16px;
+  }
+}
+
 .submit-score-note {
   font-size: 12px;
   color: var(--hud-muted);
@@ -1194,8 +1262,23 @@ select:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid var(--hud-border);
   background: var(--hud-bg);
-  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   min-height: 120px;
+}
+
+@media (max-width: 460px) {
+  .lb-table th,
+  .lb-table td {
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+  .lb-col-stars {
+    display: none;
+  }
+  .lb-col-name {
+    max-width: 112px;
+  }
 }
 
 .lb-empty {

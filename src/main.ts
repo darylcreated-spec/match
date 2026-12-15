@@ -1319,7 +1319,14 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   });
 
-  // ResizeObserver for crisp viewport sizing
+  // ResizeObserver + visualViewport sync for crisp mobile centering
+  const syncViewportSize = (resetView = false) => {
+    const rect = playfield.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      renderer.resize(rect.width, rect.height, resetView);
+    }
+  };
+
   const ro = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const { width, height } = entry.contentRect;
@@ -1329,6 +1336,15 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   });
   ro.observe(playfield);
+
+  window.addEventListener('orientationchange', () => {
+    window.setTimeout(() => syncViewportSize(true), 140);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      window.requestAnimationFrame(() => syncViewportSize(false));
+    });
+  }
 
   // Initial board setup: resume saved active session or launch Stage 1 directly
   const initialRect = playfield.getBoundingClientRect();
