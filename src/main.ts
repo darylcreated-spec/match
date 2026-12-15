@@ -40,6 +40,7 @@ import {
   buildCompletionContent,
   buildFailedContent,
   buildFreePlayContent,
+  buildInstallGuideContent,
   buildLeaderboardContent,
   buildRulesContent,
   buildSettingsContent,
@@ -59,11 +60,21 @@ if (galleryParam) {
   bootstrapGame(root);
 }
 
+interface BeforeInstallEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 function bootstrapGame(mount: HTMLElement): void {
   const data: PersistedData = loadPersistedData();
   const sound = new SoundEngine();
   sound.setEnabled(data.settings.soundEnabled);
   sound.setHapticsEnabled(data.settings.hapticsEnabled);
+
+  let deferredInstallEvent: BeforeInstallEvent | null = null;
+  let isAppInstalled =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
 
   let currentTheme: StageTheme = getStageById(1);
   let board: BoardState;
@@ -283,6 +294,7 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
           </div>
           <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Global Leaderboard</span></button>
+          <button type="button" class="pill-btn" id="cover-install-btn" style="display:none;">${icons.install}<span>Install App</span></button>
         </div>
         <a class="cover-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
       </div>
@@ -352,6 +364,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
+  const coverInstallBtn = document.getElementById('cover-install-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
   const coverUsernameInput = document.getElementById('cover-username-input') as HTMLInputElement;
   coverUsernameInput.value = data.playerName;
@@ -1041,6 +1054,42 @@ function bootstrapGame(mount: HTMLElement): void {
     openModal('How to Play', buildRulesContent());
   }
 
+  function syncInstallButton(): void {
+    coverInstallBtn.style.display = isAppInstalled ? 'none' : 'inline-flex';
+  }
+
+  async function triggerInstallApp(): Promise<void> {
+    if (deferredInstallEvent) {
+      const evt = deferredInstallEvent;
+      deferredInstallEvent = null;
+      await evt.prompt();
+      const choice = await evt.userChoice;
+      if (choice.outcome === 'accepted') {
+        isAppInstalled = true;
+        syncInstallButton();
+        showToast('Recall installed');
+      }
+      return;
+    }
+    openModal('Install Recall', buildInstallGuideContent());
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallEvent = e as BeforeInstallEvent;
+    isAppInstalled = false;
+    syncInstallButton();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallEvent = null;
+    isAppInstalled = true;
+    syncInstallButton();
+    showToast('Recall installed');
+  });
+
+  syncInstallButton();
+
   function openSettingsModal(): void {
     const content = buildSettingsContent(
       data.settings,
@@ -1054,6 +1103,12 @@ function bootstrapGame(mount: HTMLElement): void {
       },
       (difficulty) => {
         applyDifficulty(difficulty);
+      },
+      {
+        installed: isAppInstalled,
+        onInstall: () => {
+          void triggerInstallApp();
+        },
       },
     );
     openModal('Settings', content);
@@ -1143,6 +1198,9 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     sound.unlock();
     openLeaderboardModal();
+  });
+  coverInstallBtn.addEventListener('click', () => {
+    void triggerInstallApp();
   });
 
   modalCloseBtn.addEventListener('click', closeModal);

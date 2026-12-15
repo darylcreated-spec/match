@@ -593,12 +593,41 @@ export function buildRulesContent(): HTMLElement {
   return wrap;
 }
 
+export function buildInstallGuideContent(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '12px';
+
+  const isIos =
+    typeof navigator !== 'undefined' &&
+    /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  wrap.innerHTML = isIos
+    ? `
+      <ul class="rules-list">
+        <li>Tap the <strong>Share</strong> icon in Safari’s toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> to install Recall for offline full-screen play.</li>
+      </ul>
+    `
+    : `
+      <ul class="rules-list">
+        <li><strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install</strong> icon at the right end of the address bar, or open the browser menu and select <strong>Install Recall</strong>.</li>
+        <li><strong>Android (Chrome):</strong> Open the browser menu (three dots) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>.</li>
+      </ul>
+    `;
+  return wrap;
+}
+
 type BooleanSettingKey = 'soundEnabled' | 'hapticsEnabled' | 'reducedMotion' | 'unlockAllStages';
 
 export function buildSettingsContent(
   settings: AppSettings,
   onToggle: (key: BooleanSettingKey, next: boolean) => void,
   onDifficultyChange: (difficulty: Difficulty) => void,
+  installState?: { installed: boolean; onInstall: () => void },
 ): HTMLElement {
   const wrap = document.createElement('div');
 
@@ -678,6 +707,24 @@ export function buildSettingsContent(
     div.appendChild(text);
     div.appendChild(sw);
     wrap.appendChild(div);
+  }
+
+  if (installState && !installState.installed) {
+    const installRow = document.createElement('div');
+    installRow.className = 'setting-row';
+    installRow.innerHTML = `
+      <div>
+        <div class="setting-title">Install Recall</div>
+        <div class="setting-desc">Add to your home screen or desktop for offline standalone play.</div>
+      </div>
+    `;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-btn primary';
+    btn.innerHTML = `${icons.install}<span>Install</span>`;
+    btn.addEventListener('click', installState.onInstall);
+    installRow.appendChild(btn);
+    wrap.appendChild(installRow);
   }
 
   return wrap;
