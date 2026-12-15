@@ -9,6 +9,11 @@ import { stage07HarborFlags } from './stage07_harborFlags';
 import { stage08AlabasterInk } from './stage08_alabasterInk';
 import { stage09StainedCloister } from './stage09_stainedCloister';
 import { stage10RoyalPorcelain } from './stage10_royalPorcelain';
+import { stage11CopperplatePress } from './stage11_copperplatePress';
+import { stage12AmberIvory } from './stage12_amberIvory';
+import { stage13LacquerBox } from './stage13_lacquerBox';
+import { stage14NordicBirch } from './stage14_nordicBirch';
+import { stage15ObsidianAstrolabe } from './stage15_obsidianAstrolabe';
 
 export const STAGES: StageTheme[] = [
   stage01KilnCobalt,
@@ -21,6 +26,11 @@ export const STAGES: StageTheme[] = [
   stage08AlabasterInk,
   stage09StainedCloister,
   stage10RoyalPorcelain,
+  stage11CopperplatePress,
+  stage12AmberIvory,
+  stage13LacquerBox,
+  stage14NordicBirch,
+  stage15ObsidianAstrolabe,
 ];
 
 export function getStageById(id: number): StageTheme {

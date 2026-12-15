@@ -201,6 +201,25 @@ export class BoardRenderer {
     }
   }
 
+  /**
+   * Flash Glance mechanic: briefly opens all unsealed, unmatched tiles face-up,
+   * then turns them back face-down cleanly.
+   */
+  public triggerFlashReveal(showFace: boolean): void {
+    if (!this.board) return;
+    const now = performance.now();
+    this.skipDealAnimation();
+    for (let i = 0; i < this.board.tiles.length; i++) {
+      const tile = this.board.tiles[i];
+      const v = this.tileVisuals[i];
+      if (!v || tile.matched || tile.sealed) continue;
+      v.startAngle = v.angle;
+      v.targetAngle = showFace ? Math.PI : 0;
+      v.flipStart = now;
+      v.flipDuration = this.reducedMotion ? 80 : 260;
+    }
+  }
+
   private computeGeometry(cols: number, rows: number): BoardGeometry {
     // Fixed canonical world tile size so camera scaling handles all viewport sizes crisply
     const tileSize = 104;
@@ -1013,7 +1032,36 @@ export class BoardRenderer {
     const sprite = this.getTileSprite(showingFace ? 'face' : 'back', tile.motifIndex, rect.size);
     ctx.drawImage(sprite, -halfW, -half, halfW * 2, rect.size);
 
-    // 4b. In Hard mode, show a subtle corner registration pin on closed tiles already inspected once
+    // 4b. Wax-sealed corner emblem on locked tiles
+    if (tile.sealed && !showingFace && scaleX > 0.35) {
+      ctx.save();
+      ctx.scale(scaleX, 1);
+      // Outer scalloped terracotta wax stamp
+      ctx.fillStyle = '#B84231';
+      ctx.beginPath();
+      ctx.arc(0, 0, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7F271B';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Inner recessed ring & keyhole diamond
+      ctx.strokeStyle = 'rgba(252, 244, 232, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(252, 244, 232, 0.78)';
+      ctx.beginPath();
+      ctx.moveTo(0, -5.5);
+      ctx.lineTo(4.5, 0);
+      ctx.lineTo(0, 5.5);
+      ctx.lineTo(-4.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4c. In Hard mode, show a subtle corner registration pin on closed tiles already inspected once
     if (board.difficulty === 'hard' && tile.inspected && !showingFace && scaleX > 0.35) {
       ctx.save();
       ctx.fillStyle = theme.palette.matchGold;

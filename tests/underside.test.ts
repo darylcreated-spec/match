@@ -12,9 +12,9 @@ import {
 import { getDailySeed, getDailyStageId } from '../src/game/rng';
 
 describe('Underside Stage & Motif Registry', () => {
-  it('registers all 10 stages with exact pair counts summing to 123 unique motifs', () => {
-    const expectedCounts = [6, 8, 8, 10, 10, 12, 12, 15, 18, 24];
-    expect(STAGES).toHaveLength(10);
+  it('registers all 15 stages with exact pair counts summing to 202 unique motifs', () => {
+    const expectedCounts = [6, 8, 8, 10, 10, 12, 12, 15, 18, 24, 10, 12, 15, 18, 24];
+    expect(STAGES).toHaveLength(15);
 
     const seenIds = new Set<string>();
     const seenNames = new Set<string>();
@@ -38,7 +38,7 @@ describe('Underside Stage & Motif Registry', () => {
       }
     });
 
-    expect(totalMotifs).toBe(123);
+    expect(totalMotifs).toBe(202);
   });
 });
 
@@ -139,6 +139,33 @@ describe('Single-Glance Reveal Engine', () => {
     expect(tapTile(hard2, aPartner).kind).toBe('mismatch');
     expect(tapTile(hard2, a).kind).toBe('match');
     expect(hard2.failedReason).toBeNull();
+  });
+
+  it('enforces Wax-Sealed corner locking and unlocks orthogonally adjacent seals on match', () => {
+    const copperStage = STAGES[10]; // Stage 11: Copperplate Press (4x5, wax-seal)
+    expect(copperStage.mechanic).toBe('wax-seal');
+    const board = createBoard({ mode: 'atlas', theme: copperStage, seed: 1234 });
+
+    // Corner 0 starts sealed
+    expect(board.tiles[0].sealed).toBe(true);
+    expect(tapTile(board, 0).kind).toBe('sealed');
+
+    // Find neighbor tile 1 (unsealed) and its matching partner (ensure partner isn't sealed)
+    const neighborIdx = 1;
+    expect(board.tiles[neighborIdx].sealed).toBe(false);
+    const partnerIdx = board.tiles.findIndex(
+      (t, i) => i !== neighborIdx && t.patternId === board.tiles[neighborIdx].patternId,
+    );
+    // Unseal partner if it happened to land in a corner just for this deterministic test
+    board.tiles[partnerIdx].sealed = false;
+
+    expect(tapTile(board, neighborIdx).kind).toBe('open');
+    const matchOut = tapTile(board, partnerIdx);
+    expect(matchOut.kind).toBe('match');
+    if (matchOut.kind === 'match') {
+      expect(matchOut.unsealedIndices).toContain(0);
+    }
+    expect(board.tiles[0].sealed).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@ import type {
   GameMode,
   RankEvaluation,
   SerializedSession,
+  StageMechanic,
   StageTheme,
   TapOutcome,
   TileState,
@@ -92,6 +93,16 @@ export function createBoard(params: {
     }
   }
 
+  const mechanic: StageMechanic = params.theme.mechanic ?? 'standard';
+  const sealedIndices = new Set<number>();
+  if (mechanic === 'wax-seal' || mechanic === 'flash-seal') {
+    // Seal the 4 corner tiles so they unlock as orthogonal neighbors are cleared
+    sealedIndices.add(0);
+    sealedIndices.add(cols - 1);
+    sealedIndices.add((rows - 1) * cols);
+    sealedIndices.add(rows * cols - 1);
+  }
+
   const tiles: TileState[] = shuffled.map((entry, index) => {
     const motif = params.theme.motifs[entry.motifIndex];
     return {
@@ -102,12 +113,14 @@ export function createBoard(params: {
       pigment: motif.pigment,
       matched: false,
       inspected: false,
+      sealed: sealedIndices.has(index),
     };
   });
 
   return {
     mode: params.mode,
     difficulty,
+    mechanic,
     stageId: params.theme.id,
     cols,
     rows,
@@ -141,6 +154,10 @@ export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
   const target = state.tiles[tileIndex];
   if (!target || target.matched) {
     return { kind: 'ignored' };
+  }
+
+  if (target.sealed) {
+    return { kind: 'sealed', index: tileIndex };
   }
 
   // Re-tapping the already-open tile: tactile micro-pulse, no flip increment, no streak reset
@@ -198,6 +215,36 @@ export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
       patternId: target.patternId,
     });
 
+    // Unlock any wax-sealed tiles orthogonally adjacent to either matched tile
+    const unsealedIndices: number[] = [];
+    const unlockNeighbors = (idx: number) => {
+      const r = Math.floor(idx / state.cols);
+      const c = idx % state.cols;
+      const neighbors = [
+        r > 0 ? idx - state.cols : -1,
+        r + 1 < state.rows ? idx + state.cols : -1,
+        c > 0 ? idx - 1 : -1,
+        c + 1 < state.cols ? idx + 1 : -1,
+      ];
+      for (const n of neighbors) {
+        if (n >= 0 && state.tiles[n]?.sealed) {
+          state.tiles[n].sealed = false;
+          unsealedIndices.push(n);
+        }
+      }
+    };
+    unlockNeighbors(firstIndex);
+    unlockNeighbors(secondIndex);
+
+    // Safety fallback: if only sealed tiles remain unmatched, unlock them all so the board is never stuck
+    const remainingUnmatched = state.tiles.filter((t) => !t.matched);
+    if (remainingUnmatched.length > 0 && remainingUnmatched.every((t) => t.sealed)) {
+      for (const t of remainingUnmatched) {
+        t.sealed = false;
+        unsealedIndices.push(t.index);
+      }
+    }
+
     if (state.matchedPairs >= state.pairCount) {
       state.completed = true;
     }
@@ -211,6 +258,7 @@ export function tapTile(state: BoardState, tileIndex: number): TapOutcome {
       pigment: target.pigment,
       streak: state.streak,
       completed: state.completed,
+      unsealedIndices,
     };
   }
 
@@ -276,9 +324,26 @@ export function restoreBoard(session: SerializedSession, theme: StageTheme): Boa
     if (matchedSet.has(tile.index)) {
       tile.matched = true;
       tile.inspected = true;
+      tile.sealed = false;
       matchedCount += 1;
     } else if (inspectedSet.has(tile.index)) {
       tile.inspected = true;
+      tile.sealed = false;
+    }
+  }
+  // Re-evaluate wax seals based on already-matched orthogonal neighbors
+  for (const tile of board.tiles) {
+    if (!tile.sealed) continue;
+    const r = Math.floor(tile.index / board.cols);
+    const c = tile.index % board.cols;
+    const adj = [
+      r > 0 ? tile.index - board.cols : -1,
+      r + 1 < board.rows ? tile.index + board.cols : -1,
+      c > 0 ? tile.index - 1 : -1,
+      c + 1 < board.cols ? tile.index + 1 : -1,
+    ];
+    if (adj.some((n) => n >= 0 && board.tiles[n]?.matched)) {
+      tile.sealed = false;
     }
   }
   board.matchedPairs = Math.floor(matchedCount / 2);

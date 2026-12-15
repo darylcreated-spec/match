@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { registerSW } from 'virtual:pwa-register';
 import type { BoardState, Difficulty, FailReason, GameMode, PersistedData, StageTheme } from './types/game';
-import { getStageById } from './themes';
+import { getStageById, STAGES } from './themes';
 import {
   getDailySeed,
   getDailyStageId,
@@ -53,7 +53,7 @@ const root = document.getElementById('app')!;
 const urlParams = new URLSearchParams(window.location.search);
 const galleryParam = urlParams.get('gallery');
 if (galleryParam) {
-  const stageNum = Math.max(1, Math.min(10, Number(galleryParam) || 1));
+  const stageNum = Math.max(1, Math.min(STAGES.length, Number(galleryParam) || 1));
   renderStageGallery(root, stageNum);
 } else {
   bootstrapGame(root);
@@ -76,11 +76,29 @@ function bootstrapGame(mount: HTMLElement): void {
   let toastTimer: number | null = null;
   let modalOpen = false;
   let coverOpen = true;
+  let flashLockActive = false;
+  let flashTimer: number | null = null;
   let chapterTimer: number | null = null;
   let lastFrameTime = performance.now();
   let lastTickPersist = 0;
 
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const ROMAN = [
+    'I',
+    'II',
+    'III',
+    'IV',
+    'V',
+    'VI',
+    'VII',
+    'VIII',
+    'IX',
+    'X',
+    'XI',
+    'XII',
+    'XIII',
+    'XIV',
+    'XV',
+  ];
 
   // Build application DOM shell
   mount.innerHTML = `
@@ -363,7 +381,7 @@ function bootstrapGame(mount: HTMLElement): void {
 
   const camera = new BoardCamera({
     onTap(worldX, worldY) {
-      if (modalOpen || coverOpen) return;
+      if (modalOpen || coverOpen || flashLockActive) return;
       sound.unlock();
       const idx = renderer.hitTestTile(worldX, worldY);
       if (idx >= 0) {
@@ -439,6 +457,33 @@ function bootstrapGame(mount: HTMLElement): void {
     showToast(`Challenging ${entry.player_name}’s score`);
   }
 
+  function clearFlashTimer(): void {
+    if (flashTimer !== null) {
+      window.clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    flashLockActive = false;
+  }
+
+  function runFlashGlanceIfNeeded(theme: StageTheme): void {
+    clearFlashTimer();
+    const isFlash = theme.mechanic === 'flash-glance' || theme.mechanic === 'flash-seal';
+    if (!isFlash || board.started || coverOpen) return;
+    const dur = theme.flashDurationMs ?? 3600;
+    flashLockActive = true;
+    renderer.triggerFlashReveal(true);
+    elMStatusPrimary.textContent = 'Flash Glance — memorize the board';
+    elDPlateKicker.textContent = 'Flash Glance';
+    elDPlateName.textContent = 'Memorize';
+    elDPlateNote.textContent = 'Tiles turn face-down in a moment';
+    flashTimer = window.setTimeout(() => {
+      flashTimer = null;
+      flashLockActive = false;
+      renderer.triggerFlashReveal(false);
+      syncHud();
+    }, dur);
+  }
+
   function dismissCover(): void {
     if (!coverOpen) return;
     coverOpen = false;
@@ -452,6 +497,7 @@ function bootstrapGame(mount: HTMLElement): void {
       return;
     }
     showChapterBanner(currentTheme);
+    runFlashGlanceIfNeeded(currentTheme);
     canvas.focus({ preventScroll: true });
   }
 
@@ -705,6 +751,7 @@ function bootstrapGame(mount: HTMLElement): void {
       window.clearTimeout(completionTimer);
       completionTimer = null;
     }
+    clearFlashTimer();
     currentTheme = theme;
     board = newBoard;
     applyStagePalette(theme);
@@ -722,6 +769,7 @@ function bootstrapGame(mount: HTMLElement): void {
     syncZoomControls();
     if (!coverOpen) {
       showChapterBanner(theme);
+      runFlashGlanceIfNeeded(theme);
       canvas.focus({ preventScroll: true });
     }
   }
@@ -738,7 +786,7 @@ function bootstrapGame(mount: HTMLElement): void {
     activeChallenge = null;
     syncChallengePill();
     const dateKey = getLocalDateKey();
-    const stageId = getDailyStageId(dateKey, 10);
+    const stageId = getDailyStageId(dateKey, STAGES.length);
     const theme = getStageById(stageId);
     const seed = getDailySeed(dateKey);
     const next = createBoard({
@@ -798,10 +846,18 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function handleTileTap(index: number): void {
+    if (flashLockActive) return;
     clearShuffleTimers();
     hideChapterBanner();
     const outcome = tapTile(board, index);
     if (outcome.kind === 'ignored') return;
+
+    if (outcome.kind === 'sealed') {
+      renderer.triggerRetap(outcome.index);
+      sound.playRetap(currentTheme.acoustics);
+      showToast('Wax-sealed — clear an adjacent tile to unlock');
+      return;
+    }
 
     if (outcome.kind === 'retap') {
       renderer.triggerRetap(outcome.index);
@@ -833,6 +889,11 @@ function bootstrapGame(mount: HTMLElement): void {
     } else if (outcome.kind === 'match') {
       renderer.triggerMatch(outcome.firstIndex, outcome.secondIndex, outcome.pigment);
       sound.playMatch(currentTheme.acoustics, outcome.streak);
+      if (outcome.unsealedIndices.length > 0 && !outcome.completed) {
+        showToast(
+          outcome.unsealedIndices.length === 1 ? 'Wax seal broken' : 'Wax seals broken',
+        );
+      }
 
       if (outcome.completed) {
         const evalRes = evaluateRank(board.flips, board.pairCount);
@@ -917,7 +978,7 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function openCompletionModal(): void {
-    const hasNext = board.mode === 'atlas' && currentTheme.id < 10;
+    const hasNext = board.mode === 'atlas' && currentTheme.id < STAGES.length;
     const content = buildCompletionContent(
       board,
       currentTheme,

@@ -58,7 +58,7 @@ export function loadPersistedData(): PersistedData {
       version: SCHEMA_VERSION,
       unlockedStage:
         typeof parsed.unlockedStage === 'number' && parsed.unlockedStage >= 1
-          ? Math.min(10, Math.floor(parsed.unlockedStage))
+          ? Math.min(100, Math.floor(parsed.unlockedStage))
           : 1,
       stages: parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {},
       daily: {
@@ -141,7 +141,7 @@ export function recordAtlasCompletion(
     bestStars: Math.max(prev.bestStars, evalResult.stars) as 0 | 1 | 2 | 3,
   };
   data.stages[stageId] = next;
-  if (stageId >= data.unlockedStage && stageId < 10) {
+  if (stageId >= data.unlockedStage) {
     data.unlockedStage = stageId + 1;
   }
   data.activeSession = null;

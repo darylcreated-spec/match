@@ -573,6 +573,7 @@ export function buildRulesContent(): HTMLElement {
       <li><strong>Match:</strong> Tap a face-down tile that matches the open underside to clear both into their recessed sockets. You can tap the next tile immediately without waiting.</li>
       <li><strong>Mismatch:</strong> If the new underside differs, the previous tile turns back face-down at once while the newly tapped tile stays open so you can chain straight into a known pair.</li>
       <li><strong>Difficulty Modes:</strong> <em>Easy</em> has a calm count-up clock; <em>Medium</em> adds a countdown timer scaled to the board; <em>Hard</em> keeps the countdown timer and allows inspecting each tile only once (a seen tile is marked with a gold pin and may only be tapped again to complete its match).</li>
+      <li><strong>Special Suite Twists:</strong> Later suites introduce <em>Wax-Sealed Corners</em> (match an adjacent tile to break the seal) and <em>Flash Glance</em> (a brief opening reveal before tiles turn face-down).</li>
       <li><strong>Pan &amp; Zoom:</strong> Pinch or scroll to inspect large boards closely. Double-tap the empty desk or tray border to toggle zoom.</li>
     </ul>
     <div>

@@ -59,6 +59,8 @@ export interface MotifSpec {
   draw: (ctx: CanvasRenderingContext2D, palette: StagePalette) => void;
 }
 
+export type StageMechanic = 'standard' | 'wax-seal' | 'flash-glance' | 'flash-seal';
+
 export interface StageTheme {
   id: number;
   slug: string;
@@ -67,6 +69,8 @@ export interface StageTheme {
   cols: number;
   rows: number;
   pairCount: number;
+  mechanic?: StageMechanic;
+  flashDurationMs?: number;
   grainDesk: GrainPreset;
   grainTray: GrainPreset;
   grainBack: GrainPreset;
@@ -103,6 +107,7 @@ export interface TileState {
   pigment: string;
   matched: boolean;
   inspected: boolean;
+  sealed: boolean;
 }
 
 export interface FlipTraceEntry {
@@ -114,6 +119,7 @@ export interface FlipTraceEntry {
 export interface BoardState {
   mode: GameMode;
   difficulty: Difficulty;
+  mechanic: StageMechanic;
   stageId: number;
   cols: number;
   rows: number;
@@ -137,6 +143,7 @@ export interface BoardState {
 
 export type TapOutcome =
   | { kind: 'ignored' }
+  | { kind: 'sealed'; index: number }
   | { kind: 'retap'; index: number; patternName: string }
   | { kind: 'open'; index: number; patternName: string; isFirstFlip: boolean }
   | {
@@ -148,6 +155,7 @@ export type TapOutcome =
       pigment: string;
       streak: number;
       completed: boolean;
+      unsealedIndices: number[];
     }
   | {
       kind: 'mismatch';
