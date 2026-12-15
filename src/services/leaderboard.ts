@@ -153,3 +153,45 @@ export async function submitLeaderboardScore(
     return { status: 'offline' };
   }
 }
+
+export type FeedbackRating = 'love' | 'good' | 'improve';
+
+export async function submitPlayerFeedback(input: {
+  playerName?: string;
+  rating: FeedbackRating;
+  note?: string;
+  stageId?: number;
+  difficulty?: Difficulty;
+}): Promise<{ ok: boolean; message?: string }> {
+  const cfg = getConfig();
+  if (!cfg) return { ok: false, message: 'Database not configured.' };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, message: 'Offline — reconnect to send feedback.' };
+  }
+
+  const cleanNote = (input.note ?? '').trim().slice(0, 500);
+  const cleanName = sanitizePlayerName(input.playerName ?? '');
+
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/player_feedback`, {
+      method: 'POST',
+      headers: buildHeaders(cfg.anonKey, {
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      }),
+      body: JSON.stringify({
+        player_name: cleanName || null,
+        rating: input.rating,
+        note: cleanNote || null,
+        stage_id: input.stageId ?? null,
+        difficulty: input.difficulty ?? null,
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, message: `Could not send feedback (${res.status})` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, message: 'Offline — reconnect to send feedback.' };
+  }
+}

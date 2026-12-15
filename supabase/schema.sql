@@ -45,3 +45,26 @@ create policy "Public submit leaderboard scores"
       or (mode = 'atlas' and date_key is null)
     )
   );
+
+-- Optional quiet in-app player feedback table
+create table if not exists public.player_feedback (
+  id bigint generated always as identity primary key,
+  player_name text null,
+  rating text not null check (rating in ('love', 'good', 'improve')),
+  note text null check (note is null or char_length(note) <= 500),
+  stage_id integer null,
+  difficulty text null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.player_feedback enable row level security;
+
+drop policy if exists "Public submit player feedback" on public.player_feedback;
+create policy "Public submit player feedback"
+  on public.player_feedback
+  for insert
+  to anon, authenticated
+  with check (
+    rating in ('love', 'good', 'improve')
+    and (note is null or char_length(note) <= 500)
+  );

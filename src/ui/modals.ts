@@ -21,6 +21,8 @@ import {
   isLeaderboardConfigured,
   sanitizePlayerName,
   submitLeaderboardScore,
+  submitPlayerFeedback,
+  type FeedbackRating,
   type LeaderboardEntry,
 } from '../services/leaderboard';
 import { getStageRecord, isStageUnlocked } from '../storage/persistence';
@@ -630,6 +632,7 @@ export function buildSettingsContent(
   onDifficultyChange: (difficulty: Difficulty) => void,
   onColorThemeChange: (colorTheme: ColorTheme) => void,
   installState?: { installed: boolean; onInstall: () => void },
+  feedbackCtx?: { playerName: string; stageId: number; difficulty: Difficulty; onSent: () => void },
 ): HTMLElement {
   const wrap = document.createElement('div');
 
@@ -768,6 +771,87 @@ export function buildSettingsContent(
     btn.addEventListener('click', installState.onInstall);
     installRow.appendChild(btn);
     wrap.appendChild(installRow);
+  }
+
+  // Quiet in-app Feedback section (saved to Supabase player_feedback)
+  if (feedbackCtx && isLeaderboardConfigured()) {
+    const fbRow = document.createElement('div');
+    fbRow.className = 'setting-row setting-row-col';
+    fbRow.innerHTML = `
+      <div>
+        <div class="setting-title">Share Feedback</div>
+        <div class="setting-desc">How is Recall feeling so far?</div>
+      </div>
+    `;
+
+    let selectedRating: FeedbackRating | null = null;
+    const rateTabs = document.createElement('div');
+    rateTabs.className = 'diff-tabs';
+    const ratings: Array<{ id: FeedbackRating; label: string }> = [
+      { id: 'love', label: 'Love it' },
+      { id: 'good', label: 'Good' },
+      { id: 'improve', label: 'Needs work' },
+    ];
+    for (const r of ratings) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'diff-tab';
+      b.textContent = r.label;
+      b.addEventListener('click', () => {
+        selectedRating = r.id;
+        rateTabs.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
+        b.classList.add('active');
+      });
+      rateTabs.appendChild(b);
+    }
+
+    const noteRow = document.createElement('div');
+    noteRow.className = 'submit-score-row';
+    const noteInput = document.createElement('input');
+    noteInput.type = 'text';
+    noteInput.className = 'name-input';
+    noteInput.maxLength = 500;
+    noteInput.placeholder = 'Optional note or idea…';
+    noteInput.setAttribute('aria-label', 'Optional feedback note');
+
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'button';
+    sendBtn.className = 'pill-btn primary';
+    sendBtn.textContent = 'Send';
+
+    const fbStatus = document.createElement('div');
+    fbStatus.className = 'submit-score-note';
+
+    sendBtn.addEventListener('click', async () => {
+      if (!selectedRating) {
+        fbStatus.textContent = 'Pick a rating above first.';
+        return;
+      }
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending…';
+      fbStatus.textContent = '';
+      const res = await submitPlayerFeedback({
+        playerName: feedbackCtx.playerName,
+        rating: selectedRating,
+        note: noteInput.value,
+        stageId: feedbackCtx.stageId,
+        difficulty: feedbackCtx.difficulty,
+      });
+      if (res.ok) {
+        sendBtn.textContent = 'Sent';
+        noteInput.disabled = true;
+        fbStatus.textContent = 'Thank you — feedback received.';
+        feedbackCtx.onSent();
+      } else {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Send';
+        fbStatus.textContent = res.message ?? 'Could not send right now.';
+      }
+    });
+
+    noteRow.append(noteInput, sendBtn);
+    fbRow.append(rateTabs, noteRow, fbStatus);
+    wrap.appendChild(fbRow);
   }
 
   const versionFoot = document.createElement('div');

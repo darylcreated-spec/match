@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { inject } from '@vercel/analytics';
 import { registerSW } from 'virtual:pwa-register';
 import type {
   BoardState,
@@ -57,6 +58,7 @@ import {
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
+inject();
 
 // Check for isolated motif inspection view (?gallery=3)
 const urlParams = new URLSearchParams(window.location.search);
@@ -1202,6 +1204,12 @@ function bootstrapGame(mount: HTMLElement): void {
         onInstall: () => {
           void triggerInstallApp();
         },
+      },
+      {
+        playerName: data.playerName,
+        stageId: currentTheme.id,
+        difficulty: board.difficulty,
+        onSent: () => showToast('Thank you — feedback sent'),
       },
     );
     openModal('Settings', content);

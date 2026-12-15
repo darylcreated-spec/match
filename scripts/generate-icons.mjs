@@ -84,4 +84,47 @@ renderPng(standardSvg, 192, resolve(iconsDir, 'icon-192.png'));
 renderPng(standardSvg, 512, resolve(iconsDir, 'icon-512.png'));
 renderPng(maskableSvg, 512, resolve(iconsDir, 'icon-512-maskable.png'));
 
-console.log('Recall Paired Halves PWA icons rendered cleanly.');
+// 1200x630 Open Graph / Social Share Preview Card
+const ogCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F1E7"/>
+      <stop offset="100%" stop-color="#E5DAC7"/>
+    </linearGradient>
+    <linearGradient id="ogCobalt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E476B"/>
+      <stop offset="100%" stop-color="#1D304C"/>
+    </linearGradient>
+    <linearGradient id="ogIvory" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F3ECDF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <!-- Outer recessed tray frame -->
+  <rect x="48" y="48" width="1104" height="534" rx="34" fill="#FCF9F3" stroke="#D5C8B3" stroke-width="3"/>
+  <rect x="68" y="68" width="1064" height="494" rx="22" fill="none" stroke="#E6DCCB" stroke-width="2"/>
+
+  <!-- Left: Large Paired Halves Emblem -->
+  <g transform="translate(132 145) scale(0.68)">
+    <rect x="64" y="96" width="176" height="336" rx="40" fill="#884730"/>
+    <rect x="64" y="80" width="176" height="336" rx="40" fill="url(#ogCobalt)" stroke="#17263C" stroke-width="6"/>
+    <path d="M240 160 L152 248 L240 336" fill="none" stroke="rgba(252,249,243,0.34)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="272" y="96" width="176" height="336" rx="40" fill="#C46F4E"/>
+    <rect x="272" y="80" width="176" height="336" rx="40" fill="url(#ogIvory)" stroke="#CFC3AE" stroke-width="6"/>
+    <path d="M272 160 L360 248 L272 336 Z" fill="#C88A14"/>
+    <circle cx="312" cy="248" r="18" fill="#FCF9F3"/>
+    <circle cx="256" cy="248" r="23" fill="#D6533C" stroke="#FCF9F3" stroke-width="10"/>
+  </g>
+
+  <!-- Right: Editorial Typography -->
+  <text x="530" y="276" fill="#1E2533" font-family="Georgia, 'Palatino Linotype', serif" font-size="112" font-weight="600" letter-spacing="-2">Recall</text>
+  <text x="534" y="344" fill="#5D6470" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500">Single-Glance Pattern Memory</text>
+  <line x1="534" y1="382" x2="1040" y2="382" stroke="#D9CEBC" stroke-width="2"/>
+  <text x="534" y="432" fill="#646B78" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500">15 Handcrafted Suites · Daily Board · Global Ranks</text>
+  <text x="534" y="486" fill="#D6533C" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="600">play-recall.vercel.app</text>
+</svg>`;
+
+renderPng(ogCardSvg, 1200, resolve(publicDir, 'og-card.png'));
+
+console.log('Recall Paired Halves PWA icons and OG preview card rendered cleanly.');
