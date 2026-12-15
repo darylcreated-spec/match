@@ -34,6 +34,7 @@ import {
   buildCompletionContent,
   buildFailedContent,
   buildFreePlayContent,
+  buildLeaderboardContent,
   buildRulesContent,
   buildSettingsContent,
   copyTextWithFallback,
@@ -83,6 +84,7 @@ function bootstrapGame(mount: HTMLElement): void {
           </button>
         </div>
         <div class="top-actions">
+          <button type="button" class="icon-btn" id="m-lb-btn" title="Global Leaderboard" aria-label="Global Leaderboard">${icons.leaderboard}</button>
           <button type="button" class="icon-btn" id="m-mode-daily" title="Daily Board" aria-label="Daily Board">${icons.calendar}</button>
           <button type="button" class="icon-btn" id="m-mode-free" title="Free Play" aria-label="Free Play">${icons.sliders}</button>
           <button type="button" class="icon-btn" id="m-help-btn" title="Rules" aria-label="Rules">${icons.help}</button>
@@ -162,7 +164,10 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="d-restart-btn">${icons.restart}<span>Restart</span></button>
             <button type="button" class="pill-btn" id="d-shuffle-btn">${icons.shuffle}<span>Shuffle</span></button>
           </div>
-          <button type="button" class="pill-btn" id="d-atlas-btn">${icons.atlas}<span>Open Atlas</span></button>
+          <div class="sidebar-row">
+            <button type="button" class="pill-btn" id="d-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+            <button type="button" class="pill-btn" id="d-lb-btn">${icons.leaderboard}<span>Ranks</span></button>
+          </div>
         </div>
       </aside>
 
@@ -230,6 +235,7 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
             <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
           </div>
+          <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Global Leaderboard</span></button>
         </div>
         <a class="cover-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
       </div>
@@ -289,6 +295,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
+  const coverLbBtn = document.getElementById('cover-lb-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
 
   const elDStageKicker = document.getElementById('d-stage-kicker')!;
@@ -773,6 +780,18 @@ function bootstrapGame(mount: HTMLElement): void {
     openModal('Free Play', content);
   }
 
+  function openLeaderboardModal(opts?: {
+    mode?: 'atlas' | 'daily';
+    stageId?: number;
+    difficulty?: Difficulty;
+  }): void {
+    const mode: 'atlas' | 'daily' = opts?.mode ?? (board.mode === 'daily' ? 'daily' : 'atlas');
+    const stageId = opts?.stageId ?? currentTheme.id;
+    const difficulty = opts?.difficulty ?? data.settings.difficulty;
+    const content = buildLeaderboardContent({ mode, stageId, difficulty }, data.playerName);
+    openModal('Global Leaderboard', content);
+  }
+
   function openCompletionModal(): void {
     const hasNext = board.mode === 'atlas' && currentTheme.id < 10;
     const content = buildCompletionContent(
@@ -794,6 +813,13 @@ function bootstrapGame(mount: HTMLElement): void {
             launchAtlasStage(currentTheme.id + 1);
           }
         : null,
+      (name) => {
+        data.playerName = name;
+        savePersistedData(data);
+      },
+      (opts) => {
+        openLeaderboardModal(opts);
+      },
     );
     openModal('Board Complete', content);
   }
@@ -846,6 +872,8 @@ function bootstrapGame(mount: HTMLElement): void {
   document.getElementById('m-stage-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('d-stage-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('d-atlas-btn')!.addEventListener('click', openAtlasModal);
+  document.getElementById('m-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
+  document.getElementById('d-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
   document.getElementById('m-mode-daily')!.addEventListener('click', launchDailyBoard);
   document.getElementById('m-mode-free')!.addEventListener('click', openFreePlayModal);
   document.getElementById('m-help-btn')!.addEventListener('click', openRulesModal);
@@ -907,6 +935,12 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     sound.unlock();
     openAtlasModal();
+  });
+  coverLbBtn.addEventListener('click', () => {
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    openLeaderboardModal();
   });
 
   modalCloseBtn.addEventListener('click', closeModal);

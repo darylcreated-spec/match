@@ -211,6 +211,7 @@ export interface PersistedData {
   settings: AppSettings;
   activeSession: SerializedSession | null;
   tutorialStep: number;
+  playerName: string;
 }
 
 export interface GridOption {

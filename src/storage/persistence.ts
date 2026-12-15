@@ -36,6 +36,7 @@ export function createDefaultData(): PersistedData {
     },
     activeSession: null,
     tutorialStep: 0,
+    playerName: '',
   };
 }
 
@@ -88,6 +89,7 @@ export function loadPersistedData(): PersistedData {
           ? parsed.activeSession
           : null,
       tutorialStep: typeof parsed.tutorialStep === 'number' ? parsed.tutorialStep : 0,
+      playerName: typeof parsed.playerName === 'string' ? parsed.playerName.slice(0, 18) : '',
     };
   } catch {
     return defaults;

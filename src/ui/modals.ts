@@ -9,6 +9,13 @@ import type {
 import { GRID_OPTIONS } from '../types/game';
 import { STAGES } from '../themes';
 import { evaluateRank, formatShareText, formatTime } from '../game/engine';
+import { getLocalDateKey } from '../game/rng';
+import {
+  fetchLeaderboard,
+  isLeaderboardConfigured,
+  sanitizePlayerName,
+  submitLeaderboardScore,
+} from '../services/leaderboard';
 import { getStageRecord, isStageUnlocked } from '../storage/persistence';
 import { icons } from './icons';
 import { renderStagePreviewCanvas } from './previewChip';
@@ -211,6 +218,8 @@ export function buildCompletionContent(
   onCopy: (text: string) => void,
   onReplay: () => void,
   onNextStage: (() => void) | null,
+  onSavePlayerName: (name: string) => void,
+  onOpenLeaderboard: (opts: { mode: 'atlas' | 'daily'; stageId: number; difficulty: Difficulty }) => void,
 ): HTMLElement {
   const evalResult = evaluateRank(board.flips, board.pairCount);
   const wrap = document.createElement('div');
@@ -292,6 +301,105 @@ export function buildCompletionContent(
   }
   traceSec.appendChild(strip);
   wrap.appendChild(traceSec);
+
+  // Global Leaderboard Submission (for Atlas & Daily boards)
+  if (board.mode === 'atlas' || board.mode === 'daily') {
+    const lbBox = document.createElement('div');
+    lbBox.className = 'submit-score-box';
+    const configured = isLeaderboardConfigured();
+    const lbMode: 'atlas' | 'daily' = board.mode;
+
+    if (!configured) {
+      lbBox.innerHTML = `
+        <div class="submit-score-row">
+          <span class="submit-score-note">Global leaderboard is ready once Supabase keys are added.</span>
+        </div>
+      `;
+    } else {
+      lbBox.innerHTML = `
+        <div class="trace-header">
+          <span class="form-label">Global Leaderboard</span>
+          <span class="trace-legend">${board.difficulty[0].toUpperCase() + board.difficulty.slice(1)}</span>
+        </div>
+      `;
+      const row = document.createElement('div');
+      row.className = 'submit-score-row';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'name-input';
+      input.maxLength = 18;
+      input.placeholder = 'Your name (2–18 chars)';
+      input.value = data.playerName;
+      input.setAttribute('aria-label', 'Display name for global leaderboard');
+
+      const postBtn = document.createElement('button');
+      postBtn.type = 'button';
+      postBtn.className = 'pill-btn primary';
+      postBtn.textContent = 'Post Score';
+
+      const statusLine = document.createElement('div');
+      statusLine.className = 'submit-score-note';
+
+      postBtn.addEventListener('click', async () => {
+        const clean = sanitizePlayerName(input.value);
+        if (clean.length < 2) {
+          statusLine.textContent = 'Enter at least 2 characters.';
+          input.focus();
+          return;
+        }
+        onSavePlayerName(clean);
+        postBtn.disabled = true;
+        postBtn.textContent = 'Posting…';
+        statusLine.textContent = '';
+
+        const res = await submitLeaderboardScore({
+          playerName: clean,
+          mode: lbMode,
+          stageId: theme.id,
+          difficulty: board.difficulty,
+          dateKey: board.dateKey,
+          flips: board.flips,
+          timeMs: board.elapsedMs,
+          stars: evalResult.stars,
+        });
+
+        if (res.status === 'ok') {
+          postBtn.textContent = 'Posted';
+          statusLine.innerHTML = '';
+          const msg = document.createElement('span');
+          msg.textContent = 'Score published to global board. ';
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'inline-link-btn';
+          viewBtn.textContent = 'View Ranks';
+          viewBtn.addEventListener('click', () => {
+            onOpenLeaderboard({
+              mode: lbMode,
+              stageId: theme.id,
+              difficulty: board.difficulty,
+            });
+          });
+          statusLine.appendChild(msg);
+          statusLine.appendChild(viewBtn);
+        } else if (res.status === 'offline') {
+          postBtn.disabled = false;
+          postBtn.textContent = 'Post Score';
+          statusLine.textContent = 'Offline — reconnect to submit your score.';
+        } else if (res.status === 'error') {
+          postBtn.disabled = false;
+          postBtn.textContent = 'Post Score';
+          statusLine.textContent = res.message;
+        }
+      });
+
+      row.appendChild(input);
+      row.appendChild(postBtn);
+      lbBox.appendChild(row);
+      lbBox.appendChild(statusLine);
+    }
+    wrap.appendChild(lbBox);
+  }
 
   const shareText = formatShareText(board, theme.name, evalResult);
 
@@ -521,5 +629,172 @@ export function buildSettingsContent(
     wrap.appendChild(div);
   }
 
+  return wrap;
+}
+
+export function buildLeaderboardContent(
+  initial: { mode: 'atlas' | 'daily'; stageId: number; difficulty: Difficulty },
+  currentPlayerName: string,
+): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.gap = '12px';
+
+  let mode: 'atlas' | 'daily' = initial.mode;
+  let stageId = initial.stageId;
+  let difficulty: Difficulty = initial.difficulty;
+  const todayKey = getLocalDateKey();
+
+  // Top filter bar: Daily vs Stages
+  const modeBar = document.createElement('div');
+  modeBar.className = 'lb-mode-tabs';
+  modeBar.innerHTML = `
+    <button type="button" class="diff-tab${mode === 'daily' ? ' active' : ''}" data-lb-mode="daily">Today’s Daily</button>
+    <button type="button" class="diff-tab${mode === 'atlas' ? ' active' : ''}" data-lb-mode="atlas">Atlas Stages</button>
+  `;
+  wrap.appendChild(modeBar);
+
+  // Stage dropdown (visible in Atlas tab)
+  const stageSelect = document.createElement('select');
+  stageSelect.className = 'theme-select';
+  stageSelect.setAttribute('aria-label', 'Select stage leaderboard');
+  for (const s of STAGES) {
+    const opt = document.createElement('option');
+    opt.value = String(s.id);
+    opt.textContent = `${s.id}. ${s.name} (${s.cols}×${s.rows})`;
+    if (s.id === stageId) opt.selected = true;
+    stageSelect.appendChild(opt);
+  }
+  stageSelect.style.display = mode === 'atlas' ? 'block' : 'none';
+  wrap.appendChild(stageSelect);
+
+  // Difficulty tabs
+  const diffBar = document.createElement('div');
+  diffBar.className = 'diff-tabs';
+  diffBar.innerHTML = `
+    <button type="button" class="diff-tab${difficulty === 'easy' ? ' active' : ''}" data-lb-diff="easy">Easy</button>
+    <button type="button" class="diff-tab${difficulty === 'medium' ? ' active' : ''}" data-lb-diff="medium">Medium</button>
+    <button type="button" class="diff-tab${difficulty === 'hard' ? ' active' : ''}" data-lb-diff="hard">Hard</button>
+  `;
+  wrap.appendChild(diffBar);
+
+  // Results container
+  const listWrap = document.createElement('div');
+  listWrap.className = 'lb-list-wrap';
+  wrap.appendChild(listWrap);
+
+  let reqToken = 0;
+
+  async function load(): Promise<void> {
+    const token = ++reqToken;
+    listWrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
+
+    const res = await fetchLeaderboard({
+      mode,
+      stageId,
+      dateKey: todayKey,
+      difficulty,
+      limit: 50,
+    });
+    if (token !== reqToken) return;
+
+    if (res.status === 'unconfigured') {
+      listWrap.innerHTML = `
+        <div class="lb-empty">
+          <strong>Database not connected yet.</strong><br/>
+          Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your Vercel environment variables to activate live global rankings.
+        </div>
+      `;
+      return;
+    }
+    if (res.status === 'offline') {
+      listWrap.innerHTML = '<div class="lb-empty">Offline — reconnect to view global rankings.</div>';
+      return;
+    }
+    if (res.status === 'error') {
+      listWrap.innerHTML = `<div class="lb-empty">${res.message}</div>`;
+      return;
+    }
+    if (res.entries.length === 0) {
+      listWrap.innerHTML =
+        '<div class="lb-empty">No scores posted for this board yet. Clear it to claim #1.</div>';
+      return;
+    }
+
+    const me = currentPlayerName.trim().toLowerCase();
+    const table = document.createElement('table');
+    table.className = 'lb-table';
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th class="lb-col-rank">#</th>
+          <th>Player</th>
+          <th class="lb-col-num">Flips</th>
+          <th class="lb-col-num">Time</th>
+          <th class="lb-col-stars">Rank</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+    const tbody = table.querySelector('tbody')!;
+    res.entries.forEach((entry, idx) => {
+      const tr = document.createElement('tr');
+      if (me && entry.player_name.trim().toLowerCase() === me) {
+        tr.className = 'lb-row-me';
+      }
+      const rankCell = document.createElement('td');
+      rankCell.className = 'lb-col-rank tabular';
+      rankCell.textContent = String(idx + 1);
+
+      const nameCell = document.createElement('td');
+      nameCell.className = 'lb-col-name';
+      nameCell.textContent = entry.player_name;
+
+      const flipsCell = document.createElement('td');
+      flipsCell.className = 'lb-col-num tabular';
+      flipsCell.textContent = String(entry.flips);
+
+      const timeCell = document.createElement('td');
+      timeCell.className = 'lb-col-num tabular';
+      timeCell.textContent = formatTime(entry.time_ms);
+
+      const starsCell = document.createElement('td');
+      starsCell.className = 'lb-col-stars';
+      starsCell.innerHTML = renderStarsHtml(entry.stars);
+
+      tr.append(rankCell, nameCell, flipsCell, timeCell, starsCell);
+      tbody.appendChild(tr);
+    });
+
+    listWrap.innerHTML = '';
+    listWrap.appendChild(table);
+  }
+
+  modeBar.querySelectorAll<HTMLButtonElement>('[data-lb-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.lbMode as 'atlas' | 'daily';
+      modeBar.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      stageSelect.style.display = mode === 'atlas' ? 'block' : 'none';
+      void load();
+    });
+  });
+
+  stageSelect.addEventListener('change', () => {
+    stageId = Number(stageSelect.value) || 1;
+    void load();
+  });
+
+  diffBar.querySelectorAll<HTMLButtonElement>('[data-lb-diff]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.lbDiff as Difficulty;
+      diffBar.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      void load();
+    });
+  });
+
+  void load();
   return wrap;
 }
