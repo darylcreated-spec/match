@@ -85,6 +85,8 @@ export type GameMode = 'atlas' | 'daily' | 'free';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+export type ColorTheme = 'suite' | 'parchment' | 'midnight' | 'sage';
+
 export type FailReason = 'time' | 'relook';
 
 export type MasteryRank =
@@ -190,6 +192,7 @@ export interface AppSettings {
   reducedMotion: boolean;
   unlockAllStages: boolean;
   difficulty: Difficulty;
+  colorTheme: ColorTheme;
 }
 
 export interface SerializedSession {

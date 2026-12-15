@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   BoardState,
+  ColorTheme,
   Difficulty,
   FailReason,
   PersistedData,
@@ -627,6 +628,7 @@ export function buildSettingsContent(
   settings: AppSettings,
   onToggle: (key: BooleanSettingKey, next: boolean) => void,
   onDifficultyChange: (difficulty: Difficulty) => void,
+  onColorThemeChange: (colorTheme: ColorTheme) => void,
   installState?: { installed: boolean; onInstall: () => void },
 ): HTMLElement {
   const wrap = document.createElement('div');
@@ -661,6 +663,47 @@ export function buildSettingsContent(
   }
   diffRow.appendChild(diffTabs);
   wrap.appendChild(diffRow);
+
+  // Color Theme selector row
+  const themeRow = document.createElement('div');
+  themeRow.className = 'setting-row setting-row-col';
+  themeRow.innerHTML = `
+    <div>
+      <div class="setting-title">Color Theme</div>
+      <div class="setting-desc">Switch between each suite’s palette or a consistent studio desk</div>
+    </div>
+  `;
+  const themeGrid = document.createElement('div');
+  themeGrid.className = 'theme-swatch-grid';
+  const themeOptions: Array<{ id: ColorTheme; label: string; dots: [string, string, string] }> = [
+    { id: 'suite', label: 'Suite Default', dots: ['#F3EEE4', '#263C5B', '#D6533C'] },
+    { id: 'parchment', label: 'Warm Parchment', dots: ['#F3EEE4', '#ECE4D6', '#C88A14'] },
+    { id: 'midnight', label: 'Midnight Studio', dots: ['#16191F', '#262B35', '#E07A5F'] },
+    { id: 'sage', label: 'Sage Atelier', dots: ['#E6ECE5', '#2E6A4E', '#C49228'] },
+  ];
+  for (const opt of themeOptions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `theme-swatch-btn${settings.colorTheme === opt.id ? ' active' : ''}`;
+    btn.innerHTML = `
+      <span class="swatch-dots" aria-hidden="true">
+        <span style="background:${opt.dots[0]}"></span>
+        <span style="background:${opt.dots[1]}"></span>
+        <span style="background:${opt.dots[2]}"></span>
+      </span>
+      <span>${opt.label}</span>
+    `;
+    btn.addEventListener('click', () => {
+      themeGrid
+        .querySelectorAll('.theme-swatch-btn')
+        .forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      onColorThemeChange(opt.id);
+    });
+    themeGrid.appendChild(btn);
+  }
+  themeRow.appendChild(themeGrid);
+  wrap.appendChild(themeRow);
 
   const rows: Array<{ key: BooleanSettingKey; title: string; desc: string }> = [
     {

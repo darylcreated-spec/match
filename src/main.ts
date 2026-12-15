@@ -1,6 +1,14 @@
 import './styles/main.css';
 import { registerSW } from 'virtual:pwa-register';
-import type { BoardState, Difficulty, FailReason, GameMode, PersistedData, StageTheme } from './types/game';
+import type {
+  BoardState,
+  ColorTheme,
+  Difficulty,
+  FailReason,
+  GameMode,
+  PersistedData,
+  StageTheme,
+} from './types/game';
 import { getStageById, STAGES } from './themes';
 import {
   getDailySeed,
@@ -543,9 +551,88 @@ function bootstrapGame(mount: HTMLElement): void {
     }, 2000);
   }
 
+  const COLOR_THEME_OVERRIDES: Record<
+    Exclude<ColorTheme, 'suite'>,
+    {
+      deskBg: string;
+      deskVignette: string;
+      hudBg: string;
+      hudSurface: string;
+      hudCard: string;
+      hudBorder: string;
+      hudInk: string;
+      hudMuted: string;
+      hudAccent: string;
+      matchGold: string;
+      coverScrim: string;
+      themeColor: string;
+    }
+  > = {
+    parchment: {
+      deskBg: '#F3EEE4',
+      deskVignette: 'rgba(130, 114, 92, 0.14)',
+      hudBg: '#F3EEE4',
+      hudSurface: '#ECE4D6',
+      hudCard: '#FCF9F3',
+      hudBorder: '#D9CEBC',
+      hudInk: '#1E2533',
+      hudMuted: '#646B78',
+      hudAccent: '#D6533C',
+      matchGold: '#C88A14',
+      coverScrim: 'rgba(243, 238, 228, 0.9)',
+      themeColor: '#F3EEE4',
+    },
+    midnight: {
+      deskBg: '#16191F',
+      deskVignette: 'rgba(0, 0, 0, 0.42)',
+      hudBg: '#191D24',
+      hudSurface: '#212630',
+      hudCard: '#272D38',
+      hudBorder: '#373F4E',
+      hudInk: '#F0EDE6',
+      hudMuted: '#9EA6B4',
+      hudAccent: '#E07A5F',
+      matchGold: '#D9A441',
+      coverScrim: 'rgba(16, 19, 24, 0.88)',
+      themeColor: '#191D24',
+    },
+    sage: {
+      deskBg: '#E6ECE5',
+      deskVignette: 'rgba(42, 68, 52, 0.14)',
+      hudBg: '#E6ECE5',
+      hudSurface: '#DAE3D9',
+      hudCard: '#F7FAF6',
+      hudBorder: '#C1CEC0',
+      hudInk: '#1C2B23',
+      hudMuted: '#55685E',
+      hudAccent: '#2E6A4E',
+      matchGold: '#C49228',
+      coverScrim: 'rgba(230, 236, 229, 0.9)',
+      themeColor: '#E6ECE5',
+    },
+  };
+
   function applyStagePalette(theme: StageTheme): void {
-    const p = theme.palette;
     const s = document.documentElement.style;
+    const choice = data.settings.colorTheme;
+    if (choice !== 'suite') {
+      const o = COLOR_THEME_OVERRIDES[choice];
+      s.setProperty('--hud-bg', o.hudBg);
+      s.setProperty('--hud-surface', o.hudSurface);
+      s.setProperty('--hud-card', o.hudCard);
+      s.setProperty('--hud-border', o.hudBorder);
+      s.setProperty('--hud-ink', o.hudInk);
+      s.setProperty('--hud-muted', o.hudMuted);
+      s.setProperty('--hud-accent', o.hudAccent);
+      s.setProperty('--match-gold', o.matchGold);
+      s.setProperty('--cover-scrim', o.coverScrim);
+      renderer.setDeskOverride({ bg: o.deskBg, vignette: o.deskVignette });
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', o.themeColor);
+      return;
+    }
+
+    const p = theme.palette;
     s.setProperty('--hud-bg', p.hudBg);
     s.setProperty('--hud-surface', p.hudSurface);
     s.setProperty('--hud-card', p.hudCard);
@@ -554,6 +641,8 @@ function bootstrapGame(mount: HTMLElement): void {
     s.setProperty('--hud-muted', p.hudMuted);
     s.setProperty('--hud-accent', p.hudAccent);
     s.setProperty('--match-gold', p.matchGold);
+    s.setProperty('--cover-scrim', 'rgba(243, 238, 228, 0.9)');
+    renderer.setDeskOverride(null);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
@@ -1103,6 +1192,10 @@ function bootstrapGame(mount: HTMLElement): void {
       },
       (difficulty) => {
         applyDifficulty(difficulty);
+      },
+      (colorTheme) => {
+        updateSettings(data, { colorTheme });
+        applyStagePalette(currentTheme);
       },
       {
         installed: isAppInstalled,

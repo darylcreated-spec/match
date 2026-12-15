@@ -89,6 +89,7 @@ export class BoardRenderer {
   private flecks: GlazeFleck[] = [];
   private reducedMotion = false;
   private focusedIdx = -1;
+  private deskOverride: { bg: string; vignette: string } | null = null;
 
   // Zoom-bucketed offscreen tile face & back caches (keyed by `${stageId}:${tier}:${key}`)
   private spriteCache = new Map<string, HTMLCanvasElement>();
@@ -108,6 +109,10 @@ export class BoardRenderer {
 
   public setReducedMotion(value: boolean): void {
     this.reducedMotion = value;
+  }
+
+  public setDeskOverride(override: { bg: string; vignette: string } | null): void {
+    this.deskOverride = override;
   }
 
   public setFocusedTile(index: number): void {
@@ -634,7 +639,7 @@ export class BoardRenderer {
 
     // 1. Tabletop background with subtle directional warmth + procedural grain
     if (theme) {
-      ctx.fillStyle = theme.palette.deskBg;
+      ctx.fillStyle = this.deskOverride ? this.deskOverride.bg : theme.palette.deskBg;
       ctx.fillRect(0, 0, this.viewportW, this.viewportH);
 
       const deskGrad = ctx.createRadialGradient(
@@ -645,8 +650,8 @@ export class BoardRenderer {
         this.viewportH * 0.5,
         Math.max(this.viewportW, this.viewportH) * 0.85,
       );
-      deskGrad.addColorStop(0, 'rgba(255,252,246,0.12)');
-      deskGrad.addColorStop(1, theme.palette.deskVignette);
+      deskGrad.addColorStop(0, this.deskOverride ? 'rgba(255,252,246,0.05)' : 'rgba(255,252,246,0.12)');
+      deskGrad.addColorStop(1, this.deskOverride ? this.deskOverride.vignette : theme.palette.deskVignette);
       ctx.fillStyle = deskGrad;
       ctx.fillRect(0, 0, this.viewportW, this.viewportH);
 

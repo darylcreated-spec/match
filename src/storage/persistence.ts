@@ -33,6 +33,7 @@ export function createDefaultData(): PersistedData {
       reducedMotion: prefersReducedMotion(),
       unlockAllStages: false,
       difficulty: 'easy',
+      colorTheme: 'suite',
     },
     activeSession: null,
     tutorialStep: 0,
@@ -83,6 +84,12 @@ export function loadPersistedData(): PersistedData {
           parsed.settings?.difficulty === 'medium' || parsed.settings?.difficulty === 'hard'
             ? parsed.settings.difficulty
             : 'easy',
+        colorTheme:
+          parsed.settings?.colorTheme === 'parchment' ||
+          parsed.settings?.colorTheme === 'midnight' ||
+          parsed.settings?.colorTheme === 'sage'
+            ? parsed.settings.colorTheme
+            : 'suite',
       },
       activeSession:
         parsed.activeSession && typeof parsed.activeSession === 'object'
