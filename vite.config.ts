@@ -14,6 +14,12 @@ export default defineConfig({
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/icon-512-maskable.png',
+        'og-card.png',
+        'splash/splash-750x1334.png',
+        'splash/splash-1170x2532.png',
+        'splash/splash-1179x2556.png',
+        'splash/splash-1290x2796.png',
+        'splash/splash-1536x2048.png',
       ],
       manifest: {
         name: 'Recall',
@@ -23,7 +29,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#F3EEE4',
+        background_color: '#223654',
         theme_color: '#F3EEE4',
         categories: ['games', 'puzzle'],
         icons: [

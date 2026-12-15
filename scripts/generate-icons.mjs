@@ -6,8 +6,10 @@ import { Resvg } from '@resvg/resvg-js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = resolve(__dirname, '..', 'public');
 const iconsDir = resolve(publicDir, 'icons');
+const splashDir = resolve(publicDir, 'splash');
 
 mkdirSync(iconsDir, { recursive: true });
+mkdirSync(splashDir, { recursive: true });
 
 /**
  * Renders the Recall "Paired Halves" ceramic tile mark in the Kiln & Cobalt palette.
@@ -127,4 +129,68 @@ const ogCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="
 
 renderPng(ogCardSvg, 1200, resolve(publicDir, 'og-card.png'));
 
-console.log('Recall Paired Halves PWA icons and OG preview card rendered cleanly.');
+// Cobalt Glaze PWA Launch Splash Screens (with daryl.created@gmail.com)
+function buildSplashSvg(w, h) {
+  const cx = w / 2;
+  const cy = h * 0.45;
+  const unit = Math.min(w, h);
+  const iconSize = Math.round(unit * 0.28);
+  const ix = cx - iconSize / 2;
+  const iy = cy - iconSize / 2 - unit * 0.05;
+  const titleSize = Math.round(unit * 0.095);
+  const subSize = Math.round(unit * 0.032);
+  const footSize = Math.round(unit * 0.028);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <linearGradient id="spBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#283F62"/>
+      <stop offset="100%" stop-color="#192A44"/>
+    </linearGradient>
+    <linearGradient id="spTileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F1E7"/>
+      <stop offset="100%" stop-color="#E6DCCA"/>
+    </linearGradient>
+    <linearGradient id="spCobalt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E476B"/>
+      <stop offset="100%" stop-color="#1C2E4A"/>
+    </linearGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#spBg)"/>
+  <!-- Subtle porcelain hairline frame -->
+  <rect x="${Math.round(unit * 0.055)}" y="${Math.round(unit * 0.055)}" width="${w - Math.round(unit * 0.11)}" height="${h - Math.round(unit * 0.11)}" rx="${Math.round(unit * 0.05)}" fill="none" stroke="rgba(252,249,243,0.14)" stroke-width="2"/>
+
+  <!-- Centered Paired Halves App Icon -->
+  <g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${(iconSize / 512).toFixed(4)})">
+    <rect width="512" height="512" rx="115" fill="url(#spTileBg)"/>
+    <rect x="64" y="96" width="176" height="336" rx="40" fill="#884730"/>
+    <rect x="64" y="80" width="176" height="336" rx="40" fill="url(#spCobalt)" stroke="#152338" stroke-width="6"/>
+    <path d="M240 160 L152 248 L240 336" fill="none" stroke="rgba(252,249,243,0.34)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="272" y="96" width="176" height="336" rx="40" fill="#C87454"/>
+    <rect x="272" y="80" width="176" height="336" rx="40" fill="#FCF9F3" stroke="#CFC3AE" stroke-width="6"/>
+    <path d="M272 160 L360 248 L272 336 Z" fill="#D9A034"/>
+    <circle cx="312" cy="248" r="18" fill="#FCF9F3"/>
+    <circle cx="256" cy="248" r="23" fill="#D6533C" stroke="#F3EEE4" stroke-width="10"/>
+  </g>
+
+  <!-- Editorial Wordmark & Subtitle -->
+  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.15)}" text-anchor="middle" fill="#FCF9F3" font-family="Georgia, 'Palatino Linotype', serif" font-size="${titleSize}" font-weight="600" letter-spacing="-1">Recall</text>
+  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.15 + subSize * 1.65)}" text-anchor="middle" fill="rgba(252,249,243,0.72)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${subSize}" font-weight="500" letter-spacing="1.2">Studio Tile Craft</text>
+
+  <!-- Creator Contact Footer -->
+  <text x="${cx}" y="${Math.round(h - unit * 0.11)}" text-anchor="middle" fill="rgba(252,249,243,0.68)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${footSize}" font-weight="500">daryl.created@gmail.com</text>
+</svg>`;
+}
+
+const splashTargets = [
+  [750, 1334],
+  [1170, 2532],
+  [1179, 2556],
+  [1290, 2796],
+  [1536, 2048],
+];
+for (const [w, h] of splashTargets) {
+  renderPng(buildSplashSvg(w, h), w, resolve(splashDir, `splash-${w}x${h}.png`));
+}
+
+console.log('Recall Paired Halves PWA icons, OG card, and Cobalt Glaze splash screens rendered cleanly.');
