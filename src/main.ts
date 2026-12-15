@@ -133,11 +133,11 @@ function bootstrapGame(mount: HTMLElement): void {
           </button>
         </div>
         <div class="top-actions">
-          <button type="button" class="icon-btn" id="m-lb-btn" title="Global Leaderboard" aria-label="Global Leaderboard">${icons.leaderboard}</button>
-          <button type="button" class="icon-btn" id="m-mode-daily" title="Daily Board" aria-label="Daily Board">${icons.calendar}</button>
-          <button type="button" class="icon-btn" id="m-mode-free" title="Free Play" aria-label="Free Play">${icons.sliders}</button>
-          <button type="button" class="icon-btn" id="m-help-btn" title="Rules" aria-label="Rules">${icons.help}</button>
-          <button type="button" class="icon-btn" id="m-settings-btn" title="Settings" aria-label="Settings">${icons.settings}</button>
+          <button type="button" class="icon-btn" id="m-lb-btn" data-tooltip="Global Leaderboard" data-tooltip-pos="bottom" aria-label="Global Leaderboard">${icons.leaderboard}</button>
+          <button type="button" class="icon-btn" id="m-mode-daily" data-tooltip="Daily Board" data-tooltip-pos="bottom" aria-label="Daily Board">${icons.calendar}</button>
+          <button type="button" class="icon-btn" id="m-mode-free" data-tooltip="Free Play" data-tooltip-pos="bottom" aria-label="Free Play">${icons.sliders}</button>
+          <button type="button" class="icon-btn" id="m-help-btn" data-tooltip="How to Play" data-tooltip-pos="bottom" aria-label="How to Play">${icons.help}</button>
+          <button type="button" class="icon-btn" id="m-settings-btn" data-tooltip="Settings" data-tooltip-pos="bottom-end" aria-label="Settings">${icons.settings}</button>
         </div>
       </header>
 
@@ -161,9 +161,9 @@ function bootstrapGame(mount: HTMLElement): void {
               </div>
             </div>
             <div class="top-actions">
-              <button type="button" class="icon-btn" id="d-sound-btn" title="Toggle Sound (M)" aria-label="Toggle sound"></button>
-              <button type="button" class="icon-btn" id="d-help-btn" title="Rules (?)" aria-label="Rules">${icons.help}</button>
-              <button type="button" class="icon-btn" id="d-settings-btn" title="Settings" aria-label="Settings">${icons.settings}</button>
+              <button type="button" class="icon-btn" id="d-sound-btn" data-tooltip="Sound (M)" data-tooltip-pos="bottom" aria-label="Toggle sound"></button>
+              <button type="button" class="icon-btn" id="d-help-btn" data-tooltip="How to Play (?)" data-tooltip-pos="bottom" aria-label="How to Play">${icons.help}</button>
+              <button type="button" class="icon-btn" id="d-settings-btn" data-tooltip="Settings" data-tooltip-pos="bottom-end" aria-label="Settings">${icons.settings}</button>
             </div>
           </div>
 
@@ -231,17 +231,17 @@ function bootstrapGame(mount: HTMLElement): void {
 
         <div class="challenge-pill" id="challenge-pill" aria-live="polite">
           <span id="challenge-pill-text"></span>
-          <button type="button" id="challenge-pill-clear" aria-label="Exit challenge" title="Exit challenge">${icons.close}</button>
+          <button type="button" id="challenge-pill-clear" data-tooltip="Exit Challenge" data-tooltip-pos="bottom-end" aria-label="Exit challenge">${icons.close}</button>
         </div>
 
-        <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
+        <button type="button" class="tile-beacon" id="tile-beacon" data-tooltip="Center on Open Tile" aria-label="Center on open tile">
           ${icons.arrow}
         </button>
 
         <div class="zoom-capsule" id="zoom-capsule" aria-label="Zoom controls">
-          <button type="button" class="zoom-btn" id="zoom-out-btn" title="Zoom out (-)" aria-label="Zoom out">${icons.zoomOut}</button>
-          <button type="button" class="zoom-btn" id="zoom-fit-btn" title="Fit board (0)" aria-label="Fit board">${icons.fitView}</button>
-          <button type="button" class="zoom-btn" id="zoom-in-btn" title="Zoom in (+)" aria-label="Zoom in">${icons.zoomIn}</button>
+          <button type="button" class="zoom-btn" id="zoom-out-btn" data-tooltip="Zoom Out (-)" aria-label="Zoom out">${icons.zoomOut}</button>
+          <button type="button" class="zoom-btn" id="zoom-fit-btn" data-tooltip="Fit Board (0)" aria-label="Fit board">${icons.fitView}</button>
+          <button type="button" class="zoom-btn" id="zoom-in-btn" data-tooltip="Zoom In (+)" data-tooltip-pos="top-end" aria-label="Zoom in">${icons.zoomIn}</button>
         </div>
       </main>
 
@@ -314,7 +314,7 @@ function bootstrapGame(mount: HTMLElement): void {
       <div class="modal-panel">
         <div class="modal-header">
           <h2 class="modal-title" id="modal-title">Atlas</h2>
-          <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close dialog">${icons.close}</button>
+          <button type="button" class="icon-btn" id="modal-close-btn" data-tooltip="Close (Esc)" data-tooltip-pos="bottom-end" aria-label="Close dialog">${icons.close}</button>
         </div>
         <div class="modal-body" id="modal-body"></div>
       </div>
@@ -671,6 +671,10 @@ function bootstrapGame(mount: HTMLElement): void {
 
   function syncSoundButton(): void {
     elDSoundBtn.innerHTML = data.settings.soundEnabled ? icons.soundOn : icons.soundOff;
+    elDSoundBtn.setAttribute(
+      'data-tooltip',
+      data.settings.soundEnabled ? 'Mute Sound (M)' : 'Unmute Sound (M)',
+    );
   }
 
   function syncZoomControls(): void {
