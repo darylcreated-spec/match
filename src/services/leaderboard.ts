@@ -43,6 +43,19 @@ function getConfig(): { url: string; anonKey: string } | null {
   return { url: url.replace(/\/+$/, ''), anonKey };
 }
 
+function buildHeaders(anonKey: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: anonKey,
+    ...extra,
+  };
+  // Only send Authorization: Bearer for legacy JWT anon keys (three dot-separated parts).
+  // Supabase publishable keys (sb_publishable_...) authenticate via the apikey header alone.
+  if (anonKey.split('.').length === 3) {
+    headers.Authorization = `Bearer ${anonKey}`;
+  }
+  return headers;
+}
+
 export function isLeaderboardConfigured(): boolean {
   return getConfig() !== null;
 }
@@ -82,11 +95,7 @@ export async function fetchLeaderboard(params: {
   try {
     const res = await fetch(`${cfg.url}/rest/v1/leaderboard_scores?${query.toString()}`, {
       method: 'GET',
-      headers: {
-        apikey: cfg.anonKey,
-        Authorization: `Bearer ${cfg.anonKey}`,
-        Accept: 'application/json',
-      },
+      headers: buildHeaders(cfg.anonKey, { Accept: 'application/json' }),
     });
     if (!res.ok) {
       return { status: 'error', message: `Could not load scores (${res.status})` };
@@ -126,12 +135,10 @@ export async function submitLeaderboardScore(
   try {
     const res = await fetch(`${cfg.url}/rest/v1/leaderboard_scores`, {
       method: 'POST',
-      headers: {
-        apikey: cfg.anonKey,
-        Authorization: `Bearer ${cfg.anonKey}`,
+      headers: buildHeaders(cfg.anonKey, {
         'Content-Type': 'application/json',
         Prefer: 'return=representation',
-      },
+      }),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {

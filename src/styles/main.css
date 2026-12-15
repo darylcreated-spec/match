@@ -342,7 +342,19 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+}
+
+.cover-user-wrap {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.cover-name-input {
+  width: 100%;
+  text-align: center;
+  padding: 9px 12px;
+  background: var(--hud-bg);
 }
 
 .cover-diff-note {

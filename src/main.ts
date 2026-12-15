@@ -229,6 +229,16 @@ function bootstrapGame(mount: HTMLElement): void {
           </div>
           <div class="cover-diff-note" id="cover-diff-note">Relaxed play · no timer</div>
         </div>
+        <div class="cover-user-wrap">
+          <input
+            type="text"
+            class="name-input cover-name-input"
+            id="cover-username-input"
+            maxlength="18"
+            placeholder="Username (to list global scores)"
+            aria-label="Username for global leaderboard"
+          />
+        </div>
         <div class="cover-actions">
           <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
           <div class="cover-secondary-row">
@@ -297,6 +307,12 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
+  const coverUsernameInput = document.getElementById('cover-username-input') as HTMLInputElement;
+  coverUsernameInput.value = data.playerName;
+  coverUsernameInput.addEventListener('input', () => {
+    data.playerName = coverUsernameInput.value.replace(/\s+/g, ' ').trim().slice(0, 18);
+    savePersistedData(data);
+  });
 
   const elDStageKicker = document.getElementById('d-stage-kicker')!;
   const elDStageGrid = document.getElementById('d-stage-grid')!;
@@ -788,7 +804,15 @@ function bootstrapGame(mount: HTMLElement): void {
     const mode: 'atlas' | 'daily' = opts?.mode ?? (board.mode === 'daily' ? 'daily' : 'atlas');
     const stageId = opts?.stageId ?? currentTheme.id;
     const difficulty = opts?.difficulty ?? data.settings.difficulty;
-    const content = buildLeaderboardContent({ mode, stageId, difficulty }, data.playerName);
+    const content = buildLeaderboardContent(
+      { mode, stageId, difficulty },
+      data.playerName,
+      (name) => {
+        data.playerName = name;
+        coverUsernameInput.value = name;
+        savePersistedData(data);
+      },
+    );
     openModal('Global Leaderboard', content);
   }
 
@@ -815,6 +839,7 @@ function bootstrapGame(mount: HTMLElement): void {
         : null,
       (name) => {
         data.playerName = name;
+        coverUsernameInput.value = name;
         savePersistedData(data);
       },
       (opts) => {
@@ -954,7 +979,11 @@ function bootstrapGame(mount: HTMLElement): void {
       camera.setSpacePressed(true);
     }
     if (coverOpen) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+      const activeTag = (e.target as HTMLElement | null)?.tagName;
+      if (activeTag === 'INPUT' && e.key !== 'Enter' && e.key !== 'Escape') {
+        return;
+      }
+      if (e.key === 'Enter' || (e.key === ' ' && activeTag !== 'INPUT') || e.key === 'Escape') {
         e.preventDefault();
         dismissCover();
       }

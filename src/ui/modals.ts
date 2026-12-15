@@ -329,28 +329,29 @@ export function buildCompletionContent(
       input.type = 'text';
       input.className = 'name-input';
       input.maxLength = 18;
-      input.placeholder = 'Your name (2–18 chars)';
+      input.placeholder = 'Add username to list score';
       input.value = data.playerName;
-      input.setAttribute('aria-label', 'Display name for global leaderboard');
+      input.setAttribute('aria-label', 'Username for global leaderboard');
 
       const postBtn = document.createElement('button');
       postBtn.type = 'button';
       postBtn.className = 'pill-btn primary';
-      postBtn.textContent = 'Post Score';
+      postBtn.textContent = 'List Score';
 
       const statusLine = document.createElement('div');
       statusLine.className = 'submit-score-note';
 
-      postBtn.addEventListener('click', async () => {
-        const clean = sanitizePlayerName(input.value);
+      const doSubmit = async (nameToUse: string) => {
+        const clean = sanitizePlayerName(nameToUse);
         if (clean.length < 2) {
-          statusLine.textContent = 'Enter at least 2 characters.';
+          statusLine.textContent = 'Enter a username (at least 2 characters) to list your score.';
           input.focus();
           return;
         }
         onSavePlayerName(clean);
+        input.value = clean;
         postBtn.disabled = true;
-        postBtn.textContent = 'Posting…';
+        postBtn.textContent = 'Listing…';
         statusLine.textContent = '';
 
         const res = await submitLeaderboardScore({
@@ -365,14 +366,15 @@ export function buildCompletionContent(
         });
 
         if (res.status === 'ok') {
-          postBtn.textContent = 'Posted';
+          postBtn.textContent = 'Listed';
+          input.disabled = true;
           statusLine.innerHTML = '';
           const msg = document.createElement('span');
-          msg.textContent = 'Score published to global board. ';
+          msg.textContent = `Listed as ${clean}. `;
           const viewBtn = document.createElement('button');
           viewBtn.type = 'button';
           viewBtn.className = 'inline-link-btn';
-          viewBtn.textContent = 'View Ranks';
+          viewBtn.textContent = 'View Global Board';
           viewBtn.addEventListener('click', () => {
             onOpenLeaderboard({
               mode: lbMode,
@@ -384,12 +386,23 @@ export function buildCompletionContent(
           statusLine.appendChild(viewBtn);
         } else if (res.status === 'offline') {
           postBtn.disabled = false;
-          postBtn.textContent = 'Post Score';
-          statusLine.textContent = 'Offline — reconnect to submit your score.';
+          postBtn.textContent = 'List Score';
+          statusLine.textContent = 'Offline — reconnect to list your score.';
         } else if (res.status === 'error') {
           postBtn.disabled = false;
-          postBtn.textContent = 'Post Score';
+          postBtn.textContent = 'List Score';
           statusLine.textContent = res.message;
+        }
+      };
+
+      postBtn.addEventListener('click', () => {
+        void doSubmit(input.value);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          void doSubmit(input.value);
         }
       });
 
@@ -397,6 +410,13 @@ export function buildCompletionContent(
       row.appendChild(postBtn);
       lbBox.appendChild(row);
       lbBox.appendChild(statusLine);
+
+      // If the player already set a username, list their score automatically
+      if (sanitizePlayerName(data.playerName).length >= 2) {
+        void doSubmit(data.playerName);
+      } else {
+        statusLine.textContent = 'Add a username to list your score on the global leaderboard.';
+      }
     }
     wrap.appendChild(lbBox);
   }
@@ -635,6 +655,7 @@ export function buildSettingsContent(
 export function buildLeaderboardContent(
   initial: { mode: 'atlas' | 'daily'; stageId: number; difficulty: Difficulty },
   currentPlayerName: string,
+  onSavePlayerName: (name: string) => void,
 ): HTMLElement {
   const wrap = document.createElement('div');
   wrap.style.display = 'flex';
@@ -644,7 +665,55 @@ export function buildLeaderboardContent(
   let mode: 'atlas' | 'daily' = initial.mode;
   let stageId = initial.stageId;
   let difficulty: Difficulty = initial.difficulty;
+  let activeName = currentPlayerName;
   const todayKey = getLocalDateKey();
+
+  // Username bar so players can set/update their leaderboard handle anytime
+  const userBar = document.createElement('div');
+  userBar.className = 'submit-score-box';
+  userBar.innerHTML = '<span class="form-label">Your Username</span>';
+  const userRow = document.createElement('div');
+  userRow.className = 'submit-score-row';
+  const userInput = document.createElement('input');
+  userInput.type = 'text';
+  userInput.className = 'name-input';
+  userInput.maxLength = 18;
+  userInput.placeholder = 'Enter username to list scores';
+  userInput.value = activeName;
+  userInput.setAttribute('aria-label', 'Your username');
+  const saveUserBtn = document.createElement('button');
+  saveUserBtn.type = 'button';
+  saveUserBtn.className = 'pill-btn';
+  saveUserBtn.textContent = 'Save';
+  const userHint = document.createElement('div');
+  userHint.className = 'submit-score-note';
+  userHint.textContent =
+    activeName.length >= 2
+      ? `Completed Atlas and Daily boards auto-list as ${activeName}.`
+      : 'Add a username (2–18 characters) to list your scores globally.';
+
+  const commitName = () => {
+    const clean = sanitizePlayerName(userInput.value);
+    if (clean.length < 2) {
+      userHint.textContent = 'Username must be at least 2 characters.';
+      return;
+    }
+    activeName = clean;
+    userInput.value = clean;
+    onSavePlayerName(clean);
+    userHint.textContent = `Saved — future scores will list as ${clean}.`;
+    void load();
+  };
+  saveUserBtn.addEventListener('click', commitName);
+  userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitName();
+    }
+  });
+  userRow.append(userInput, saveUserBtn);
+  userBar.append(userRow, userHint);
+  wrap.appendChild(userBar);
 
   // Top filter bar: Daily vs Stages
   const modeBar = document.createElement('div');
@@ -722,7 +791,7 @@ export function buildLeaderboardContent(
       return;
     }
 
-    const me = currentPlayerName.trim().toLowerCase();
+    const me = activeName.trim().toLowerCase();
     const table = document.createElement('table');
     table.className = 'lb-table';
     table.innerHTML = `
