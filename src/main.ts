@@ -9,6 +9,11 @@ import {
   randomSeed,
 } from './game/rng';
 import {
+  formatChallengeSummary,
+  parseChallengeParam,
+  type ActiveChallenge,
+} from './game/challenge';
+import {
   createBoard,
   evaluateRank,
   formatTime,
@@ -16,6 +21,7 @@ import {
   serializeBoard,
   tapTile,
 } from './game/engine';
+import type { LeaderboardEntry } from './services/leaderboard';
 import { BoardCamera } from './game/camera';
 import { BoardRenderer } from './game/renderer';
 import { SoundEngine } from './audio/soundEngine';
@@ -61,6 +67,10 @@ function bootstrapGame(mount: HTMLElement): void {
 
   let currentTheme: StageTheme = getStageById(1);
   let board: BoardState;
+  let activeChallenge: ActiveChallenge | null = null;
+  let pendingLinkChallenge: ActiveChallenge | null = parseChallengeParam(
+    new URLSearchParams(window.location.search).get('c'),
+  );
   let shuffleTimers: number[] = [];
   let completionTimer: number | null = null;
   let toastTimer: number | null = null;
@@ -180,6 +190,11 @@ function bootstrapGame(mount: HTMLElement): void {
           <span class="chapter-name" id="chapter-name">Kiln &amp; Cobalt</span>
         </div>
 
+        <div class="challenge-pill" id="challenge-pill" aria-live="polite">
+          <span id="challenge-pill-text"></span>
+          <button type="button" id="challenge-pill-clear" aria-label="Exit challenge" title="Exit challenge">${icons.close}</button>
+        </div>
+
         <button type="button" class="tile-beacon" id="tile-beacon" aria-label="Center on open tile">
           ${icons.arrow}
         </button>
@@ -219,9 +234,13 @@ function bootstrapGame(mount: HTMLElement): void {
             <circle cx="64" cy="60" r="6" fill="#D6533C" stroke="#FCF9F3" stroke-width="2.5"/>
           </svg>
         </div>
-        <h2 class="cover-title">Recall</h2>
-        <p class="cover-tagline">Single-glance pattern memory across studio material suites.</p>
-        <div class="cover-diff-wrap">
+        <h2 class="cover-title" id="cover-title">Recall</h2>
+        <p class="cover-tagline" id="cover-tagline">Single-glance pattern memory across studio material suites.</p>
+        <div class="cover-challenge-card" id="cover-challenge-card" style="display:none;">
+          <div class="cover-challenge-meta" id="cover-challenge-meta"></div>
+          <div class="cover-challenge-target tabular" id="cover-challenge-target"></div>
+        </div>
+        <div class="cover-diff-wrap" id="cover-diff-wrap">
           <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
             <button type="button" class="diff-tab" data-diff="easy">Easy</button>
             <button type="button" class="diff-tab" data-diff="medium">Medium</button>
@@ -301,7 +320,16 @@ function bootstrapGame(mount: HTMLElement): void {
   const chapterBanner = document.getElementById('chapter-banner')!;
   const chapterNum = document.getElementById('chapter-num')!;
   const chapterName = document.getElementById('chapter-name')!;
+  const challengePill = document.getElementById('challenge-pill')!;
+  const challengePillText = document.getElementById('challenge-pill-text')!;
+  const challengePillClear = document.getElementById('challenge-pill-clear')!;
   const titleCover = document.getElementById('title-cover')!;
+  const coverTitle = document.getElementById('cover-title')!;
+  const coverTagline = document.getElementById('cover-tagline')!;
+  const coverChallengeCard = document.getElementById('cover-challenge-card')!;
+  const coverChallengeMeta = document.getElementById('cover-challenge-meta')!;
+  const coverChallengeTarget = document.getElementById('cover-challenge-target')!;
+  const coverDiffWrap = document.getElementById('cover-diff-wrap')!;
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
@@ -356,11 +384,73 @@ function bootstrapGame(mount: HTMLElement): void {
   renderer.setReducedMotion(data.settings.reducedMotion);
   camera.attach(canvas);
 
+  function syncChallengePill(): void {
+    if (activeChallenge) {
+      challengePillText.textContent = `Beat ${activeChallenge.challenger} · ${activeChallenge.targetFlips} flips · ${formatTime(activeChallenge.targetTimeMs)}`;
+      challengePill.classList.add('visible');
+    } else {
+      challengePill.classList.remove('visible');
+    }
+  }
+
+  function clearChallengeUrlParam(): void {
+    if (window.location.search.includes('c=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }
+
+  function startChallenge(challenge: ActiveChallenge): void {
+    activeChallenge = challenge;
+    const theme = getStageById(challenge.stageId);
+    updateSettings(data, { difficulty: challenge.difficulty });
+    syncDifficultyControls();
+    const isDaily = Boolean(challenge.dateKey);
+    const next = createBoard({
+      mode: isDaily ? 'daily' : 'atlas',
+      difficulty: challenge.difficulty,
+      theme,
+      cols: challenge.cols,
+      rows: challenge.rows,
+      seed: challenge.seed,
+      dateKey: challenge.dateKey,
+    });
+    startBoard(next, theme, { animateDeal: true });
+    syncChallengePill();
+  }
+
+  function startLeaderboardChallenge(entry: LeaderboardEntry): void {
+    closeModal();
+    const theme = getStageById(entry.stage_id);
+    const isDaily = entry.mode === 'daily' && Boolean(entry.date_key);
+    const dateKey = isDaily ? (entry.date_key ?? getLocalDateKey()) : undefined;
+    const seed = isDaily && dateKey ? getDailySeed(dateKey) : randomSeed();
+    startChallenge({
+      challenger: entry.player_name,
+      stageId: theme.id,
+      cols: theme.cols,
+      rows: theme.rows,
+      difficulty: entry.difficulty,
+      seed,
+      targetFlips: entry.flips,
+      targetTimeMs: entry.time_ms,
+      source: 'leaderboard',
+      dateKey,
+    });
+    showToast(`Challenging ${entry.player_name}’s score`);
+  }
+
   function dismissCover(): void {
     if (!coverOpen) return;
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
+    if (pendingLinkChallenge) {
+      const ch = pendingLinkChallenge;
+      pendingLinkChallenge = null;
+      clearChallengeUrlParam();
+      startChallenge(ch);
+      return;
+    }
     showChapterBanner(currentTheme);
     canvas.focus({ preventScroll: true });
   }
@@ -637,12 +727,16 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function launchAtlasStage(stageId: number, seed = randomSeed()): void {
+    activeChallenge = null;
+    syncChallengePill();
     const theme = getStageById(stageId);
     const next = createBoard({ mode: 'atlas', difficulty: data.settings.difficulty, theme, seed });
     startBoard(next, theme, { animateDeal: true });
   }
 
   function launchDailyBoard(): void {
+    activeChallenge = null;
+    syncChallengePill();
     const dateKey = getLocalDateKey();
     const stageId = getDailyStageId(dateKey, 10);
     const theme = getStageById(stageId);
@@ -658,6 +752,8 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function launchFreeBoard(stageId: number, cols: number, rows: number, seed = randomSeed()): void {
+    activeChallenge = null;
+    syncChallengePill();
     const theme = getStageById(stageId);
     const next = createBoard({
       mode: 'free',
@@ -671,13 +767,14 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function restartSameLayout(): void {
+    const keepSeed = board.mode === 'daily' || activeChallenge?.source === 'link';
     const next = createBoard({
       mode: board.mode,
       difficulty: data.settings.difficulty,
       theme: currentTheme,
       cols: board.cols,
       rows: board.rows,
-      seed: board.mode === 'daily' ? board.seed : randomSeed(),
+      seed: keepSeed ? board.seed : randomSeed(),
       dateKey: board.dateKey,
     });
     startBoard(next, currentTheme, { animateDeal: true });
@@ -812,6 +909,9 @@ function bootstrapGame(mount: HTMLElement): void {
         coverUsernameInput.value = name;
         savePersistedData(data);
       },
+      (entry) => {
+        startLeaderboardChallenge(entry);
+      },
     );
     openModal('Global Leaderboard', content);
   }
@@ -822,13 +922,18 @@ function bootstrapGame(mount: HTMLElement): void {
       board,
       currentTheme,
       data,
+      activeChallenge,
       async (text) => {
         const ok = await copyTextWithFallback(text);
         showToast(ok ? 'Result copied to clipboard' : 'Could not copy result');
       },
+      async (url) => {
+        const ok = await copyTextWithFallback(url);
+        showToast(ok ? 'Challenge link copied — share with a friend' : 'Could not copy link');
+      },
       () => {
         closeModal();
-        if (board.mode === 'daily') restartSameLayout();
+        if (board.mode === 'daily' || activeChallenge?.source === 'link') restartSameLayout();
         else shuffleNewLayout();
       },
       hasNext
@@ -846,7 +951,7 @@ function bootstrapGame(mount: HTMLElement): void {
         openLeaderboardModal(opts);
       },
     );
-    openModal('Board Complete', content);
+    openModal(activeChallenge ? 'Challenge Complete' : 'Board Complete', content);
   }
 
   function openFailedModal(reason: FailReason, patternName: string | null = null): void {
@@ -949,19 +1054,30 @@ function bootstrapGame(mount: HTMLElement): void {
   });
 
   coverPlayBtn.addEventListener('click', dismissCover);
+  challengePillClear.addEventListener('click', () => {
+    activeChallenge = null;
+    syncChallengePill();
+    showToast('Challenge cleared');
+  });
   coverDailyBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
     launchDailyBoard();
   });
   coverAtlasBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
     openAtlasModal();
   });
   coverLbBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
@@ -1099,7 +1215,25 @@ function bootstrapGame(mount: HTMLElement): void {
   const initialRect = playfield.getBoundingClientRect();
   renderer.resize(initialRect.width || window.innerWidth, initialRect.height || window.innerHeight, true);
 
-  if (data.activeSession) {
+  if (pendingLinkChallenge) {
+    const chTheme = getStageById(pendingLinkChallenge.stageId);
+    const previewBoard = createBoard({
+      mode: 'atlas',
+      difficulty: pendingLinkChallenge.difficulty,
+      theme: chTheme,
+      cols: pendingLinkChallenge.cols,
+      rows: pendingLinkChallenge.rows,
+      seed: pendingLinkChallenge.seed,
+    });
+    startBoard(previewBoard, chTheme, { animateDeal: false, persist: false });
+    coverTitle.textContent = `${pendingLinkChallenge.challenger} challenged you`;
+    coverTagline.textContent = 'Same exact deal. Fewer flips wins—time breaks ties.';
+    coverChallengeCard.style.display = 'flex';
+    coverChallengeMeta.textContent = formatChallengeSummary(pendingLinkChallenge, chTheme);
+    coverChallengeTarget.textContent = `Target: ${pendingLinkChallenge.targetFlips} flips · ${formatTime(pendingLinkChallenge.targetTimeMs)}`;
+    coverDiffWrap.style.display = 'none';
+    coverPlayBtn.textContent = 'Accept Challenge';
+  } else if (data.activeSession) {
     const savedTheme = getStageById(data.activeSession.stageId);
     const restored = restoreBoard(data.activeSession, savedTheme);
     startBoard(restored, savedTheme, { animateDeal: false, persist: false });

@@ -30,4 +30,5 @@ export const icons = {
   soundOn: wrap('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>'),
   soundOff: wrap('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M16 9l5 6M21 9l-5 6"/>'),
   leaderboard: wrap('<path d="M3 19h18"/><rect x="4" y="12" width="4.5" height="7" rx="1"/><rect x="9.75" y="6" width="4.5" height="13" rx="1"/><rect x="15.5" y="10" width="4.5" height="9" rx="1"/>'),
+  link: wrap('<path d="M10 13a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4L10.8 5.8"/><path d="M14 11a4.5 4.5 0 0 0-6.4 0L5.5 13.1a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3"/>'),
 };

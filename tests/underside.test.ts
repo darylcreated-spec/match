@@ -4,6 +4,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STAGES } from '../src/themes';
 import { createBoard, evaluateRank, tapTile } from '../src/game/engine';
+import {
+  buildChallengeUrl,
+  evaluateChallengeVerdict,
+  parseChallengeParam,
+} from '../src/game/challenge';
 import { getDailySeed, getDailyStageId } from '../src/game/rng';
 
 describe('Underside Stage & Motif Registry', () => {
@@ -150,6 +155,42 @@ describe('Deterministic Daily Seeding', () => {
     const stageB = STAGES[getDailyStageId(dateB) - 1];
     const b3 = createBoard({ mode: 'daily', theme: stageB, seed: getDailySeed(dateB), dateKey: dateB });
     expect(b1.tiles.map((t) => t.patternId)).not.toEqual(b3.tiles.map((t) => t.patternId));
+  });
+});
+
+describe('Instant Challenge Links & Verdicts', () => {
+  it('round-trips challenge URLs and evaluates head-to-head outcomes accurately', () => {
+    const theme = STAGES[1];
+    const board = createBoard({ mode: 'atlas', difficulty: 'medium', theme, seed: 987654 });
+    board.flips = 20;
+    board.elapsedMs = 64000;
+
+    const url = buildChallengeUrl(board, 'Daryl', 'https://play-recall.vercel.app');
+    const param = new URL(url).searchParams.get('c');
+    const parsed = parseChallengeParam(param);
+
+    expect(parsed).not.toBeNull();
+    expect(parsed!.challenger).toBe('Daryl');
+    expect(parsed!.stageId).toBe(2);
+    expect(parsed!.difficulty).toBe('medium');
+    expect(parsed!.seed).toBe(987654);
+    expect(parsed!.targetFlips).toBe(20);
+    expect(parsed!.targetTimeMs).toBe(64000);
+
+    // Fewer flips wins
+    const winBoard = { ...board, flips: 18, elapsedMs: 70000 };
+    expect(evaluateChallengeVerdict(winBoard, parsed!).outcome).toBe('win');
+
+    // Tied flips, faster time wins
+    const fastTieBoard = { ...board, flips: 20, elapsedMs: 55000 };
+    expect(evaluateChallengeVerdict(fastTieBoard, parsed!).outcome).toBe('win');
+
+    // Exact tie
+    expect(evaluateChallengeVerdict(board, parsed!).outcome).toBe('tie');
+
+    // More flips loses
+    const lossBoard = { ...board, flips: 24, elapsedMs: 40000 };
+    expect(evaluateChallengeVerdict(lossBoard, parsed!).outcome).toBe('loss');
   });
 });
 

@@ -9,12 +9,18 @@ import type {
 import { GRID_OPTIONS } from '../types/game';
 import { STAGES } from '../themes';
 import { evaluateRank, formatShareText, formatTime } from '../game/engine';
+import {
+  buildChallengeUrl,
+  evaluateChallengeVerdict,
+  type ActiveChallenge,
+} from '../game/challenge';
 import { getLocalDateKey } from '../game/rng';
 import {
   fetchLeaderboard,
   isLeaderboardConfigured,
   sanitizePlayerName,
   submitLeaderboardScore,
+  type LeaderboardEntry,
 } from '../services/leaderboard';
 import { getStageRecord, isStageUnlocked } from '../storage/persistence';
 import { icons } from './icons';
@@ -215,7 +221,9 @@ export function buildCompletionContent(
   board: BoardState,
   theme: StageTheme,
   data: PersistedData,
+  activeChallenge: ActiveChallenge | null,
   onCopy: (text: string) => void,
+  onChallengeFriend: (url: string) => void,
   onReplay: () => void,
   onNextStage: (() => void) | null,
   onSavePlayerName: (name: string) => void,
@@ -242,6 +250,18 @@ export function buildCompletionContent(
     <div class="complete-sub">${subtitle}</div>
   `;
   wrap.appendChild(hero);
+
+  // Head-to-head verdict banner when completing a Challenge
+  if (activeChallenge) {
+    const verdict = evaluateChallengeVerdict(board, activeChallenge);
+    const verdictBox = document.createElement('div');
+    verdictBox.className = `challenge-verdict ${verdict.outcome}`;
+    verdictBox.innerHTML = `
+      <div class="challenge-verdict-title">${verdict.headline}</div>
+      <div class="challenge-verdict-detail tabular">${verdict.detail}</div>
+    `;
+    wrap.appendChild(verdictBox);
+  }
 
   // Tactile Mastery Scale (replaces raw comparison symbols)
   const scaleWrap = document.createElement('div');
@@ -432,6 +452,16 @@ export function buildCompletionContent(
   copyBtn.innerHTML = `${icons.copy}<span>Copy Result</span>`;
   copyBtn.addEventListener('click', () => onCopy(shareText));
   actions.appendChild(copyBtn);
+
+  const challengeBtn = document.createElement('button');
+  challengeBtn.type = 'button';
+  challengeBtn.className = 'pill-btn';
+  challengeBtn.innerHTML = `${icons.link}<span>${activeChallenge ? 'Send Back' : 'Challenge Friend'}</span>`;
+  challengeBtn.addEventListener('click', () => {
+    const url = buildChallengeUrl(board, data.playerName || 'A friend');
+    onChallengeFriend(url);
+  });
+  actions.appendChild(challengeBtn);
 
   const replayBtn = document.createElement('button');
   replayBtn.type = 'button';
@@ -656,6 +686,7 @@ export function buildLeaderboardContent(
   initial: { mode: 'atlas' | 'daily'; stageId: number; difficulty: Difficulty },
   currentPlayerName: string,
   onSavePlayerName: (name: string) => void,
+  onChallengeEntry: (entry: LeaderboardEntry) => void,
 ): HTMLElement {
   const wrap = document.createElement('div');
   wrap.style.display = 'flex';
@@ -802,6 +833,7 @@ export function buildLeaderboardContent(
           <th class="lb-col-num">Flips</th>
           <th class="lb-col-num">Time</th>
           <th class="lb-col-stars">Rank</th>
+          <th class="lb-col-action"></th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -832,7 +864,17 @@ export function buildLeaderboardContent(
       starsCell.className = 'lb-col-stars';
       starsCell.innerHTML = renderStarsHtml(entry.stars);
 
-      tr.append(rankCell, nameCell, flipsCell, timeCell, starsCell);
+      const actionCell = document.createElement('td');
+      actionCell.className = 'lb-col-action';
+      const beatBtn = document.createElement('button');
+      beatBtn.type = 'button';
+      beatBtn.className = 'lb-challenge-btn';
+      beatBtn.textContent = 'Challenge';
+      beatBtn.title = `Challenge ${entry.player_name}’s score (${entry.flips} flips)`;
+      beatBtn.addEventListener('click', () => onChallengeEntry(entry));
+      actionCell.appendChild(beatBtn);
+
+      tr.append(rankCell, nameCell, flipsCell, timeCell, starsCell, actionCell);
       tbody.appendChild(tr);
     });
 
