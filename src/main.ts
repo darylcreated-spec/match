@@ -309,6 +309,7 @@ function bootstrapGame(mount: HTMLElement): void {
         </div>
         <div class="cover-actions">
           <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
+          <button type="button" class="pill-btn" id="cover-stage1-btn" style="display:none;">${icons.restart}<span>New Game · Stage 1</span></button>
           <button type="button" class="pill-btn" id="cover-seasonal-btn">${icons.snowflake}<span>Seasonal · Winter Hearth</span></button>
           <div class="cover-secondary-row">
             <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
@@ -382,6 +383,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverChallengeTarget = document.getElementById('cover-challenge-target')!;
   const coverDiffWrap = document.getElementById('cover-diff-wrap')!;
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
+  const coverStage1Btn = document.getElementById('cover-stage1-btn')!;
   const coverSeasonalBtn = document.getElementById('cover-seasonal-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
@@ -1386,6 +1388,15 @@ function bootstrapGame(mount: HTMLElement): void {
   });
 
   coverPlayBtn.addEventListener('click', dismissCover);
+  coverStage1Btn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    void enterMobileFullscreen();
+    launchAtlasStage(1);
+  });
   coverSeasonalBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
     clearChallengeUrlParam();
@@ -1599,9 +1610,16 @@ function bootstrapGame(mount: HTMLElement): void {
     const restored = restoreBoard(data.activeSession, savedTheme);
     startBoard(restored, savedTheme, { animateDeal: false, persist: false });
     coverPlayBtn.textContent = `Continue Stage ${savedTheme.id}`;
+    coverStage1Btn.style.display = 'inline-flex';
+    const labelSpan = coverStage1Btn.querySelector('span');
+    if (labelSpan) {
+      labelSpan.textContent =
+        savedTheme.id === 1 ? 'Start Fresh · Stage 1' : 'New Game · Stage 1';
+    }
   } else {
     launchAtlasStage(1);
     coverPlayBtn.textContent = 'Play';
+    coverStage1Btn.style.display = 'none';
   }
   syncSoundButton();
   syncDifficultyControls();
