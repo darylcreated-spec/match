@@ -17,11 +17,13 @@ import {
 } from '../game/challenge';
 import { getLocalDateKey } from '../game/rng';
 import {
+  fetchBrainGameLeaderboard,
   fetchLeaderboard,
   isLeaderboardConfigured,
   sanitizePlayerName,
   submitLeaderboardScore,
   submitPlayerFeedback,
+  type BrainGameId,
   type FeedbackRating,
   type LeaderboardEntry,
 } from '../services/leaderboard';
@@ -875,8 +877,10 @@ export function buildSettingsContent(
   return wrap;
 }
 
+export type LeaderboardTab = 'atlas' | 'daily' | 'imprint' | 'echo';
+
 export function buildLeaderboardContent(
-  initial: { mode: 'atlas' | 'daily'; stageId: number; difficulty: Difficulty },
+  initial: { mode: LeaderboardTab; stageId: number; difficulty: Difficulty },
   currentPlayerName: string,
   onSavePlayerName: (name: string) => void,
   onChallengeEntry: (entry: LeaderboardEntry) => void,
@@ -886,7 +890,7 @@ export function buildLeaderboardContent(
   wrap.style.flexDirection = 'column';
   wrap.style.gap = '12px';
 
-  let mode: 'atlas' | 'daily' = initial.mode;
+  let mode: LeaderboardTab = initial.mode;
   let stageId = initial.stageId;
   let difficulty: Difficulty = initial.difficulty;
   let activeName = currentPlayerName;
@@ -939,16 +943,18 @@ export function buildLeaderboardContent(
   userBar.append(userRow, userHint);
   wrap.appendChild(userBar);
 
-  // Top filter bar: Daily vs Stages
+  // Top filter bar: Daily / Stages / Imprint / Echo
   const modeBar = document.createElement('div');
-  modeBar.className = 'lb-mode-tabs';
+  modeBar.className = 'lb-mode-tabs lb-mode-tabs-4';
   modeBar.innerHTML = `
-    <button type="button" class="diff-tab${mode === 'daily' ? ' active' : ''}" data-lb-mode="daily">Today’s Daily</button>
-    <button type="button" class="diff-tab${mode === 'atlas' ? ' active' : ''}" data-lb-mode="atlas">Atlas Stages</button>
+    <button type="button" class="diff-tab${mode === 'daily' ? ' active' : ''}" data-lb-mode="daily">Daily</button>
+    <button type="button" class="diff-tab${mode === 'atlas' ? ' active' : ''}" data-lb-mode="atlas">Stages</button>
+    <button type="button" class="diff-tab${mode === 'imprint' ? ' active' : ''}" data-lb-mode="imprint">Imprint</button>
+    <button type="button" class="diff-tab${mode === 'echo' ? ' active' : ''}" data-lb-mode="echo">Echo</button>
   `;
   wrap.appendChild(modeBar);
 
-  // Stage dropdown (visible in Atlas tab)
+  // Stage dropdown (visible in Stages tab)
   const stageSelect = document.createElement('select');
   stageSelect.className = 'theme-select';
   stageSelect.setAttribute('aria-label', 'Select stage leaderboard');
@@ -962,7 +968,7 @@ export function buildLeaderboardContent(
   stageSelect.style.display = mode === 'atlas' ? 'block' : 'none';
   wrap.appendChild(stageSelect);
 
-  // Difficulty tabs
+  // Difficulty tabs (only for Daily / Stages)
   const diffBar = document.createElement('div');
   diffBar.className = 'diff-tabs';
   diffBar.innerHTML = `
@@ -970,6 +976,7 @@ export function buildLeaderboardContent(
     <button type="button" class="diff-tab${difficulty === 'medium' ? ' active' : ''}" data-lb-diff="medium">Medium</button>
     <button type="button" class="diff-tab${difficulty === 'hard' ? ' active' : ''}" data-lb-diff="hard">Hard</button>
   `;
+  diffBar.style.display = mode === 'daily' || mode === 'atlas' ? 'grid' : 'none';
   wrap.appendChild(diffBar);
 
   // Results container
@@ -982,6 +989,66 @@ export function buildLeaderboardContent(
   async function load(): Promise<void> {
     const token = ++reqToken;
     listWrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
+
+    if (mode === 'imprint' || mode === 'echo') {
+      const bRes = await fetchBrainGameLeaderboard(mode as BrainGameId, 50);
+      if (token !== reqToken) return;
+      if (bRes.status === 'unconfigured') {
+        listWrap.innerHTML = '<div class="lb-empty">Database not connected yet.</div>';
+        return;
+      }
+      if (bRes.status === 'offline') {
+        listWrap.innerHTML = '<div class="lb-empty">Offline — reconnect to view global rankings.</div>';
+        return;
+      }
+      if (bRes.status === 'error') {
+        listWrap.innerHTML = `<div class="lb-empty">${bRes.message}</div>`;
+        return;
+      }
+      if (bRes.entries.length === 0) {
+        listWrap.innerHTML = `<div class="lb-empty">No ${mode === 'imprint' ? 'Imprint' : 'Echo'} scores posted yet. Play a round to claim #1.</div>`;
+        return;
+      }
+
+      const me = activeName.trim().toLowerCase();
+      const scoreLabel = mode === 'imprint' ? 'Levels' : 'Sequence';
+      const table = document.createElement('table');
+      table.className = 'lb-table';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th class="lb-col-rank">#</th>
+            <th>Player</th>
+            <th class="lb-col-num">${scoreLabel}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+      const tbody = table.querySelector('tbody')!;
+      bRes.entries.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        if (me && entry.player_name.trim().toLowerCase() === me) {
+          tr.className = 'lb-row-me';
+        }
+        const rankCell = document.createElement('td');
+        rankCell.className = 'lb-col-rank tabular';
+        rankCell.textContent = String(idx + 1);
+
+        const nameCell = document.createElement('td');
+        nameCell.className = 'lb-col-name';
+        nameCell.textContent = entry.player_name;
+
+        const scoreCell = document.createElement('td');
+        scoreCell.className = 'lb-col-num tabular';
+        scoreCell.textContent = String(entry.score);
+
+        tr.append(rankCell, nameCell, scoreCell);
+        tbody.appendChild(tr);
+      });
+      listWrap.innerHTML = '';
+      listWrap.appendChild(table);
+      return;
+    }
 
     const res = await fetchLeaderboard({
       mode,
@@ -1077,10 +1144,11 @@ export function buildLeaderboardContent(
 
   modeBar.querySelectorAll<HTMLButtonElement>('[data-lb-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      mode = btn.dataset.lbMode as 'atlas' | 'daily';
+      mode = btn.dataset.lbMode as LeaderboardTab;
       modeBar.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
       btn.classList.add('active');
       stageSelect.style.display = mode === 'atlas' ? 'block' : 'none';
+      diffBar.style.display = mode === 'daily' || mode === 'atlas' ? 'grid' : 'none';
       void load();
     });
   });

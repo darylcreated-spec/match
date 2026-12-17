@@ -1,5 +1,11 @@
 import type { PersistedData } from '../types/game';
 import type { SoundEngine } from '../audio/soundEngine';
+import {
+  isLeaderboardConfigured,
+  sanitizePlayerName,
+  submitBrainGameScore,
+  type BrainGameId,
+} from '../services/leaderboard';
 import { icons } from './icons';
 import { copyTextWithFallback } from './modals';
 
@@ -8,6 +14,8 @@ export interface BrainGamesHost {
   sound: SoundEngine;
   onPersist: () => void;
   onToast: (msg: string) => void;
+  onSavePlayerName: (name: string) => void;
+  onOpenRanks: (gameId: BrainGameId) => void;
 }
 
 export interface BrainGamesView {
@@ -70,6 +78,90 @@ export function buildBrainGamesView(
   stageArea.className = 'bg-stage-area';
   wrap.appendChild(stageArea);
 
+  function renderPostScoreWidget(
+    container: HTMLElement,
+    gameId: BrainGameId,
+    score: number,
+  ): void {
+    container.innerHTML = '';
+    if (score < 1 || !isLeaderboardConfigured()) return;
+
+    const box = document.createElement('div');
+    box.className = 'submit-score-box';
+    box.style.width = '100%';
+    const row = document.createElement('div');
+    row.className = 'submit-score-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'name-input';
+    input.maxLength = 18;
+    input.placeholder = 'Username to list score';
+    input.value = host.data.playerName;
+    input.setAttribute('aria-label', 'Username for global leaderboard');
+
+    const postBtn = document.createElement('button');
+    postBtn.type = 'button';
+    postBtn.className = 'pill-btn primary';
+    postBtn.textContent = 'List Score';
+
+    const note = document.createElement('div');
+    note.className = 'submit-score-note';
+
+    const doPost = async (rawName: string) => {
+      const clean = sanitizePlayerName(rawName);
+      if (clean.length < 2) {
+        note.textContent = 'Add a username (2+ characters) to list globally.';
+        input.focus();
+        return;
+      }
+      host.onSavePlayerName(clean);
+      input.value = clean;
+      postBtn.disabled = true;
+      postBtn.textContent = 'Listing…';
+      note.textContent = '';
+
+      const res = await submitBrainGameScore({ playerName: clean, gameId, score });
+      if (res.status === 'ok') {
+        postBtn.textContent = 'Listed';
+        input.disabled = true;
+        note.innerHTML = '';
+        const span = document.createElement('span');
+        span.textContent = `Listed globally as ${clean}. `;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'inline-link-btn';
+        link.textContent = 'View Ranks';
+        link.addEventListener('click', () => host.onOpenRanks(gameId));
+        note.append(span, link);
+      } else if (res.status === 'offline') {
+        postBtn.disabled = false;
+        postBtn.textContent = 'List Score';
+        note.textContent = 'Offline — reconnect to list your score.';
+      } else {
+        postBtn.disabled = false;
+        postBtn.textContent = 'List Score';
+        note.textContent = res.message ?? 'Could not list score.';
+      }
+    };
+
+    postBtn.addEventListener('click', () => void doPost(input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void doPost(input.value);
+      }
+    });
+
+    row.append(input, postBtn);
+    box.append(row, note);
+    container.appendChild(box);
+
+    if (sanitizePlayerName(host.data.playerName).length >= 2) {
+      void doPost(host.data.playerName);
+    }
+  }
+
   // =========================================================================
   // GAME 1: IMPRINT (Spatial Memory Matrix)
   // =========================================================================
@@ -117,6 +209,10 @@ export function buildBrainGamesView(
 
     actionsEl.append(startBtn, copyBtn);
     stageArea.appendChild(actionsEl);
+
+    const postSlot = document.createElement('div');
+    postSlot.style.width = '100%';
+    stageArea.appendChild(postSlot);
 
     const elLvl = statsBar.querySelector('#imp-lvl')!;
     const elLives = statsBar.querySelector('#imp-lives')!;
@@ -221,6 +317,7 @@ export function buildBrainGamesView(
           startBtn.textContent = 'Play Again';
           startBtn.style.display = 'inline-flex';
           copyBtn.style.display = 'inline-flex';
+          renderPostScoreWidget(postSlot, 'imprint', reached);
           renderGrid();
         } else {
           statusLine.textContent = `Miss — ${lives} ${lives === 1 ? 'life' : 'lives'} left`;
@@ -233,6 +330,7 @@ export function buildBrainGamesView(
       host.sound.unlock();
       level = 1;
       lives = 3;
+      postSlot.innerHTML = '';
       startBtn.style.display = 'none';
       copyBtn.style.display = 'none';
       startLevel();
@@ -296,6 +394,14 @@ export function buildBrainGamesView(
 
     actionsEl.append(startBtn, copyBtn);
     stageArea.appendChild(actionsEl);
+
+    const postSlot = document.createElement('div');
+    postSlot.style.width = '100%';
+    stageArea.appendChild(postSlot);
+
+    const echoPostSlot = document.createElement('div');
+    echoPostSlot.style.width = '100%';
+    stageArea.appendChild(echoPostSlot);
 
     const elRnd = statsBar.querySelector('#echo-rnd')!;
     const elStep = statsBar.querySelector('#echo-step')!;
@@ -392,6 +498,7 @@ export function buildBrainGamesView(
         startBtn.textContent = 'Play Again';
         startBtn.style.display = 'inline-flex';
         copyBtn.style.display = 'inline-flex';
+        renderPostScoreWidget(echoPostSlot, 'echo', score);
         renderGrid();
       }
     }
@@ -400,6 +507,7 @@ export function buildBrainGamesView(
       host.sound.unlock();
       sequence = [];
       playerStep = 0;
+      echoPostSlot.innerHTML = '';
       startBtn.style.display = 'none';
       copyBtn.style.display = 'none';
       playNextRound();

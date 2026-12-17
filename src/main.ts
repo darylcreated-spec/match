@@ -54,6 +54,7 @@ import {
   buildRulesContent,
   buildSettingsContent,
   copyTextWithFallback,
+  type LeaderboardTab,
 } from './ui/modals';
 import { buildBrainGamesView } from './ui/brainGames';
 import { renderStageGallery } from './ui/gallery';
@@ -1245,6 +1246,14 @@ function bootstrapGame(mount: HTMLElement): void {
           syncHubBestBadges();
         },
         onToast: (msg) => showToast(msg),
+        onSavePlayerName: (name) => {
+          data.playerName = name;
+          coverUsernameInput.value = name;
+          savePersistedData(data);
+        },
+        onOpenRanks: (gameId) => {
+          openLeaderboardModal({ mode: gameId });
+        },
       },
       initialTab,
     );
@@ -1274,11 +1283,11 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function openLeaderboardModal(opts?: {
-    mode?: 'atlas' | 'daily';
+    mode?: LeaderboardTab;
     stageId?: number;
     difficulty?: Difficulty;
   }): void {
-    const mode: 'atlas' | 'daily' = opts?.mode ?? (board.mode === 'daily' ? 'daily' : 'atlas');
+    const mode: LeaderboardTab = opts?.mode ?? (board.mode === 'daily' ? 'daily' : 'atlas');
     const stageId = opts?.stageId ?? currentTheme.id;
     const difficulty = opts?.difficulty ?? data.settings.difficulty;
     const content = buildLeaderboardContent(

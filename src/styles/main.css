@@ -1527,6 +1527,10 @@ select:focus-visible {
   border: 1px solid var(--hud-border);
 }
 
+.lb-mode-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .lb-list-wrap {
   border-radius: var(--radius-sm);
   border: 1px solid var(--hud-border);

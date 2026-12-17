@@ -195,3 +195,92 @@ export async function submitPlayerFeedback(input: {
     return { ok: false, message: 'Offline — reconnect to send feedback.' };
   }
 }
+
+export type BrainGameId = 'imprint' | 'echo';
+
+export interface BrainGameScoreEntry {
+  id: number;
+  player_name: string;
+  game_id: BrainGameId;
+  score: number;
+  created_at: string;
+}
+
+export type FetchBrainScoresResult =
+  | { status: 'ok'; entries: BrainGameScoreEntry[] }
+  | { status: 'unconfigured' }
+  | { status: 'offline' }
+  | { status: 'error'; message: string };
+
+export async function fetchBrainGameLeaderboard(
+  gameId: BrainGameId,
+  limit = 50,
+): Promise<FetchBrainScoresResult> {
+  const cfg = getConfig();
+  if (!cfg) return { status: 'unconfigured' };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { status: 'offline' };
+  }
+
+  const query = new URLSearchParams();
+  query.set('select', 'id,player_name,game_id,score,created_at');
+  query.set('game_id', `eq.${gameId}`);
+  query.set('order', 'score.desc,created_at.asc');
+  query.set('limit', String(limit));
+
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/brain_game_scores?${query.toString()}`, {
+      method: 'GET',
+      headers: buildHeaders(cfg.anonKey, { Accept: 'application/json' }),
+    });
+    if (!res.ok) {
+      return { status: 'error', message: `Could not load ${gameId} scores (${res.status})` };
+    }
+    const entries = (await res.json()) as BrainGameScoreEntry[];
+    return { status: 'ok', entries };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
+export async function submitBrainGameScore(input: {
+  playerName: string;
+  gameId: BrainGameId;
+  score: number;
+}): Promise<{ status: 'ok' | 'unconfigured' | 'offline' | 'error'; message?: string }> {
+  const cfg = getConfig();
+  if (!cfg) return { status: 'unconfigured' };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { status: 'offline' };
+  }
+
+  const playerName = sanitizePlayerName(input.playerName);
+  if (playerName.length < 2) {
+    return { status: 'error', message: 'Enter at least 2 characters for your username.' };
+  }
+  const score = Math.round(input.score);
+  if (score < 1) {
+    return { status: 'error', message: 'Clear at least 1 round to post a score.' };
+  }
+
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/brain_game_scores`, {
+      method: 'POST',
+      headers: buildHeaders(cfg.anonKey, {
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      }),
+      body: JSON.stringify({
+        player_name: playerName,
+        game_id: input.gameId,
+        score,
+      }),
+    });
+    if (!res.ok) {
+      return { status: 'error', message: `Could not post score (${res.status})` };
+    }
+    return { status: 'ok' };
+  } catch {
+    return { status: 'offline' };
+  }
+}
