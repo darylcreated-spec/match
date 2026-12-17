@@ -267,67 +267,124 @@ function bootstrapGame(mount: HTMLElement): void {
       </footer>
     </div>
 
-    <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Recall title screen">
-      <div class="cover-card">
-        <div class="cover-emblem">
-          <svg width="68" height="68" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-            <rect width="128" height="128" rx="28" fill="#1E3352"/>
-            <g transform="translate(46 66) rotate(-10)">
-              <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#A8573B"/>
-              <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#F5EFE3" stroke="#C88A14" stroke-width="2.2"/>
-              <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
-              <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
-            </g>
-            <g transform="translate(80 68) rotate(9)">
-              <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#C46F4E"/>
-              <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#FCF9F3" stroke="#DDA333" stroke-width="2.6"/>
-              <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
-              <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
-            </g>
-            <path d="M36 27 Q64 10 92 27" stroke="#DDA333" stroke-width="3.4" stroke-linecap="round"/>
-            <circle cx="36" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
-            <circle cx="92" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
-          </svg>
+    <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Recall game studio">
+      <div class="hub-shell">
+        <div class="hub-header">
+          <div class="hub-brand">
+            <div class="cover-emblem">
+              <svg width="46" height="46" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+                <rect width="128" height="128" rx="28" fill="#1E3352"/>
+                <g transform="translate(46 66) rotate(-10)">
+                  <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#A8573B"/>
+                  <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#F5EFE3" stroke="#C88A14" stroke-width="2.2"/>
+                  <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+                  <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+                </g>
+                <g transform="translate(80 68) rotate(9)">
+                  <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#C46F4E"/>
+                  <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#FCF9F3" stroke="#DDA333" stroke-width="2.6"/>
+                  <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+                  <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+                </g>
+                <path d="M36 27 Q64 10 92 27" stroke="#DDA333" stroke-width="3.4" stroke-linecap="round"/>
+                <circle cx="36" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
+                <circle cx="92" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div class="hub-brand-text">
+              <h2 class="hub-title" id="cover-title">Recall</h2>
+              <p class="hub-subtitle" id="cover-tagline">Tactile studio brain games</p>
+            </div>
+          </div>
+          <div class="hub-user-box">
+            <input
+              type="text"
+              class="name-input hub-name-input"
+              id="cover-username-input"
+              maxlength="18"
+              placeholder="Username (for ranks)"
+              aria-label="Username for global leaderboard"
+            />
+          </div>
         </div>
-        <h2 class="cover-title" id="cover-title">Recall</h2>
-        <p class="cover-tagline" id="cover-tagline">Single-glance pattern memory across studio material suites.</p>
+
+        <!-- Incoming Challenge Spotlight (shown only on ?c=... links) -->
         <div class="cover-challenge-card" id="cover-challenge-card" style="display:none;">
           <div class="cover-challenge-meta" id="cover-challenge-meta"></div>
           <div class="cover-challenge-target tabular" id="cover-challenge-target"></div>
+          <button type="button" class="pill-btn primary cover-play" id="cover-accept-btn" style="margin-top:8px;">Accept Challenge</button>
         </div>
-        <div class="cover-diff-wrap" id="cover-diff-wrap">
-          <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
-            <button type="button" class="diff-tab" data-diff="easy">Easy</button>
-            <button type="button" class="diff-tab" data-diff="medium">Medium</button>
-            <button type="button" class="diff-tab" data-diff="hard">Hard</button>
+
+        <!-- Scalable Game Directory Grid -->
+        <div class="hub-games-grid" id="hub-games-grid">
+          <!-- Featured Card: Recall Pairs -->
+          <div class="game-card featured">
+            <div class="game-card-head">
+              <div>
+                <div class="game-card-title">Recall · Pairs</div>
+                <div class="game-card-desc">Flip one tile at a time to uncover matching ceramic motifs across handcrafted suites.</div>
+              </div>
+              <span class="game-badge">Pattern Memory</span>
+            </div>
+
+            <div class="cover-diff-wrap" id="cover-diff-wrap">
+              <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
+                <button type="button" class="diff-tab" data-diff="easy">Easy</button>
+                <button type="button" class="diff-tab" data-diff="medium">Medium</button>
+                <button type="button" class="diff-tab" data-diff="hard">Hard</button>
+              </div>
+              <div class="cover-diff-note" id="cover-diff-note">Relaxed play · no time limit</div>
+            </div>
+
+            <div class="game-card-actions">
+              <button type="button" class="pill-btn primary" id="cover-play-btn">Play</button>
+              <button type="button" class="pill-btn" id="cover-stage1-btn" style="display:none;">${icons.restart}<span>Stage 1</span></button>
+              <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily</span></button>
+              <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+            </div>
           </div>
-          <div class="cover-diff-note" id="cover-diff-note">Relaxed play · no timer</div>
+
+          <!-- Seasonal Card: Winter Hearth -->
+          <button type="button" class="game-card clickable seasonal-card" id="cover-seasonal-btn">
+            <div class="game-card-head">
+              <span class="game-card-icon">${icons.snowflake}</span>
+              <span class="game-badge accent">Seasonal · 4×6</span>
+            </div>
+            <div class="game-card-title">Winter Hearth</div>
+            <div class="game-card-desc">Festive Christmas letterpress tiles with 12 holiday motifs and gently falling snow.</div>
+            <div class="game-card-cta">Play Seasonal →</div>
+          </button>
+
+          <!-- Brain Game 2: Imprint -->
+          <button type="button" class="game-card clickable" id="cover-imprint-btn">
+            <div class="game-card-head">
+              <span class="game-card-icon">${icons.brainGames}</span>
+              <span class="game-badge tabular" id="hub-imprint-best">Spatial Matrix</span>
+            </div>
+            <div class="game-card-title">Imprint</div>
+            <div class="game-card-desc">Memorize flashing gilded tiles on an expanding ceramic grid from 3×3 up to 6×6.</div>
+            <div class="game-card-cta">Play Imprint →</div>
+          </button>
+
+          <!-- Brain Game 3: Echo -->
+          <button type="button" class="game-card clickable" id="cover-echo-btn">
+            <div class="game-card-head">
+              <span class="game-card-icon">${icons.soundOn}</span>
+              <span class="game-badge tabular" id="hub-echo-best">Chime Order</span>
+            </div>
+            <div class="game-card-title">Echo</div>
+            <div class="game-card-desc">Watch and listen to a growing pentatonic ceramic chime sequence, then repeat it back.</div>
+            <div class="game-card-cta">Play Echo →</div>
+          </button>
         </div>
-        <div class="cover-user-wrap">
-          <input
-            type="text"
-            class="name-input cover-name-input"
-            id="cover-username-input"
-            maxlength="18"
-            placeholder="Username (to list global scores)"
-            aria-label="Username for global leaderboard"
-          />
-        </div>
-        <div class="cover-actions">
-          <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
-          <button type="button" class="pill-btn" id="cover-stage1-btn" style="display:none;">${icons.restart}<span>New Game · Stage 1</span></button>
-          <button type="button" class="pill-btn" id="cover-seasonal-btn">${icons.snowflake}<span>Seasonal · Winter Hearth</span></button>
-          <div class="cover-secondary-row">
-            <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
-            <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+
+        <div class="hub-footer">
+          <div class="hub-footer-btns">
+            <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Global Ranks</span></button>
+            <button type="button" class="pill-btn" id="cover-install-btn" style="display:none;">${icons.install}<span>Install App</span></button>
           </div>
-          <div class="cover-secondary-row">
-            <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Ranks</span></button>
-            <button type="button" class="pill-btn" id="cover-brain-btn">${icons.brainGames}<span>Brain Games</span></button>
-          </div>
-          <button type="button" class="pill-btn" id="cover-install-btn" style="display:none;">${icons.install}<span>Install App</span></button>
+          <a class="hub-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
         </div>
-        <a class="cover-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
       </div>
     </div>
 
@@ -390,16 +447,28 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverChallengeCard = document.getElementById('cover-challenge-card')!;
   const coverChallengeMeta = document.getElementById('cover-challenge-meta')!;
   const coverChallengeTarget = document.getElementById('cover-challenge-target')!;
-  const coverDiffWrap = document.getElementById('cover-diff-wrap')!;
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
+  const coverAcceptBtn = document.getElementById('cover-accept-btn')!;
   const coverStage1Btn = document.getElementById('cover-stage1-btn')!;
   const coverSeasonalBtn = document.getElementById('cover-seasonal-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
-  const coverBrainBtn = document.getElementById('cover-brain-btn')!;
+  const coverImprintBtn = document.getElementById('cover-imprint-btn')!;
+  const coverEchoBtn = document.getElementById('cover-echo-btn')!;
+  const hubImprintBest = document.getElementById('hub-imprint-best')!;
+  const hubEchoBest = document.getElementById('hub-echo-best')!;
+  const hubGamesGrid = document.getElementById('hub-games-grid')!;
   const coverInstallBtn = document.getElementById('cover-install-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
+
+  function syncHubBestBadges(): void {
+    hubImprintBest.textContent =
+      data.imprintBest > 0 ? `Best · Lv ${data.imprintBest}` : 'Spatial Matrix';
+    hubEchoBest.textContent =
+      data.echoBest > 0 ? `Best · Rd ${data.echoBest}` : 'Chime Order';
+  }
+  syncHubBestBadges();
   const coverUsernameInput = document.getElementById('cover-username-input') as HTMLInputElement;
   coverUsernameInput.value = data.playerName;
   coverUsernameInput.addEventListener('input', () => {
@@ -1171,7 +1240,10 @@ function bootstrapGame(mount: HTMLElement): void {
       {
         data,
         sound,
-        onPersist: () => savePersistedData(data),
+        onPersist: () => {
+          savePersistedData(data);
+          syncHubBestBadges();
+        },
         onToast: (msg) => showToast(msg),
       },
       initialTab,
@@ -1422,6 +1494,7 @@ function bootstrapGame(mount: HTMLElement): void {
   });
 
   coverPlayBtn.addEventListener('click', dismissCover);
+  coverAcceptBtn.addEventListener('click', dismissCover);
   coverStage1Btn.addEventListener('click', () => {
     pendingLinkChallenge = null;
     clearChallengeUrlParam();
@@ -1470,13 +1543,21 @@ function bootstrapGame(mount: HTMLElement): void {
     sound.unlock();
     openLeaderboardModal();
   });
-  coverBrainBtn.addEventListener('click', () => {
+  coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
     clearChallengeUrlParam();
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
-    openBrainGamesModal();
+    openBrainGamesModal('imprint');
+  });
+  coverEchoBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    openBrainGamesModal('echo');
   });
   coverInstallBtn.addEventListener('click', () => {
     void triggerInstallApp();
@@ -1645,8 +1726,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverChallengeCard.style.display = 'flex';
     coverChallengeMeta.textContent = formatChallengeSummary(pendingLinkChallenge, chTheme);
     coverChallengeTarget.textContent = `Target: ${pendingLinkChallenge.targetFlips} flips · ${formatTime(pendingLinkChallenge.targetTimeMs)}`;
-    coverDiffWrap.style.display = 'none';
-    coverPlayBtn.textContent = 'Accept Challenge';
+    hubGamesGrid.style.display = 'none';
   } else if (data.activeSession) {
     const savedTheme = getStageById(data.activeSession.stageId);
     const restored = restoreBoard(data.activeSession, savedTheme);
@@ -1655,8 +1735,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverStage1Btn.style.display = 'inline-flex';
     const labelSpan = coverStage1Btn.querySelector('span');
     if (labelSpan) {
-      labelSpan.textContent =
-        savedTheme.id === 1 ? 'Start Fresh · Stage 1' : 'New Game · Stage 1';
+      labelSpan.textContent = savedTheme.id === 1 ? 'Start Fresh' : 'Stage 1';
     }
   } else {
     launchAtlasStage(1);

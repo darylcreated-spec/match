@@ -413,43 +413,220 @@ select:focus-visible {
   pointer-events: auto;
 }
 
-.cover-card {
+/* Scalable Recall Studio Game Hub */
+.hub-shell {
   width: 100%;
-  max-width: 380px;
+  max-width: 720px;
   margin: auto;
-  padding: 26px 22px 22px;
-  border-radius: 18px;
+  padding: 22px 22px 18px;
+  border-radius: 20px;
   background: var(--hud-card);
   border: 1px solid var(--hud-border);
-  box-shadow: 0 20px 48px rgba(24, 18, 12, 0.16);
+  box-shadow: 0 22px 54px rgba(24, 18, 12, 0.18);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  gap: 16px;
   flex-shrink: 0;
 }
 
-@media (max-height: 740px), (max-width: 480px) {
-  .cover-card {
-    padding: 20px 18px 16px;
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hud-border);
+}
+
+.hub-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hub-brand .cover-emblem {
+  margin: 0;
+  display: flex;
+}
+
+.hub-title {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--hud-ink);
+}
+
+.hub-subtitle {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--hud-muted);
+}
+
+.hub-user-box {
+  flex: 0 1 210px;
+  min-width: 160px;
+}
+
+.hub-name-input {
+  width: 100%;
+  padding: 7px 11px;
+  background: var(--hud-bg);
+}
+
+.hub-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 15px;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  text-align: left;
+  transition: border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.game-card.featured {
+  grid-column: span 2;
+  background: var(--hud-surface);
+  gap: 11px;
+}
+
+.game-card.clickable:hover {
+  border-color: var(--hud-accent);
+  background: var(--hud-card);
+  transform: translateY(-1px);
+}
+
+.game-card.seasonal-card {
+  border-color: rgba(200, 138, 20, 0.45);
+}
+
+.game-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border);
+  color: var(--hud-ink);
+  flex-shrink: 0;
+}
+
+.game-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hud-muted);
+  white-space: nowrap;
+}
+
+.game-badge.accent {
+  color: var(--hud-accent);
+  border-color: var(--hud-accent);
+}
+
+.game-card-title {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  font-weight: 600;
+  color: var(--hud-ink);
+  line-height: 1.15;
+}
+
+.game-card-desc {
+  font-size: 12.5px;
+  color: var(--hud-muted);
+  line-height: 1.4;
+}
+
+.game-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.game-card-actions .pill-btn.primary {
+  padding: 8px 18px;
+}
+
+.game-card-cta {
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hud-accent);
+}
+
+.hub-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--hud-border);
+}
+
+.hub-footer-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hub-contact {
+  font-size: 12px;
+  color: var(--hud-muted);
+  text-decoration: none;
+}
+
+.hub-contact:hover {
+  color: var(--hud-ink);
+}
+
+@media (max-width: 600px) {
+  .hub-shell {
+    padding: 16px 14px 14px;
+    gap: 12px;
   }
-  .cover-emblem {
-    margin-bottom: 8px;
+  .hub-user-box {
+    flex: 1 1 100%;
   }
-  .cover-emblem svg {
-    width: 52px;
-    height: 52px;
+  .hub-games-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
-  .cover-title {
-    font-size: 27px;
+  .game-card.featured {
+    grid-column: span 1;
   }
-  .cover-tagline {
-    margin: 6px 0 12px;
-    font-size: 13px;
-  }
-  .cover-contact {
-    margin-top: 12px;
-    padding-top: 10px;
+  .hub-footer {
+    justify-content: center;
+    text-align: center;
   }
 }
 
