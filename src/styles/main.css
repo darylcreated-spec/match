@@ -158,10 +158,12 @@ select:focus-visible {
 .shell {
   display: grid;
   width: 100%;
+  max-width: 100vw;
   height: 100%;
   height: 100dvh;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
@@ -861,11 +863,14 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 8px 10px;
   background: var(--hud-bg);
   border-top: 1px solid var(--hud-border);
   min-height: 48px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   transition: background-color 320ms ease, border-color 320ms ease;
   z-index: 10;
 }
@@ -873,7 +878,7 @@ select:focus-visible {
 .bottom-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -881,7 +886,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0%;
+  overflow: hidden;
 }
 
 .status-primary {
@@ -2116,4 +2122,570 @@ kbd {
   font-weight: 600;
   text-align: center;
   color: var(--hud-ink);
+}
+
+/* ============================================================================
+   FLAGSHIP STUDIO GUI & TACTILE DESIGN SYSTEM
+   ============================================================================ */
+:root {
+  --bevel-top: rgba(255, 255, 255, 0.72);
+  --bevel-bottom: rgba(28, 22, 16, 0.14);
+  --recess-shadow: inset 0 2px 5px rgba(24, 18, 12, 0.08);
+  --shadow-sm: 0 2px 6px rgba(24, 18, 12, 0.07);
+  --shadow-md: 0 8px 22px rgba(24, 18, 12, 0.11);
+  --shadow-lg: 0 24px 60px rgba(20, 15, 10, 0.22);
+  --hub-vignette: radial-gradient(circle at 22% 14%, rgba(255, 252, 245, 0.52), transparent 58%);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-surface-tone='dark'] {
+  --bevel-top: rgba(255, 255, 255, 0.1);
+  --bevel-bottom: rgba(0, 0, 0, 0.42);
+  --recess-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.34);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.26);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.56);
+  --hub-vignette: radial-gradient(circle at 22% 14%, rgba(255, 248, 232, 0.06), transparent 58%);
+}
+
+/* Tactile Pressable Buttons & Controls */
+.pill-btn {
+  border-radius: 10px;
+  padding: 8px 14px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 2px 0 var(--bevel-bottom), var(--shadow-sm);
+  transition: transform 110ms var(--ease-spring), box-shadow 140ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.pill-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--bevel-bottom), var(--shadow-md);
+}
+
+.pill-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 var(--bevel-bottom);
+}
+
+.pill-btn.primary {
+  background: var(--hud-ink);
+  color: var(--hud-card);
+  border-color: var(--hud-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2.5px 0 rgba(0, 0, 0, 0.28), var(--shadow-sm);
+  letter-spacing: 0.01em;
+}
+
+.pill-btn.primary:hover:not(:disabled) {
+  opacity: 1;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3.5px 0 rgba(0, 0, 0, 0.3), var(--shadow-md);
+}
+
+.pill-btn.primary:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.97);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.icon-btn {
+  border-radius: 9px;
+  transition: transform 110ms var(--ease-spring), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.icon-btn:hover {
+  background: var(--hud-card);
+  border-color: var(--hud-border);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.brand-mark {
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+  transition: transform 140ms var(--ease-spring), box-shadow 160ms ease;
+}
+
+.brand-mark:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+}
+
+/* Recessed Segmented Controls */
+.mode-tabs,
+.diff-tabs,
+.lb-mode-tabs {
+  padding: 3px;
+  border-radius: 10px;
+  box-shadow: var(--recess-shadow);
+}
+
+.mode-tab,
+.diff-tab {
+  border-radius: 7px;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 100ms ease;
+}
+
+.mode-tab.active,
+.diff-tab.active {
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 2px 6px rgba(18, 14, 10, 0.14);
+}
+
+/* Opening Studio Game Hub */
+.title-cover {
+  background: var(--hub-vignette), var(--cover-scrim, rgba(243, 238, 228, 0.95));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 240ms var(--ease-spring);
+}
+
+.hub-shell {
+  max-width: 760px;
+  padding: 24px 24px 20px;
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-lg);
+  gap: 18px;
+  transform: translateY(10px) scale(0.985);
+  transition: transform 280ms var(--ease-spring);
+}
+
+.title-cover.open .hub-shell {
+  transform: translateY(0) scale(1);
+}
+
+.hub-header {
+  padding-bottom: 14px;
+}
+
+.hub-brand .cover-emblem svg {
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(18, 28, 44, 0.24);
+}
+
+.hub-title {
+  font-size: 28px;
+  letter-spacing: -0.025em;
+}
+
+.hub-subtitle {
+  font-size: 12.5px;
+  letter-spacing: 0.015em;
+}
+
+.hub-user-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 218px;
+  min-width: 170px;
+}
+
+.hub-user-icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  color: var(--hud-muted);
+  pointer-events: none;
+}
+
+.hub-name-input {
+  width: 100%;
+  padding: 8px 12px 8px 33px;
+  border-radius: 999px;
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--recess-shadow);
+  font-size: 13px;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.hub-name-input:focus {
+  outline: none;
+  background: var(--hud-card);
+  border-color: var(--hud-accent);
+  box-shadow: 0 0 0 3px rgba(214, 83, 60, 0.14);
+}
+
+/* Hub Game Cards & Bespoke Tabletop Vignettes */
+.hub-games-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.game-card {
+  position: relative;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+  gap: 9px;
+  transition: transform 160ms var(--ease-spring), border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease;
+}
+
+.game-card.featured {
+  grid-column: span 3;
+  padding: 18px 20px;
+  background: linear-gradient(155deg, var(--hud-card) 0%, var(--hud-surface) 100%);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+  gap: 13px;
+}
+
+.featured-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.featured-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.featured-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.featured-title {
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+
+.featured-art-wrap {
+  flex-shrink: 0;
+  width: 148px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--recess-shadow);
+  padding: 4px;
+}
+
+.hub-art-pairs {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.game-art-frame {
+  width: 64px;
+  height: 48px;
+  border-radius: 11px;
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.hub-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.game-card.clickable {
+  cursor: pointer;
+}
+
+.game-card.clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--hud-accent);
+  background: var(--hud-card);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--bevel-bottom), var(--shadow-md);
+}
+
+.game-card.clickable:active {
+  transform: translateY(0);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.game-card.seasonal-card {
+  border-color: rgba(200, 138, 20, 0.45);
+  box-shadow: inset 0 2px 0 rgba(200, 138, 20, 0.55), var(--shadow-sm);
+}
+
+.game-badge {
+  box-shadow: inset 0 1px 0 var(--bevel-top);
+  letter-spacing: 0.015em;
+}
+
+.game-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hud-accent);
+}
+
+.cta-arrow {
+  display: inline-block;
+  transition: transform 160ms var(--ease-spring);
+}
+
+.game-card.clickable:hover .cta-arrow {
+  transform: translateX(3px);
+}
+
+.game-card-actions {
+  padding-top: 2px;
+}
+
+.game-card-actions .pill-btn.primary {
+  padding: 9px 22px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 720px) {
+  .hub-games-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .game-card.featured {
+    grid-column: span 1;
+    padding: 15px 15px;
+  }
+  .featured-hero-row {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .featured-art-wrap {
+    width: 100%;
+    height: 82px;
+  }
+  .hub-art-pairs {
+    max-width: 156px;
+  }
+}
+
+/* Elevated Mobile HUD */
+.topbar {
+  padding: 8px 12px;
+  box-shadow: 0 2px 10px rgba(20, 16, 12, 0.06);
+}
+
+.stage-pill {
+  padding: 5px 11px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+}
+
+.stat-strip {
+  padding: 7px 12px 10px;
+  box-shadow: inset 0 1px 0 var(--bevel-top);
+}
+
+.bottombar {
+  padding: 8px 10px;
+  box-shadow: 0 -2px 12px rgba(20, 16, 12, 0.06);
+}
+
+@media (max-width: 440px) {
+  .bottombar .pill-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .bottombar .status-primary {
+    font-size: 13.5px;
+  }
+}
+
+/* Elevated Desktop Studio Rail */
+@media (min-width: 920px) {
+  .shell {
+    grid-template-columns: 288px minmax(0, 1fr);
+  }
+
+  .sidebar-header .top-actions {
+    gap: 1px;
+  }
+
+  .sidebar-header .icon-btn {
+    width: 29px;
+    height: 29px;
+  }
+
+  .brand-tagline {
+    white-space: nowrap;
+  }
+
+  .sidebar {
+    padding: 20px 18px;
+    box-shadow: 2px 0 18px rgba(20, 16, 12, 0.07);
+  }
+
+  .stage-card {
+    padding: 13px 14px;
+    border-radius: 13px;
+    border-left: 3px solid var(--hud-accent);
+    box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+    transition: transform 140ms var(--ease-spring), border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .stage-card:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+  }
+
+  .metrics-tray {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 13px;
+    background: var(--hud-surface);
+    border: 1px solid var(--hud-border);
+    box-shadow: var(--recess-shadow);
+  }
+
+  .sidebar-stats {
+    gap: 6px;
+  }
+
+  .sidebar-stat {
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: var(--hud-card);
+    border: 1px solid var(--hud-border);
+    box-shadow: inset 0 1px 0 var(--bevel-top);
+  }
+
+  .plate-box {
+    padding: 13px 14px;
+    border-radius: 13px;
+    box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+  }
+}
+
+/* Floating Studio Capsules */
+.zoom-capsule {
+  padding: 4px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+  opacity: 0.86;
+}
+
+.chapter-banner {
+  padding: 7px 16px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+}
+
+/* Spring-Eased Modals & Mobile Bottom Sheet */
+.modal-backdrop {
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.modal-panel {
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-lg);
+  transform: translateY(12px) scale(0.975);
+  transition: transform 240ms var(--ease-spring);
+}
+
+.modal-backdrop.open .modal-panel {
+  transform: translateY(0) scale(1);
+}
+
+.modal-header {
+  padding: 16px 20px;
+}
+
+.modal-body {
+  padding: 18px 20px 22px;
+}
+
+@media (max-width: 560px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-panel {
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    transform: translateY(28px);
+  }
+  .modal-backdrop.open .modal-panel {
+    transform: translateY(0);
+  }
+}
+
+/* Tactile Brain Games Ceramic Tiles (Imprint & Echo) */
+.bg-tile {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--bevel-bottom), var(--shadow-sm);
+  transition: transform 110ms var(--ease-spring), background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.bg-tile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 4px 0 var(--bevel-bottom), var(--shadow-md);
+}
+
+.bg-tile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.bg-tile.lit,
+.bg-tile.correct {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 rgba(128, 82, 8, 0.42), 0 4px 12px rgba(200, 138, 20, 0.26);
+}
+
+/* Atlas & Leaderboard Tactile Polish */
+.atlas-item {
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-sm);
+  transition: transform 140ms var(--ease-spring), border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.atlas-item:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--bevel-top), var(--shadow-md);
+}
+
+.lb-row {
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 var(--bevel-top);
+}
+
+.lb-row:nth-child(1) .lb-rank {
+  color: #c88a14;
+}
+
+.lb-row:nth-child(2) .lb-rank {
+  color: #7c8594;
+}
+
+.lb-row:nth-child(3) .lb-rank {
+  color: #b46a3c;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .hub-shell,
+  .modal-panel,
+  .pill-btn,
+  .game-card,
+  .bg-tile,
+  .cta-arrow {
+    transition: none !important;
+    transform: none !important;
+  }
 }

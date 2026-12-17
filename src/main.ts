@@ -161,10 +161,11 @@ function bootstrapGame(mount: HTMLElement): void {
               <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
               <div class="sidebar-brand-text">
                 <h1>Recall</h1>
-                <span class="brand-tagline">Single-Glance Pattern Memory</span>
+                <span class="brand-tagline">Studio Edition</span>
               </div>
             </div>
             <div class="top-actions">
+              <button type="button" class="icon-btn" id="d-home-btn" data-tooltip="Game Studio" data-tooltip-pos="bottom" aria-label="Game Studio">${icons.home}</button>
               <button type="button" class="icon-btn" id="d-sound-btn" data-tooltip="Sound (M)" data-tooltip-pos="bottom" aria-label="Toggle sound"></button>
               <button type="button" class="icon-btn" id="d-help-btn" data-tooltip="How to Play (?)" data-tooltip-pos="bottom" aria-label="How to Play">${icons.help}</button>
               <button type="button" class="icon-btn" id="d-settings-btn" data-tooltip="Settings" data-tooltip-pos="bottom-end" aria-label="Settings">${icons.settings}</button>
@@ -192,15 +193,16 @@ function bootstrapGame(mount: HTMLElement): void {
             <div class="stage-card-sub" id="d-stage-sub">Stoneware &amp; Mediterranean majolica</div>
           </button>
 
-          <div class="sidebar-stats">
-            <div class="sidebar-stat"><span class="stat-label">Flips</span><span class="stat-value tabular" id="d-flips">0</span></div>
-            <div class="sidebar-stat"><span class="stat-label">Pairs</span><span class="stat-value tabular" id="d-pairs">0/6</span></div>
-            <div class="sidebar-stat"><span class="stat-label">Streak</span><span class="stat-value tabular accent" id="d-streak">0</span></div>
-            <div class="sidebar-stat"><span class="stat-label">Best</span><span class="stat-value tabular" id="d-best">—</span></div>
-            <div class="sidebar-stat wide"><span class="stat-label">Time</span><span class="stat-value tabular" id="d-time">0:00</span></div>
+          <div class="metrics-tray">
+            <div class="sidebar-stats">
+              <div class="sidebar-stat"><span class="stat-label">Flips</span><span class="stat-value tabular" id="d-flips">0</span></div>
+              <div class="sidebar-stat"><span class="stat-label">Pairs</span><span class="stat-value tabular" id="d-pairs">0/6</span></div>
+              <div class="sidebar-stat"><span class="stat-label">Streak</span><span class="stat-value tabular accent" id="d-streak">0</span></div>
+              <div class="sidebar-stat"><span class="stat-label">Best</span><span class="stat-value tabular" id="d-best">—</span></div>
+              <div class="sidebar-stat wide"><span class="stat-label">Time</span><span class="stat-value tabular" id="d-time">0:00</span></div>
+            </div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="d-progress-fill"></div></div>
           </div>
-
-          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="d-progress-fill"></div></div>
 
           <div class="plate-box" aria-live="polite">
             <span class="plate-kicker" id="d-plate-kicker">Underside</span>
@@ -260,6 +262,7 @@ function bootstrapGame(mount: HTMLElement): void {
           <div class="status-secondary" id="m-status-secondary"></div>
         </div>
         <div class="bottom-actions">
+          <button type="button" class="icon-btn" id="m-home-btn" data-tooltip="Game Studio" aria-label="Game Studio">${icons.home}</button>
           <button type="button" class="icon-btn" id="m-brain-btn" data-tooltip="Brain Games" aria-label="Brain Games">${icons.brainGames}</button>
           <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
             ${icons.restart}<span>Restart</span>
@@ -298,12 +301,13 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
           <div class="hub-user-box">
+            <span class="hub-user-icon" aria-hidden="true">${icons.user}</span>
             <input
               type="text"
               class="name-input hub-name-input"
               id="cover-username-input"
               maxlength="18"
-              placeholder="Username (for ranks)"
+              placeholder="Player name"
               aria-label="Username for global leaderboard"
             />
           </div>
@@ -320,12 +324,15 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="hub-games-grid" id="hub-games-grid">
           <!-- Featured Card: Recall Pairs -->
           <div class="game-card featured">
-            <div class="game-card-head">
-              <div>
-                <div class="game-card-title">Recall · Pairs</div>
-                <div class="game-card-desc">Flip one tile at a time to uncover matching ceramic motifs across handcrafted suites.</div>
+            <div class="featured-hero-row">
+              <div class="featured-hero-copy">
+                <div class="featured-kicker-row">
+                  <span class="game-badge accent">Featured · Pattern Memory</span>
+                </div>
+                <div class="game-card-title featured-title">Recall · Pairs</div>
+                <div class="game-card-desc">Flip one tile at a time to uncover matching ceramic motifs across handcrafted material suites.</div>
               </div>
-              <span class="game-badge">Pattern Memory</span>
+              <div class="featured-art-wrap" aria-hidden="true">${icons.artPairs}</div>
             </div>
 
             <div class="cover-diff-wrap" id="cover-diff-wrap">
@@ -348,34 +355,34 @@ function bootstrapGame(mount: HTMLElement): void {
           <!-- Seasonal Card: Winter Hearth -->
           <button type="button" class="game-card clickable seasonal-card" id="cover-seasonal-btn">
             <div class="game-card-head">
-              <span class="game-card-icon">${icons.snowflake}</span>
+              <div class="game-art-frame">${icons.artWinter}</div>
               <span class="game-badge accent">Seasonal · 4×6</span>
             </div>
             <div class="game-card-title">Winter Hearth</div>
             <div class="game-card-desc">Festive Christmas letterpress tiles with 12 holiday motifs and gently falling snow.</div>
-            <div class="game-card-cta">Play Seasonal →</div>
+            <div class="game-card-cta"><span>Play Seasonal</span><span class="cta-arrow" aria-hidden="true">→</span></div>
           </button>
 
           <!-- Brain Game 2: Imprint -->
           <button type="button" class="game-card clickable" id="cover-imprint-btn">
             <div class="game-card-head">
-              <span class="game-card-icon">${icons.brainGames}</span>
+              <div class="game-art-frame">${icons.artImprint}</div>
               <span class="game-badge tabular" id="hub-imprint-best">Spatial Matrix</span>
             </div>
             <div class="game-card-title">Imprint</div>
             <div class="game-card-desc">Memorize flashing gilded tiles on an expanding ceramic grid from 3×3 up to 6×6.</div>
-            <div class="game-card-cta">Play Imprint →</div>
+            <div class="game-card-cta"><span>Play Imprint</span><span class="cta-arrow" aria-hidden="true">→</span></div>
           </button>
 
           <!-- Brain Game 3: Echo -->
           <button type="button" class="game-card clickable" id="cover-echo-btn">
             <div class="game-card-head">
-              <span class="game-card-icon">${icons.soundOn}</span>
+              <div class="game-art-frame">${icons.artEcho}</div>
               <span class="game-badge tabular" id="hub-echo-best">Chime Order</span>
             </div>
             <div class="game-card-title">Echo</div>
             <div class="game-card-desc">Watch and listen to a growing pentatonic ceramic chime sequence, then repeat it back.</div>
-            <div class="game-card-cta">Play Echo →</div>
+            <div class="game-card-cta"><span>Play Echo</span><span class="cta-arrow" aria-hidden="true">→</span></div>
           </button>
         </div>
 
@@ -788,12 +795,22 @@ function bootstrapGame(mount: HTMLElement): void {
     },
   };
 
+  function isDarkHex(hex: string): boolean {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+  }
+
   function applyStagePalette(theme: StageTheme): void {
     const s = document.documentElement.style;
     const choice = data.settings.colorTheme;
     renderer.setSnowfallEnabled(Boolean(theme.snowfall) || choice === 'christmas');
     if (choice !== 'suite') {
       const o = COLOR_THEME_OVERRIDES[choice];
+      document.documentElement.dataset.surfaceTone = isDarkHex(o.hudBg) ? 'dark' : 'light';
       s.setProperty('--hud-bg', o.hudBg);
       s.setProperty('--hud-surface', o.hudSurface);
       s.setProperty('--hud-card', o.hudCard);
@@ -810,6 +827,8 @@ function bootstrapGame(mount: HTMLElement): void {
     }
 
     const p = theme.palette;
+    const darkSuite = isDarkHex(p.hudBg);
+    document.documentElement.dataset.surfaceTone = darkSuite ? 'dark' : 'light';
     s.setProperty('--hud-bg', p.hudBg);
     s.setProperty('--hud-surface', p.hudSurface);
     s.setProperty('--hud-card', p.hudCard);
@@ -818,7 +837,10 @@ function bootstrapGame(mount: HTMLElement): void {
     s.setProperty('--hud-muted', p.hudMuted);
     s.setProperty('--hud-accent', p.hudAccent);
     s.setProperty('--match-gold', p.matchGold);
-    s.setProperty('--cover-scrim', 'rgba(243, 238, 228, 0.96)');
+    s.setProperty(
+      '--cover-scrim',
+      darkSuite ? 'rgba(18, 22, 28, 0.94)' : 'rgba(243, 238, 228, 0.95)',
+    );
     renderer.setDeskOverride(null);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -1439,7 +1461,34 @@ function bootstrapGame(mount: HTMLElement): void {
     openModal('Settings', content);
   }
 
+  function openHub(): void {
+    if (modalOpen) closeModal();
+    coverChallengeCard.style.display = 'none';
+    hubGamesGrid.style.display = '';
+    coverTitle.textContent = 'Recall';
+    coverTagline.textContent = 'Tactile studio brain games';
+    coverUsernameInput.value = data.playerName;
+    syncHubBestBadges();
+    syncDifficultyControls();
+    if (!board.completed && board.failedReason === null && board.started) {
+      coverPlayBtn.textContent = `Resume Stage ${currentTheme.id}`;
+      coverStage1Btn.style.display = 'inline-flex';
+      const labelSpan = coverStage1Btn.querySelector('span');
+      if (labelSpan) {
+        labelSpan.textContent = currentTheme.id === 1 ? 'Start Fresh' : 'Stage 1';
+      }
+    } else {
+      coverPlayBtn.textContent = `Play Stage ${currentTheme.id}`;
+      coverStage1Btn.style.display = currentTheme.id > 1 ? 'inline-flex' : 'none';
+    }
+    coverOpen = true;
+    titleCover.classList.add('open');
+  }
+
   // Bind UI buttons
+  document.getElementById('d-home-btn')!.addEventListener('click', openHub);
+  document.getElementById('m-home-btn')!.addEventListener('click', openHub);
+
   document.querySelectorAll<HTMLButtonElement>('[data-brand-contact]').forEach((btn) => {
     btn.addEventListener('click', () => {
       showToast('daryl.created@gmail.com', 3200);

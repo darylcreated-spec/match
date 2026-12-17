@@ -36,4 +36,65 @@ export const icons = {
   fullscreen: wrap('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   exitFullscreen: wrap('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
   brainGames: wrap('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="var(--match-gold)" stroke="var(--match-gold)"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="var(--hud-accent)" stroke="var(--hud-accent)"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'),
+  home: wrap('<path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5z"/><path d="M9.5 20.5v-6h5v6"/>'),
+  user: wrap('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/>', 16),
+  artPairs: `<svg class="hub-art hub-art-pairs" viewBox="0 0 148 96" fill="none" aria-hidden="true">
+    <g transform="translate(36 52) rotate(-13)">
+      <rect x="-24" y="-29" width="48" height="60" rx="9" fill="#182B47"/>
+      <rect x="-24" y="-33" width="48" height="60" rx="9" fill="#233C60" stroke="#36547F" stroke-width="1.5"/>
+      <rect x="-15" y="-24" width="30" height="42" rx="4" stroke="#4D6E9C" stroke-width="1.2"/>
+      <path d="M0 -13 L7 -3 L0 7 L-7 -3 Z" stroke="#5A7CAD" stroke-width="1.2"/>
+    </g>
+    <g transform="translate(75 50) rotate(-3)">
+      <rect x="-25" y="-30" width="50" height="62" rx="9" fill="#B66345"/>
+      <rect x="-25" y="-34" width="50" height="62" rx="9" fill="#FCF9F3" stroke="#C88A14" stroke-width="2"/>
+      <circle cx="0" cy="-3" r="14" stroke="#243C5E" stroke-width="1.6"/>
+      <path d="M0 -15 L4 -6 L13 -3 L4 0 L0 9 L-4 0 L-13 -3 L-4 -6 Z" fill="#243C5E"/>
+      <circle cx="0" cy="-3" r="3.4" fill="#D6533C"/>
+    </g>
+    <g transform="translate(113 54) rotate(11)">
+      <rect x="-24" y="-29" width="48" height="60" rx="9" fill="#A65539"/>
+      <rect x="-24" y="-33" width="48" height="60" rx="9" fill="#F5EFE3" stroke="#DDA333" stroke-width="2"/>
+      <circle cx="0" cy="-3" r="13.5" stroke="#243C5E" stroke-width="1.5"/>
+      <path d="M0 -14 L3.8 -5.8 L12 -3 L3.8 -0.2 L0 8 L-3.8 -0.2 L-12 -3 L-3.8 -5.8 Z" fill="#243C5E"/>
+      <circle cx="0" cy="-3" r="3.2" fill="#D6533C"/>
+    </g>
+    <path d="M74 12 Q96 2 115 16" stroke="#C88A14" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="74" cy="12" r="2.8" fill="#D6533C"/>
+    <circle cx="115" cy="16" r="2.8" fill="#D6533C"/>
+  </svg>`,
+  artWinter: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#1F4A3A"/>
+    <rect x="11" y="8" width="42" height="32" rx="6" fill="#FCF8F0" stroke="#C88A14" stroke-width="1.5"/>
+    <path d="M32 13 L39 23 H35 L41 31 H23 L29 23 H25 Z" fill="#215540"/>
+    <rect x="30.2" y="31" width="3.6" height="4.5" rx="1" fill="#8C4E32"/>
+    <circle cx="32" cy="14" r="2.2" fill="#C88A14"/>
+    <circle cx="17" cy="14" r="1.4" fill="#B83B32"/>
+    <circle cx="47" cy="17" r="1.4" fill="#B83B32"/>
+    <circle cx="46" cy="34" r="1.2" fill="#C88A14"/>
+  </svg>`,
+  artImprint: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#243854"/>
+    <g transform="translate(15 9)">
+      <rect x="0" y="0" width="9.5" height="8.5" rx="2" fill="#3B5374"/>
+      <rect x="12" y="0" width="9.5" height="8.5" rx="2" fill="#DDA333"/>
+      <rect x="24" y="0" width="9.5" height="8.5" rx="2" fill="#3B5374"/>
+      <rect x="0" y="10.8" width="9.5" height="8.5" rx="2" fill="#DDA333"/>
+      <rect x="12" y="10.8" width="9.5" height="8.5" rx="2" fill="#3B5374"/>
+      <rect x="24" y="10.8" width="9.5" height="8.5" rx="2" fill="#DDA333"/>
+      <rect x="0" y="21.6" width="9.5" height="8.5" rx="2" fill="#3B5374"/>
+      <rect x="12" y="21.6" width="9.5" height="8.5" rx="2" fill="#D6533C"/>
+      <rect x="24" y="21.6" width="9.5" height="8.5" rx="2" fill="#3B5374"/>
+    </g>
+  </svg>`,
+  artEcho: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#2F3B36"/>
+    <circle cx="32" cy="24" r="15.5" stroke="#698477" stroke-width="1.3"/>
+    <circle cx="32" cy="24" r="10.5" stroke="#C88A14" stroke-width="1.6"/>
+    <circle cx="32" cy="24" r="5.2" fill="#FCF9F3" stroke="#D6533C" stroke-width="1.8"/>
+    <circle cx="19" cy="15" r="2.2" fill="#8FA89B"/>
+    <circle cx="45" cy="15" r="2.2" fill="#DDA333"/>
+    <circle cx="45" cy="33" r="2.2" fill="#8FA89B"/>
+    <circle cx="19" cy="33" r="2.2" fill="#D6533C"/>
+  </svg>`,
 };
