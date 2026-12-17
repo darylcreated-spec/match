@@ -134,6 +134,7 @@ function bootstrapGame(mount: HTMLElement): void {
           </button>
         </div>
         <div class="top-actions">
+          <button type="button" class="icon-btn" id="m-fs-btn" data-tooltip="Fullscreen" data-tooltip-pos="bottom" aria-label="Toggle fullscreen" style="display:none;">${icons.fullscreen}</button>
           <button type="button" class="icon-btn" id="m-lb-btn" data-tooltip="Global Leaderboard" data-tooltip-pos="bottom" aria-label="Global Leaderboard">${icons.leaderboard}</button>
           <button type="button" class="icon-btn" id="m-mode-daily" data-tooltip="Daily Board" data-tooltip-pos="bottom" aria-label="Daily Board">${icons.calendar}</button>
           <button type="button" class="icon-btn" id="m-mode-free" data-tooltip="Free Play" data-tooltip-pos="bottom" aria-label="Free Play">${icons.sliders}</button>
@@ -402,6 +403,56 @@ function bootstrapGame(mount: HTMLElement): void {
   const elDShuffleBtn = document.getElementById('d-shuffle-btn') as HTMLButtonElement;
   const elMModeDaily = document.getElementById('m-mode-daily')!;
   const elMModeFree = document.getElementById('m-mode-free')!;
+  const elMFsBtn = document.getElementById('m-fs-btn') as HTMLButtonElement;
+
+  const canUseFullscreen =
+    !isAppInstalled &&
+    typeof document.documentElement.requestFullscreen === 'function' &&
+    document.fullscreenEnabled !== false;
+
+  function syncFullscreenButton(): void {
+    if (!canUseFullscreen) {
+      elMFsBtn.style.display = 'none';
+      return;
+    }
+    elMFsBtn.style.display = 'inline-flex';
+    const active = Boolean(document.fullscreenElement);
+    elMFsBtn.innerHTML = active ? icons.exitFullscreen : icons.fullscreen;
+    elMFsBtn.setAttribute('data-tooltip', active ? 'Exit Fullscreen' : 'Fullscreen');
+  }
+
+  async function enterMobileFullscreen(): Promise<void> {
+    if (!canUseFullscreen || document.fullscreenElement) return;
+    const isTouchPhone = window.matchMedia('(max-width: 919px) and (pointer: coarse)').matches;
+    if (!isTouchPhone) return;
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch {
+      // Ignore if browser rejects fullscreen
+    }
+  }
+
+  async function toggleFullscreen(): Promise<void> {
+    if (!canUseFullscreen) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      }
+    } catch {
+      // Ignore browser restriction
+    }
+  }
+
+  elMFsBtn.addEventListener('click', () => {
+    void toggleFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    syncFullscreenButton();
+    window.requestAnimationFrame(() => syncViewportSize(false));
+  });
+  syncFullscreenButton();
 
   let renderer!: BoardRenderer;
 
@@ -515,6 +566,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
+    void enterMobileFullscreen();
     if (pendingLinkChallenge) {
       const ch = pendingLinkChallenge;
       pendingLinkChallenge = null;
@@ -1305,6 +1357,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
+    void enterMobileFullscreen();
     launchAtlasStage(SEASONAL_STAGE_ID);
   });
   challengePillClear.addEventListener('click', () => {
@@ -1318,6 +1371,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverOpen = false;
     titleCover.classList.remove('open');
     sound.unlock();
+    void enterMobileFullscreen();
     launchDailyBoard();
   });
   coverAtlasBtn.addEventListener('click', () => {
