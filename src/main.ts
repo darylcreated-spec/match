@@ -99,6 +99,7 @@ function bootstrapGame(mount: HTMLElement): void {
   let toastTimer: number | null = null;
   let modalOpen = false;
   let modalCleanup: (() => void) | null = null;
+  let returnToHubOnModalDismiss = false;
   let coverOpen = true;
   let flashLockActive = false;
   let flashTimer: number | null = null;
@@ -1248,13 +1249,19 @@ function bootstrapGame(mount: HTMLElement): void {
     modalCleanup = onCleanup ?? null;
   }
 
-  function closeModal(): void {
+  function closeModal(dismissedByUser = false): void {
+    const goHome = dismissedByUser && returnToHubOnModalDismiss;
+    returnToHubOnModalDismiss = false;
     if (modalCleanup) {
       modalCleanup();
       modalCleanup = null;
     }
     modalBackdrop.classList.remove('open');
     modalOpen = false;
+    if (goHome) {
+      openHub();
+      return;
+    }
     canvas.focus({ preventScroll: true });
   }
 
@@ -1275,11 +1282,13 @@ function bootstrapGame(mount: HTMLElement): void {
         },
         onOpenRanks: (gameId) => {
           openLeaderboardModal({ mode: gameId });
+          returnToHubOnModalDismiss = true;
         },
       },
       initialTab,
     );
     openModal('Brain Games', view.element, view.cleanup);
+    returnToHubOnModalDismiss = true;
   }
 
   function openAtlasModal(): void {
@@ -1592,6 +1601,7 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     sound.unlock();
     openAtlasModal();
+    returnToHubOnModalDismiss = true;
   });
   coverLbBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
@@ -1600,6 +1610,7 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     sound.unlock();
     openLeaderboardModal();
+    returnToHubOnModalDismiss = true;
   });
   coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
@@ -1621,9 +1632,9 @@ function bootstrapGame(mount: HTMLElement): void {
     void triggerInstallApp();
   });
 
-  modalCloseBtn.addEventListener('click', closeModal);
+  modalCloseBtn.addEventListener('click', () => closeModal(true));
   modalBackdrop.addEventListener('click', (e) => {
-    if (e.target === modalBackdrop) closeModal();
+    if (e.target === modalBackdrop) closeModal(true);
   });
 
   // Keyboard support
@@ -1644,7 +1655,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
     if (e.key === 'Escape' && modalOpen) {
       e.preventDefault();
-      closeModal();
+      closeModal(true);
       return;
     }
     if (modalOpen) return;
