@@ -71,6 +71,8 @@ export interface StageTheme {
   pairCount: number;
   mechanic?: StageMechanic;
   flashDurationMs?: number;
+  seasonal?: boolean;
+  snowfall?: boolean;
   grainDesk: GrainPreset;
   grainTray: GrainPreset;
   grainBack: GrainPreset;
@@ -85,7 +87,7 @@ export type GameMode = 'atlas' | 'daily' | 'free';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type ColorTheme = 'suite' | 'parchment' | 'midnight' | 'sage';
+export type ColorTheme = 'suite' | 'parchment' | 'midnight' | 'sage' | 'christmas';
 
 export type FailReason = 'time' | 'relook';
 

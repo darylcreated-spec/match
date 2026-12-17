@@ -87,7 +87,8 @@ export function loadPersistedData(): PersistedData {
         colorTheme:
           parsed.settings?.colorTheme === 'parchment' ||
           parsed.settings?.colorTheme === 'midnight' ||
-          parsed.settings?.colorTheme === 'sage'
+          parsed.settings?.colorTheme === 'sage' ||
+          parsed.settings?.colorTheme === 'christmas'
             ? parsed.settings.colorTheme
             : 'suite',
       },
@@ -125,8 +126,12 @@ export function getStageRecord(data: PersistedData, stageId: number): StageRecor
   );
 }
 
-export function isStageUnlocked(data: PersistedData, stageId: number): boolean {
-  if (data.settings.unlockAllStages) {
+export function isStageUnlocked(
+  data: PersistedData,
+  stageId: number,
+  seasonal = false,
+): boolean {
+  if (seasonal || data.settings.unlockAllStages) {
     return true;
   }
   return stageId <= data.unlockedStage;

@@ -72,7 +72,7 @@ export function buildAtlasContent(
   container.className = 'atlas-grid';
 
   for (const stage of STAGES) {
-    const unlocked = isStageUnlocked(data, stage.id);
+    const unlocked = isStageUnlocked(data, stage.id, Boolean(stage.seasonal));
     const rec = getStageRecord(data, stage.id);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -94,9 +94,13 @@ export function buildAtlasContent(
           ? `${stage.pairCount} pairs · Unplayed`
           : 'Clear prior stage to unlock';
 
+    const titleLabel = stage.seasonal
+      ? `Seasonal · ${stage.name}`
+      : `${stage.id}. ${stage.name}`;
+
     meta.innerHTML = `
       <div class="atlas-name-row">
-        <span class="atlas-name">${stage.id}. ${stage.name}</span>
+        <span class="atlas-name">${titleLabel}</span>
         <span class="atlas-dims tabular">${stage.cols}×${stage.rows}</span>
       </div>
       <div class="atlas-sub">${stage.subtitle}</div>
@@ -128,7 +132,7 @@ export function buildFreePlayContent(
   wrap.style.flexDirection = 'column';
   wrap.style.gap = '14px';
 
-  const unlockedStages = STAGES.filter((s) => isStageUnlocked(data, s.id));
+  const unlockedStages = STAGES.filter((s) => isStageUnlocked(data, s.id, Boolean(s.seasonal)));
   let selectedStage =
     unlockedStages.find((s) => s.id === initialStageId) ?? unlockedStages[0] ?? STAGES[0];
   let selectedCols = initialCols;
@@ -683,6 +687,7 @@ export function buildSettingsContent(
     { id: 'parchment', label: 'Warm Parchment', dots: ['#F3EEE4', '#ECE4D6', '#C88A14'] },
     { id: 'midnight', label: 'Midnight Studio', dots: ['#16191F', '#262B35', '#E07A5F'] },
     { id: 'sage', label: 'Sage Atelier', dots: ['#E6ECE5', '#2E6A4E', '#C49228'] },
+    { id: 'christmas', label: 'Winter Hearth', dots: ['#192D24', '#A8242D', '#D69D26'] },
   ];
   for (const opt of themeOptions) {
     const btn = document.createElement('button');

@@ -10,7 +10,7 @@ import type {
   PersistedData,
   StageTheme,
 } from './types/game';
-import { getStageById, STAGES } from './themes';
+import { getStageById, SEASONAL_STAGE_ID, STAGES } from './themes';
 import {
   getDailySeed,
   getDailyStageId,
@@ -119,6 +119,7 @@ function bootstrapGame(mount: HTMLElement): void {
     'XIII',
     'XIV',
     'XV',
+    'XVI',
   ];
 
   // Build application DOM shell
@@ -299,6 +300,7 @@ function bootstrapGame(mount: HTMLElement): void {
         </div>
         <div class="cover-actions">
           <button type="button" class="pill-btn primary cover-play" id="cover-play-btn">Play</button>
+          <button type="button" class="pill-btn" id="cover-seasonal-btn">${icons.snowflake}<span>Seasonal · Winter Hearth</span></button>
           <div class="cover-secondary-row">
             <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
             <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
@@ -371,6 +373,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverChallengeTarget = document.getElementById('cover-challenge-target')!;
   const coverDiffWrap = document.getElementById('cover-diff-wrap')!;
   const coverPlayBtn = document.getElementById('cover-play-btn')!;
+  const coverSeasonalBtn = document.getElementById('cover-seasonal-btn')!;
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
@@ -612,11 +615,26 @@ function bootstrapGame(mount: HTMLElement): void {
       coverScrim: 'rgba(230, 236, 229, 0.9)',
       themeColor: '#E6ECE5',
     },
+    christmas: {
+      deskBg: '#192D24',
+      deskVignette: 'rgba(8, 18, 13, 0.44)',
+      hudBg: '#192D24',
+      hudSurface: '#213A2F',
+      hudCard: '#264337',
+      hudBorder: '#37594A',
+      hudInk: '#F7F3EA',
+      hudMuted: '#B6C5BC',
+      hudAccent: '#E0534A',
+      matchGold: '#D69D26',
+      coverScrim: 'rgba(21, 38, 30, 0.88)',
+      themeColor: '#192D24',
+    },
   };
 
   function applyStagePalette(theme: StageTheme): void {
     const s = document.documentElement.style;
     const choice = data.settings.colorTheme;
+    renderer.setSnowfallEnabled(Boolean(theme.snowfall) || choice === 'christmas');
     if (choice !== 'suite') {
       const o = COLOR_THEME_OVERRIDES[choice];
       s.setProperty('--hud-bg', o.hudBg);
@@ -1281,6 +1299,14 @@ function bootstrapGame(mount: HTMLElement): void {
   });
 
   coverPlayBtn.addEventListener('click', dismissCover);
+  coverSeasonalBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    launchAtlasStage(SEASONAL_STAGE_ID);
+  });
   challengePillClear.addEventListener('click', () => {
     activeChallenge = null;
     syncChallengePill();

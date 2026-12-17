@@ -42,6 +42,16 @@ interface GlazeFleck {
   maxLife: number;
 }
 
+interface SnowFlake {
+  x: number; // normalized 0..1 of viewportW
+  y: number; // normalized 0..1 of viewportH
+  r: number;
+  speed: number;
+  drift: number;
+  phase: number;
+  alpha: number;
+}
+
 export interface TileRect {
   x: number;
   y: number;
@@ -87,6 +97,8 @@ export class BoardRenderer {
   private tileVisuals: TileVisual[] = [];
   private arcs: MatchArc[] = [];
   private flecks: GlazeFleck[] = [];
+  private snowFlakes: SnowFlake[] = [];
+  private snowfallEnabled = false;
   private reducedMotion = false;
   private focusedIdx = -1;
   private deskOverride: { bg: string; vignette: string } | null = null;
@@ -113,6 +125,29 @@ export class BoardRenderer {
 
   public setDeskOverride(override: { bg: string; vignette: string } | null): void {
     this.deskOverride = override;
+  }
+
+  public setSnowfallEnabled(enabled: boolean): void {
+    this.snowfallEnabled = enabled;
+    if (enabled && this.snowFlakes.length === 0) {
+      // Seed 52 gentle drifting snow motes deterministically
+      let s = 20261225;
+      const next = () => {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+      for (let i = 0; i < 52; i++) {
+        this.snowFlakes.push({
+          x: next(),
+          y: next(),
+          r: 1.2 + next() * 2.2,
+          speed: 0.028 + next() * 0.048,
+          drift: 0.008 + next() * 0.016,
+          phase: next() * Math.PI * 2,
+          alpha: 0.22 + next() * 0.36,
+        });
+      }
+    }
   }
 
   public setFocusedTile(index: number): void {
@@ -496,6 +531,21 @@ export class BoardRenderer {
       f.vx *= Math.exp(-3.2 * dtSec);
       f.alpha = 1 - f.life / f.maxLife;
     }
+
+    // Update gentle seasonal snowfall
+    if (this.snowfallEnabled && !this.reducedMotion) {
+      const t = now * 0.001;
+      for (const fl of this.snowFlakes) {
+        fl.y += fl.speed * dtSec;
+        fl.x += Math.sin(t * 0.9 + fl.phase) * fl.drift * dtSec;
+        if (fl.y > 1.03) {
+          fl.y = -0.03;
+          fl.x = (fl.x + 0.37) % 1;
+        }
+        if (fl.x < -0.02) fl.x += 1.04;
+        if (fl.x > 1.02) fl.x -= 1.04;
+      }
+    }
   }
 
   private getZoomTier(): number {
@@ -721,6 +771,19 @@ export class BoardRenderer {
     }
 
     ctx.restore();
+
+    // 9. Gentle screen-space seasonal snowfall over tabletop (subtle & non-obstructive)
+    if (this.snowfallEnabled && this.snowFlakes.length > 0) {
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      for (const fl of this.snowFlakes) {
+        ctx.fillStyle = `rgba(255, 253, 248, ${fl.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(fl.x * this.viewportW, fl.y * this.viewportH, fl.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   private drawTray(

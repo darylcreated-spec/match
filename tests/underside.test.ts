@@ -12,9 +12,9 @@ import {
 import { getDailySeed, getDailyStageId } from '../src/game/rng';
 
 describe('Underside Stage & Motif Registry', () => {
-  it('registers all 15 stages with exact pair counts summing to 202 unique motifs', () => {
-    const expectedCounts = [6, 8, 8, 10, 10, 12, 12, 15, 18, 24, 10, 12, 15, 18, 24];
-    expect(STAGES).toHaveLength(15);
+  it('registers all 16 stages with exact pair counts summing to 214 unique motifs', () => {
+    const expectedCounts = [6, 8, 8, 10, 10, 12, 12, 15, 18, 24, 10, 12, 15, 18, 24, 12];
+    expect(STAGES).toHaveLength(16);
 
     const seenIds = new Set<string>();
     const seenNames = new Set<string>();
@@ -38,7 +38,7 @@ describe('Underside Stage & Motif Registry', () => {
       }
     });
 
-    expect(totalMotifs).toBe(202);
+    expect(totalMotifs).toBe(214);
   });
 });
 

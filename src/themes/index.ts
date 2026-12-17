@@ -14,6 +14,7 @@ import { stage12AmberIvory } from './stage12_amberIvory';
 import { stage13LacquerBox } from './stage13_lacquerBox';
 import { stage14NordicBirch } from './stage14_nordicBirch';
 import { stage15ObsidianAstrolabe } from './stage15_obsidianAstrolabe';
+import { stage16WinterHearth } from './stage16_winterSolstice';
 
 export const STAGES: StageTheme[] = [
   stage01KilnCobalt,
@@ -31,7 +32,10 @@ export const STAGES: StageTheme[] = [
   stage13LacquerBox,
   stage14NordicBirch,
   stage15ObsidianAstrolabe,
+  stage16WinterHearth,
 ];
+
+export const SEASONAL_STAGE_ID = 16;
 
 export function getStageById(id: number): StageTheme {
   return STAGES.find((s) => s.id === id) ?? STAGES[0];
