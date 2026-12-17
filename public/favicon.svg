@@ -1,46 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F6F1E7"/>
-      <stop offset="100%" stop-color="#E8DFCE"/>
-    </linearGradient>
-    <linearGradient id="cobalt" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2E476B"/>
-      <stop offset="100%" stop-color="#1E314D"/>
-    </linearGradient>
-    <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFDF9"/>
-      <stop offset="100%" stop-color="#F4EDE0"/>
-    </linearGradient>
-    <linearGradient id="clayDark" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#9B5035"/>
-      <stop offset="100%" stop-color="#763A24"/>
-    </linearGradient>
-    <linearGradient id="clayLight" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#CE7856"/>
-      <stop offset="100%" stop-color="#A65536"/>
+      <stop offset="0%" stop-color="#2A4368"/>
+      <stop offset="100%" stop-color="#172842"/>
     </linearGradient>
   </defs>
-
   <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(10.2 10.2) scale(3.8400)">
+    
+  <!-- Left matching ivory tile -->
+  <g transform="translate(46 66) rotate(-10)">
+    <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#A8573B"/>
+    <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#F5EFE3" stroke="#C88A14" stroke-width="2"/>
+    <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+    <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+  </g>
+  <!-- Right matching ivory tile overlapping in front -->
+  <g transform="translate(80 68) rotate(9)">
+    <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#C46F4E"/>
+    <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#FCF9F3" stroke="#DDA333" stroke-width="2.4"/>
+    <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+    <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+  </g>
+  <!-- Golden connecting match arc -->
+  <path d="M36 27 Q64 10 92 27" fill="none" stroke="#DDA333" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="36" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
+  <circle cx="92" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
 
-  <g transform="translate(0.0 0.0) scale(1)">
-    <!-- Left tile: glazed slate-cobalt back with extruded clay base -->
-    <rect x="64" y="96" width="176" height="336" rx="40" fill="url(#clayDark)"/>
-    <rect x="64" y="80" width="176" height="336" rx="40" fill="url(#cobalt)" stroke="#17263C" stroke-width="6"/>
-    <rect x="80" y="96" width="144" height="304" rx="28" fill="none" stroke="rgba(252,249,243,0.16)" stroke-width="3"/>
-    <!-- Blind-debossed left half-diamond chevron -->
-    <path d="M240 160 L152 248 L240 336" fill="none" stroke="rgba(252,249,243,0.34)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Right tile: revealed warm ivory underside with extruded terracotta clay base -->
-    <rect x="272" y="96" width="176" height="336" rx="40" fill="url(#clayLight)"/>
-    <rect x="272" y="80" width="176" height="336" rx="40" fill="url(#ivory)" stroke="#CFC3AE" stroke-width="6"/>
-    <rect x="288" y="96" width="144" height="304" rx="28" fill="none" stroke="rgba(166,148,120,0.28)" stroke-width="3"/>
-    <!-- Revealed antique-gold half-diamond emblem -->
-    <path d="M272 160 L360 248 L272 336 Z" fill="#C88A14"/>
-    <circle cx="312" cy="248" r="18" fill="#FCF9F3"/>
-
-    <!-- Connecting terracotta kiln registration dot -->
-    <circle cx="256" cy="248" r="23" fill="#D6533C" stroke="#F3EEE4" stroke-width="10"/>
   </g>
 </svg>

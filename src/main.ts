@@ -264,15 +264,23 @@ function bootstrapGame(mount: HTMLElement): void {
     <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Recall title screen">
       <div class="cover-card">
         <div class="cover-emblem">
-          <svg width="64" height="64" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-            <rect x="14" y="22" width="46" height="86" rx="11" fill="#8A462C"/>
-            <rect x="14" y="17" width="46" height="86" rx="11" fill="#263C5B" stroke="#182840" stroke-width="2.5"/>
-            <path d="M60 39 L37 60 L60 81" stroke="rgba(252,249,243,0.34)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="68" y="22" width="46" height="86" rx="11" fill="#C46F4E"/>
-            <rect x="68" y="17" width="46" height="86" rx="11" fill="#FCF9F3" stroke="#CFC3AE" stroke-width="2.5"/>
-            <path d="M68 39 L91 60 L68 81 Z" fill="#C88A14"/>
-            <circle cx="79" cy="60" r="4.5" fill="#FCF9F3"/>
-            <circle cx="64" cy="60" r="6" fill="#D6533C" stroke="#FCF9F3" stroke-width="2.5"/>
+          <svg width="68" height="68" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+            <rect width="128" height="128" rx="28" fill="#1E3352"/>
+            <g transform="translate(46 66) rotate(-10)">
+              <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#A8573B"/>
+              <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#F5EFE3" stroke="#C88A14" stroke-width="2.2"/>
+              <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+              <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+            </g>
+            <g transform="translate(80 68) rotate(9)">
+              <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#C46F4E"/>
+              <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#FCF9F3" stroke="#DDA333" stroke-width="2.6"/>
+              <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
+              <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
+            </g>
+            <path d="M36 27 Q64 10 92 27" stroke="#DDA333" stroke-width="3.4" stroke-linecap="round"/>
+            <circle cx="36" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
+            <circle cx="92" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
           </svg>
         </div>
         <h2 class="cover-title" id="cover-title">Recall</h2>
