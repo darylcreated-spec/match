@@ -87,7 +87,7 @@ export type GameMode = 'atlas' | 'daily' | 'free';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type ColorTheme = 'suite' | 'parchment' | 'midnight' | 'sage' | 'christmas';
+export type ColorTheme = 'suite' | 'parchment' | 'midnight' | 'sage' | 'christmas' | 'cobalt';
 
 export type FailReason = 'time' | 'relook';
 

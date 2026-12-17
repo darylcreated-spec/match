@@ -31,6 +31,7 @@ export class BoardCamera {
   private viewportH = 1;
   private boardW = 600;
   private boardH = 500;
+  private restY = 0;
   private reducedMotion = false;
 
   // Velocity for inertial pan (in world units / sec)
@@ -106,18 +107,21 @@ export class BoardCamera {
 
     const wasAtFit = !this.isZoomed();
     const padX = this.viewportW < 520 ? 18 : 34;
-    const padY = this.viewportH < 640 ? 18 : 32;
+    const padTop = this.viewportH < 640 ? 18 : 32;
+    const padBottom = this.viewportW < 520 ? 54 : padTop;
     const fitX = (this.viewportW - padX * 2) / this.boardW;
-    const fitY = (this.viewportH - padY * 2) / this.boardH;
+    const fitY = (this.viewportH - padTop - padBottom) / this.boardH;
     this.minScale = Math.max(0.25, Math.min(fitX, fitY));
 
     // Scale max zoom sensibly for larger boards so 6x8 tiles can be inspected closely
     const boardFactor = Math.max(cols, rows) >= 6 ? 3.45 : Math.max(cols, rows) >= 5 ? 3.1 : 2.75;
     this.maxScale = this.minScale * boardFactor;
 
+    this.restY = this.viewportW < 520 ? (padBottom - padTop) / (2 * this.minScale) : 0;
+
     if (resetView || wasAtFit) {
       this.x = 0;
-      this.y = 0;
+      this.y = this.restY;
       this.scale = this.minScale;
       this.vx = 0;
       this.vy = 0;
@@ -183,7 +187,7 @@ export class BoardCamera {
   }
 
   public fitToBoard(animate = true): void {
-    this.animateTo(0, 0, this.minScale, animate ? 250 : 0);
+    this.animateTo(0, this.restY, this.minScale, animate ? 250 : 0);
   }
 
   public zoomBy(factor: number, focusClientX?: number, focusClientY?: number): void {

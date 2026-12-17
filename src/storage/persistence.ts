@@ -88,7 +88,8 @@ export function loadPersistedData(): PersistedData {
           parsed.settings?.colorTheme === 'parchment' ||
           parsed.settings?.colorTheme === 'midnight' ||
           parsed.settings?.colorTheme === 'sage' ||
-          parsed.settings?.colorTheme === 'christmas'
+          parsed.settings?.colorTheme === 'christmas' ||
+          parsed.settings?.colorTheme === 'cobalt'
             ? parsed.settings.colorTheme
             : 'suite',
       },

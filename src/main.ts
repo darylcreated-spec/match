@@ -127,14 +127,13 @@ function bootstrapGame(mount: HTMLElement): void {
     <div class="shell">
       <header class="topbar">
         <div class="brand-group">
-          <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
+          <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
           <button type="button" class="stage-pill" id="m-stage-btn" aria-label="Open Atlas stage picker">
             <span class="stage-pill-label" id="m-stage-name"></span>
             <span class="stage-pill-grid tabular" id="m-stage-grid"></span>
           </button>
         </div>
         <div class="top-actions">
-          <button type="button" class="icon-btn" id="m-fs-btn" data-tooltip="Fullscreen" data-tooltip-pos="bottom" aria-label="Toggle fullscreen" style="display:none;">${icons.fullscreen}</button>
           <button type="button" class="icon-btn" id="m-lb-btn" data-tooltip="Global Leaderboard" data-tooltip-pos="bottom" aria-label="Global Leaderboard">${icons.leaderboard}</button>
           <button type="button" class="icon-btn" id="m-mode-daily" data-tooltip="Daily Board" data-tooltip-pos="bottom" aria-label="Daily Board">${icons.calendar}</button>
           <button type="button" class="icon-btn" id="m-mode-free" data-tooltip="Free Play" data-tooltip-pos="bottom" aria-label="Free Play">${icons.sliders}</button>
@@ -156,7 +155,7 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="sidebar-top">
           <div class="sidebar-header">
             <div class="sidebar-brand">
-              <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
+              <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
               <div class="sidebar-brand-text">
                 <h1>Recall</h1>
                 <span class="brand-tagline">Single-Glance Pattern Memory</span>
@@ -244,6 +243,7 @@ function bootstrapGame(mount: HTMLElement): void {
           <button type="button" class="zoom-btn" id="zoom-out-btn" data-tooltip="Zoom Out (-)" aria-label="Zoom out">${icons.zoomOut}</button>
           <button type="button" class="zoom-btn" id="zoom-fit-btn" data-tooltip="Fit Board (0)" aria-label="Fit board">${icons.fitView}</button>
           <button type="button" class="zoom-btn" id="zoom-in-btn" data-tooltip="Zoom In (+)" data-tooltip-pos="top-end" aria-label="Zoom in">${icons.zoomIn}</button>
+          <button type="button" class="zoom-btn" id="zoom-fs-btn" data-tooltip="Fullscreen" data-tooltip-pos="top-end" aria-label="Toggle fullscreen" style="display:none;">${icons.fullscreen}</button>
         </div>
       </main>
 
@@ -403,7 +403,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const elDShuffleBtn = document.getElementById('d-shuffle-btn') as HTMLButtonElement;
   const elMModeDaily = document.getElementById('m-mode-daily')!;
   const elMModeFree = document.getElementById('m-mode-free')!;
-  const elMFsBtn = document.getElementById('m-fs-btn') as HTMLButtonElement;
+  const elMFsBtn = document.getElementById('zoom-fs-btn') as HTMLButtonElement;
 
   const canUseFullscreen =
     !isAppInstalled &&
@@ -481,7 +481,8 @@ function bootstrapGame(mount: HTMLElement): void {
 
   function syncChallengePill(): void {
     if (activeChallenge) {
-      challengePillText.textContent = `Beat ${activeChallenge.challenger} · ${activeChallenge.targetFlips} flips · ${formatTime(activeChallenge.targetTimeMs)}`;
+      const flipsPace = board ? `${board.flips}/${activeChallenge.targetFlips} flips` : `${activeChallenge.targetFlips} flips`;
+      challengePillText.textContent = `Beat ${activeChallenge.challenger} · ${flipsPace} · ${formatTime(activeChallenge.targetTimeMs)}`;
       challengePill.classList.add('visible');
     } else {
       challengePill.classList.remove('visible');
@@ -636,8 +637,22 @@ function bootstrapGame(mount: HTMLElement): void {
       hudMuted: '#646B78',
       hudAccent: '#D6533C',
       matchGold: '#C88A14',
-      coverScrim: 'rgba(243, 238, 228, 0.9)',
+      coverScrim: 'rgba(243, 238, 228, 0.96)',
       themeColor: '#F3EEE4',
+    },
+    cobalt: {
+      deskBg: '#1C2E4A',
+      deskVignette: 'rgba(8, 14, 26, 0.45)',
+      hudBg: '#1D304C',
+      hudSurface: '#243B5C',
+      hudCard: '#2B456B',
+      hudBorder: '#3C5982',
+      hudInk: '#FCF9F3',
+      hudMuted: '#B8C6DA',
+      hudAccent: '#E0644E',
+      matchGold: '#DDA333',
+      coverScrim: 'rgba(25, 42, 68, 0.95)',
+      themeColor: '#1D304C',
     },
     midnight: {
       deskBg: '#16191F',
@@ -650,7 +665,7 @@ function bootstrapGame(mount: HTMLElement): void {
       hudMuted: '#9EA6B4',
       hudAccent: '#E07A5F',
       matchGold: '#D9A441',
-      coverScrim: 'rgba(16, 19, 24, 0.88)',
+      coverScrim: 'rgba(16, 19, 24, 0.95)',
       themeColor: '#191D24',
     },
     sage: {
@@ -664,7 +679,7 @@ function bootstrapGame(mount: HTMLElement): void {
       hudMuted: '#55685E',
       hudAccent: '#2E6A4E',
       matchGold: '#C49228',
-      coverScrim: 'rgba(230, 236, 229, 0.9)',
+      coverScrim: 'rgba(230, 236, 229, 0.96)',
       themeColor: '#E6ECE5',
     },
     christmas: {
@@ -678,7 +693,7 @@ function bootstrapGame(mount: HTMLElement): void {
       hudMuted: '#B6C5BC',
       hudAccent: '#E0534A',
       matchGold: '#D69D26',
-      coverScrim: 'rgba(21, 38, 30, 0.88)',
+      coverScrim: 'rgba(21, 38, 30, 0.95)',
       themeColor: '#192D24',
     },
   };
@@ -713,7 +728,7 @@ function bootstrapGame(mount: HTMLElement): void {
     s.setProperty('--hud-muted', p.hudMuted);
     s.setProperty('--hud-accent', p.hudAccent);
     s.setProperty('--match-gold', p.matchGold);
-    s.setProperty('--cover-scrim', 'rgba(243, 238, 228, 0.9)');
+    s.setProperty('--cover-scrim', 'rgba(243, 238, 228, 0.96)');
     renderer.setDeskOverride(null);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -846,6 +861,7 @@ function bootstrapGame(mount: HTMLElement): void {
     elMBest.textContent = bestStr;
     elMTime.textContent = timeInfo.text;
     elMTime.classList.toggle('accent', timeInfo.urgent);
+    syncChallengePill();
 
     elDFlips.textContent = String(board.flips);
     elDPairs.textContent = pairsStr;
@@ -909,13 +925,24 @@ function bootstrapGame(mount: HTMLElement): void {
         elDPlateName.textContent = 'Ready';
         elDPlateNote.textContent = 'Tap a tile to inspect its underside';
       } else {
+        const sealedCount = board.tiles.filter((t) => !t.matched && t.sealed).length;
+        const sealNote =
+          sealedCount > 0 ? ` · ${sealedCount} wax ${sealedCount === 1 ? 'seal' : 'seals'}` : '';
         elMStatusPrimary.textContent = `${board.pairCount - board.matchedPairs} pairs remaining`;
         elMStatusSecondary.textContent =
-          board.streak >= 2 ? `${board.streak} match streak` : 'Select any face-down tile';
+          board.streak >= 2
+            ? `${board.streak} match streak${sealNote}`
+            : sealedCount > 0
+              ? `${sealedCount} wax ${sealedCount === 1 ? 'seal' : 'seals'} remaining`
+              : 'Select any face-down tile';
         elDPlateKicker.textContent = 'Underside';
         elDPlateName.textContent = `${board.pairCount - board.matchedPairs} pairs left`;
         elDPlateNote.textContent =
-          board.streak >= 2 ? `${board.streak} consecutive matches` : 'Tap any tile to reveal';
+          board.streak >= 2
+            ? `${board.streak} consecutive matches${sealNote}`
+            : sealedCount > 0
+              ? `${sealedCount} wax ${sealedCount === 1 ? 'seal' : 'seals'} locked`
+              : 'Tap any tile to reveal';
       }
     }
   }
@@ -1604,6 +1631,7 @@ function bootstrapGame(mount: HTMLElement): void {
           elMTime.textContent = timeInfo.text;
           elDTime.textContent = timeInfo.text;
           elMTime.classList.toggle('accent', timeInfo.urgent);
+    syncChallengePill();
           elDTime.classList.toggle('accent', timeInfo.urgent);
         }
         if (now - lastTickPersist > 4000) {

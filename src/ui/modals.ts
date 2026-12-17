@@ -87,12 +87,19 @@ export function buildAtlasContent(
     const meta = document.createElement('div');
     meta.className = 'atlas-meta';
 
+    const activeMatchPairs =
+      data.activeSession && data.activeSession.stageId === stage.id
+        ? Math.floor(data.activeSession.matchedIndices.length / 2)
+        : null;
+
     const bestText =
-      rec.bestFlips !== null && rec.bestTimeMs !== null
-        ? `Best ${rec.bestFlips} flips · ${formatTime(rec.bestTimeMs)}`
-        : unlocked
-          ? `${stage.pairCount} pairs · Unplayed`
-          : 'Clear prior stage to unlock';
+      activeMatchPairs !== null
+        ? `In progress · ${activeMatchPairs}/${stage.pairCount} pairs`
+        : rec.bestFlips !== null && rec.bestTimeMs !== null
+          ? `Best ${rec.bestFlips} flips · ${formatTime(rec.bestTimeMs)}`
+          : unlocked
+            ? `${stage.pairCount} pairs · Unplayed`
+            : 'Clear prior stage to unlock';
 
     const titleLabel = stage.seasonal
       ? `Seasonal · ${stage.name}`
@@ -684,8 +691,9 @@ export function buildSettingsContent(
   themeGrid.className = 'theme-swatch-grid';
   const themeOptions: Array<{ id: ColorTheme; label: string; dots: [string, string, string] }> = [
     { id: 'suite', label: 'Suite Default', dots: ['#F3EEE4', '#263C5B', '#D6533C'] },
-    { id: 'parchment', label: 'Warm Parchment', dots: ['#F3EEE4', '#ECE4D6', '#C88A14'] },
-    { id: 'midnight', label: 'Midnight Studio', dots: ['#16191F', '#262B35', '#E07A5F'] },
+    { id: 'parchment', label: 'Parchment', dots: ['#F3EEE4', '#ECE4D6', '#C88A14'] },
+    { id: 'cobalt', label: 'Cobalt Glaze', dots: ['#1D304C', '#FCF9F3', '#DDA333'] },
+    { id: 'midnight', label: 'Midnight', dots: ['#16191F', '#4A5568', '#E07A5F'] },
     { id: 'sage', label: 'Sage Atelier', dots: ['#E6ECE5', '#2E6A4E', '#C49228'] },
     { id: 'christmas', label: 'Winter Hearth', dots: ['#192D24', '#A8242D', '#D69D26'] },
   ];
