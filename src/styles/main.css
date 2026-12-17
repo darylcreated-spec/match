@@ -870,9 +870,9 @@ select:focus-visible {
   min-height: 48px;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
   transition: background-color 320ms ease, border-color 320ms ease;
-  z-index: 10;
+  z-index: 20;
 }
 
 .bottom-actions {
