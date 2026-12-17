@@ -38,6 +38,8 @@ export function createDefaultData(): PersistedData {
     activeSession: null,
     tutorialStep: 0,
     playerName: '',
+    imprintBest: 0,
+    echoBest: 0,
   };
 }
 
@@ -99,6 +101,8 @@ export function loadPersistedData(): PersistedData {
           : null,
       tutorialStep: typeof parsed.tutorialStep === 'number' ? parsed.tutorialStep : 0,
       playerName: typeof parsed.playerName === 'string' ? parsed.playerName.slice(0, 18) : '',
+      imprintBest: typeof parsed.imprintBest === 'number' ? Math.max(0, parsed.imprintBest) : 0,
+      echoBest: typeof parsed.echoBest === 'number' ? Math.max(0, parsed.echoBest) : 0,
     };
   } catch {
     return defaults;

@@ -264,4 +264,38 @@ export class SoundEngine {
       osc.stop(start + 0.62);
     });
   }
+
+  /**
+   * Warm ceramic chime tone used by Echo (Sequence Memory) and Imprint (Spatial Matrix).
+   */
+  public playChime(freq: number, durationSec = 0.28, isError = false): void {
+    this.vibrate(isError ? [20, 30, 20] : 8);
+    if (!this.enabled) return;
+    this.unlock();
+    const ctx = this.ctx;
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = isError ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(isError ? 148 : freq, now);
+    if (isError) {
+      osc.frequency.exponentialRampToValueAtTime(104, now + durationSec);
+    }
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isError ? 600 : 2100, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(isError ? 0.08 : 0.11, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.02);
+  }
 }

@@ -35,4 +35,5 @@ export const icons = {
   snowflake: wrap('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.8L12 7l2.5-2.2M9.5 19.2L12 17l2.5 2.2"/>'),
   fullscreen: wrap('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   exitFullscreen: wrap('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
+  brainGames: wrap('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="var(--match-gold)" stroke="var(--match-gold)"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="var(--hud-accent)" stroke="var(--hud-accent)"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'),
 };

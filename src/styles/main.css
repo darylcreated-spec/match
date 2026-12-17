@@ -693,6 +693,13 @@ select:focus-visible {
   z-index: 10;
 }
 
+.bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .status-copy {
   display: flex;
   flex-direction: column;
@@ -1544,6 +1551,104 @@ select:focus-visible {
   font-size: 12px;
   color: var(--hud-muted);
   margin-top: 2px;
+}
+
+/* Brain Games (Imprint & Echo) */
+.bg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bg-stage-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.bg-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bg-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+}
+
+.bg-status {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--hud-muted);
+  text-align: center;
+  min-height: 20px;
+}
+
+.bg-board {
+  width: 100%;
+  max-width: 312px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: inset 0 2px 6px rgba(18, 14, 10, 0.1);
+}
+
+.bg-board-echo {
+  max-width: 280px;
+  gap: 10px;
+}
+
+.bg-tile {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  background: var(--hud-card);
+  border: 1.5px solid var(--hud-border);
+  box-shadow: 0 3px 0 rgba(18, 14, 10, 0.14);
+  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 120ms ease;
+}
+
+.bg-tile:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.bg-tile.lit {
+  background: var(--match-gold);
+  border-color: var(--match-gold);
+  box-shadow: 0 3px 10px rgba(200, 138, 20, 0.32);
+  transform: translateY(-2px);
+}
+
+.bg-tile.lit.found {
+  transform: translateY(0);
+}
+
+.bg-tile.wrong {
+  background: var(--hud-accent);
+  border-color: var(--hud-accent);
+}
+
+.bg-tile.missed {
+  border-color: var(--match-gold);
+  box-shadow: inset 0 0 0 2px var(--match-gold);
+}
+
+.bg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .trace-strip {

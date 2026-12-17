@@ -225,6 +225,8 @@ export interface PersistedData {
   activeSession: SerializedSession | null;
   tutorialStep: number;
   playerName: string;
+  imprintBest: number;
+  echoBest: number;
 }
 
 export interface GridOption {

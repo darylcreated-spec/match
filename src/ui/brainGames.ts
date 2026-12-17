@@ -1,0 +1,440 @@
+import type { PersistedData } from '../types/game';
+import type { SoundEngine } from '../audio/soundEngine';
+import { icons } from './icons';
+import { copyTextWithFallback } from './modals';
+
+export interface BrainGamesHost {
+  data: PersistedData;
+  sound: SoundEngine;
+  onPersist: () => void;
+  onToast: (msg: string) => void;
+}
+
+export interface BrainGamesView {
+  element: HTMLElement;
+  cleanup: () => void;
+}
+
+const PENTATONIC_9 = [
+  261.63, // C4
+  293.66, // D4
+  329.63, // E4
+  392.0,  // G4
+  440.0,  // A4
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+  783.99, // G5
+];
+
+function imprintGridConfig(level: number): { size: number; count: number } {
+  if (level <= 2) return { size: 3, count: level + 2 };         // 3x3: 3, 4
+  if (level <= 5) return { size: 4, count: level + 2 };         // 4x4: 5, 6, 7
+  if (level <= 9) return { size: 5, count: level + 2 };         // 5x5: 8, 9, 10, 11
+  return { size: 6, count: Math.min(20, level + 2) };           // 6x6: 12..20
+}
+
+export function buildBrainGamesView(
+  host: BrainGamesHost,
+  initialTab: 'imprint' | 'echo' = 'imprint',
+): BrainGamesView {
+  const wrap = document.createElement('div');
+  wrap.className = 'bg-wrap';
+
+  const activeTimers = new Set<number>();
+  const later = (fn: () => void, ms: number): number => {
+    const id = window.setTimeout(() => {
+      activeTimers.delete(id);
+      fn();
+    }, ms);
+    activeTimers.add(id);
+    return id;
+  };
+  const clearAllTimers = () => {
+    for (const id of activeTimers) window.clearTimeout(id);
+    activeTimers.clear();
+  };
+
+  let currentTab: 'imprint' | 'echo' = initialTab;
+
+  // Game switcher tabs
+  const tabs = document.createElement('div');
+  tabs.className = 'lb-mode-tabs';
+  tabs.innerHTML = `
+    <button type="button" class="diff-tab${currentTab === 'imprint' ? ' active' : ''}" data-bg-tab="imprint">Imprint · Matrix</button>
+    <button type="button" class="diff-tab${currentTab === 'echo' ? ' active' : ''}" data-bg-tab="echo">Echo · Chimes</button>
+  `;
+  wrap.appendChild(tabs);
+
+  const stageArea = document.createElement('div');
+  stageArea.className = 'bg-stage-area';
+  wrap.appendChild(stageArea);
+
+  // =========================================================================
+  // GAME 1: IMPRINT (Spatial Memory Matrix)
+  // =========================================================================
+  function mountImprint(): void {
+    clearAllTimers();
+    stageArea.innerHTML = '';
+
+    let level = 1;
+    let lives = 3;
+    let phase: 'idle' | 'showing' | 'input' | 'over' = 'idle';
+    let targetSet = new Set<number>();
+    let foundSet = new Set<number>();
+    let wrongSet = new Set<number>();
+
+    const statsBar = document.createElement('div');
+    statsBar.className = 'bg-stats';
+    statsBar.innerHTML = `
+      <div class="bg-stat"><span class="stat-label">Level</span><span class="stat-value tabular" id="imp-lvl">1</span></div>
+      <div class="bg-stat"><span class="stat-label">Lives</span><span class="stat-value tabular accent" id="imp-lives">3</span></div>
+      <div class="bg-stat"><span class="stat-label">Best</span><span class="stat-value tabular" id="imp-best">${host.data.imprintBest || '—'}</span></div>
+    `;
+    stageArea.appendChild(statsBar);
+
+    const statusLine = document.createElement('div');
+    statusLine.className = 'bg-status';
+    statusLine.textContent = 'Memorize the gilded tiles, then tap them back from memory.';
+    stageArea.appendChild(statusLine);
+
+    const boardEl = document.createElement('div');
+    boardEl.className = 'bg-board';
+    stageArea.appendChild(boardEl);
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'bg-actions';
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'pill-btn primary';
+    startBtn.textContent = 'Start Imprint';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'pill-btn';
+    copyBtn.style.display = 'none';
+    copyBtn.innerHTML = `${icons.copy}<span>Copy Result</span>`;
+
+    actionsEl.append(startBtn, copyBtn);
+    stageArea.appendChild(actionsEl);
+
+    const elLvl = statsBar.querySelector('#imp-lvl')!;
+    const elLives = statsBar.querySelector('#imp-lives')!;
+    const elBest = statsBar.querySelector('#imp-best')!;
+
+    function syncStats(): void {
+      elLvl.textContent = String(level);
+      elLives.textContent = String(lives);
+      elBest.textContent = host.data.imprintBest > 0 ? String(host.data.imprintBest) : '—';
+    }
+
+    function renderGrid(): void {
+      const cfg = imprintGridConfig(level);
+      boardEl.style.gridTemplateColumns = `repeat(${cfg.size}, 1fr)`;
+      boardEl.innerHTML = '';
+      const total = cfg.size * cfg.size;
+      for (let i = 0; i < total; i++) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'bg-tile';
+        if (phase === 'showing' && targetSet.has(i)) {
+          tile.classList.add('lit');
+        } else if (foundSet.has(i)) {
+          tile.classList.add('lit', 'found');
+        } else if (wrongSet.has(i)) {
+          tile.classList.add('wrong');
+        } else if (phase === 'over' && targetSet.has(i)) {
+          tile.classList.add('missed');
+        }
+        tile.setAttribute('aria-label', `Tile ${i + 1}`);
+        tile.addEventListener('click', () => handleTap(i));
+        boardEl.appendChild(tile);
+      }
+    }
+
+    function startLevel(): void {
+      clearAllTimers();
+      const cfg = imprintGridConfig(level);
+      const total = cfg.size * cfg.size;
+      const pool = Array.from({ length: total }, (_, i) => i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      targetSet = new Set(pool.slice(0, cfg.count));
+      foundSet = new Set();
+      wrongSet = new Set();
+      phase = 'showing';
+      syncStats();
+      statusLine.textContent = `Level ${level} — memorize ${cfg.count} gilded tiles…`;
+      renderGrid();
+      host.sound.playChime(392, 0.2);
+
+      const showMs = Math.min(2100, 1200 + cfg.count * 75);
+      later(() => {
+        phase = 'input';
+        statusLine.textContent = `Tap all ${cfg.count} gilded tiles (${cfg.count - foundSet.size} left)`;
+        renderGrid();
+      }, showMs);
+    }
+
+    function handleTap(idx: number): void {
+      if (phase !== 'input') return;
+      if (foundSet.has(idx) || wrongSet.has(idx)) return;
+
+      if (targetSet.has(idx)) {
+        foundSet.add(idx);
+        const noteIdx = Math.min(PENTATONIC_9.length - 1, foundSet.size - 1);
+        host.sound.playChime(PENTATONIC_9[noteIdx], 0.22);
+        renderGrid();
+
+        if (foundSet.size === targetSet.size) {
+          phase = 'showing';
+          if (level > host.data.imprintBest) {
+            host.data.imprintBest = level;
+            host.onPersist();
+          }
+          syncStats();
+          statusLine.textContent = `Level ${level} cleared!`;
+          later(() => {
+            level += 1;
+            startLevel();
+          }, 680);
+        } else {
+          statusLine.textContent = `${targetSet.size - foundSet.size} gilded ${targetSet.size - foundSet.size === 1 ? 'tile' : 'tiles'} left`;
+        }
+      } else {
+        wrongSet.add(idx);
+        lives -= 1;
+        host.sound.playChime(140, 0.26, true);
+        syncStats();
+
+        if (lives <= 0) {
+          phase = 'over';
+          const reached = Math.max(0, level - 1);
+          if (reached > host.data.imprintBest) {
+            host.data.imprintBest = reached;
+            host.onPersist();
+          }
+          syncStats();
+          statusLine.textContent = `Run complete — reached Level ${level} (${reached} cleared).`;
+          startBtn.textContent = 'Play Again';
+          startBtn.style.display = 'inline-flex';
+          copyBtn.style.display = 'inline-flex';
+          renderGrid();
+        } else {
+          statusLine.textContent = `Miss — ${lives} ${lives === 1 ? 'life' : 'lives'} left`;
+          renderGrid();
+        }
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      host.sound.unlock();
+      level = 1;
+      lives = 3;
+      startBtn.style.display = 'none';
+      copyBtn.style.display = 'none';
+      startLevel();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const cleared = Math.max(0, level - 1);
+      const text = `RECALL · Imprint\nLevel ${level} (${cleared} cleared) · Best ${host.data.imprintBest}`;
+      const ok = await copyTextWithFallback(text);
+      host.onToast(ok ? 'Imprint result copied' : 'Could not copy result');
+    });
+
+    // Render resting preview grid
+    renderGrid();
+  }
+
+  // =========================================================================
+  // GAME 2: ECHO (Ceramic Chime Sequence)
+  // =========================================================================
+  function mountEcho(): void {
+    clearAllTimers();
+    stageArea.innerHTML = '';
+
+    let sequence: number[] = [];
+    let playerStep = 0;
+    let phase: 'idle' | 'playing' | 'input' | 'over' = 'idle';
+    let litIdx = -1;
+    let wrongIdx = -1;
+
+    const statsBar = document.createElement('div');
+    statsBar.className = 'bg-stats';
+    statsBar.innerHTML = `
+      <div class="bg-stat"><span class="stat-label">Round</span><span class="stat-value tabular" id="echo-rnd">0</span></div>
+      <div class="bg-stat"><span class="stat-label">Step</span><span class="stat-value tabular accent" id="echo-step">0/0</span></div>
+      <div class="bg-stat"><span class="stat-label">Best</span><span class="stat-value tabular" id="echo-best">${host.data.echoBest || '—'}</span></div>
+    `;
+    stageArea.appendChild(statsBar);
+
+    const statusLine = document.createElement('div');
+    statusLine.className = 'bg-status';
+    statusLine.textContent = 'Watch and listen to the ceramic chime order, then repeat it.';
+    stageArea.appendChild(statusLine);
+
+    const boardEl = document.createElement('div');
+    boardEl.className = 'bg-board bg-board-echo';
+    boardEl.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    stageArea.appendChild(boardEl);
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'bg-actions';
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'pill-btn primary';
+    startBtn.textContent = 'Start Echo';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'pill-btn';
+    copyBtn.style.display = 'none';
+    copyBtn.innerHTML = `${icons.copy}<span>Copy Result</span>`;
+
+    actionsEl.append(startBtn, copyBtn);
+    stageArea.appendChild(actionsEl);
+
+    const elRnd = statsBar.querySelector('#echo-rnd')!;
+    const elStep = statsBar.querySelector('#echo-step')!;
+    const elBest = statsBar.querySelector('#echo-best')!;
+
+    function syncStats(): void {
+      elRnd.textContent = String(sequence.length);
+      elStep.textContent = `${playerStep}/${sequence.length}`;
+      elBest.textContent = host.data.echoBest > 0 ? String(host.data.echoBest) : '—';
+    }
+
+    function renderGrid(): void {
+      boardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'bg-tile bg-tile-echo';
+        if (litIdx === i) tile.classList.add('lit');
+        if (wrongIdx === i) tile.classList.add('wrong');
+        tile.setAttribute('aria-label', `Chime tile ${i + 1}`);
+        tile.addEventListener('click', () => handleTap(i));
+        boardEl.appendChild(tile);
+      }
+    }
+
+    function playNextRound(): void {
+      clearAllTimers();
+      phase = 'playing';
+      playerStep = 0;
+      wrongIdx = -1;
+      sequence.push(Math.floor(Math.random() * 9));
+      syncStats();
+      statusLine.textContent = `Round ${sequence.length} — listen and watch…`;
+      renderGrid();
+
+      const stepGap = Math.max(360, 560 - sequence.length * 14);
+      const litDur = Math.max(240, stepGap - 130);
+
+      sequence.forEach((tileIdx, i) => {
+        later(() => {
+          litIdx = tileIdx;
+          host.sound.playChime(PENTATONIC_9[tileIdx], 0.3);
+          renderGrid();
+          later(() => {
+            litIdx = -1;
+            renderGrid();
+          }, litDur);
+        }, 420 + i * stepGap);
+      });
+
+      later(() => {
+        phase = 'input';
+        statusLine.textContent = `Your turn — repeat all ${sequence.length} chimes`;
+      }, 420 + sequence.length * stepGap + 60);
+    }
+
+    function handleTap(idx: number): void {
+      if (phase !== 'input') return;
+
+      if (idx === sequence[playerStep]) {
+        litIdx = idx;
+        host.sound.playChime(PENTATONIC_9[idx], 0.25);
+        playerStep += 1;
+        syncStats();
+        renderGrid();
+        later(() => {
+          if (litIdx === idx) {
+            litIdx = -1;
+            renderGrid();
+          }
+        }, 180);
+
+        if (playerStep >= sequence.length) {
+          phase = 'playing';
+          if (sequence.length > host.data.echoBest) {
+            host.data.echoBest = sequence.length;
+            host.onPersist();
+          }
+          syncStats();
+          statusLine.textContent = `Sequence ${sequence.length} matched!`;
+          later(() => playNextRound(), 640);
+        }
+      } else {
+        wrongIdx = idx;
+        phase = 'over';
+        host.sound.playChime(135, 0.32, true);
+        const score = Math.max(0, sequence.length - 1);
+        if (score > host.data.echoBest) {
+          host.data.echoBest = score;
+          host.onPersist();
+        }
+        syncStats();
+        statusLine.textContent = `Missed on step ${playerStep + 1} — completed ${score} ${score === 1 ? 'round' : 'rounds'}.`;
+        startBtn.textContent = 'Play Again';
+        startBtn.style.display = 'inline-flex';
+        copyBtn.style.display = 'inline-flex';
+        renderGrid();
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      host.sound.unlock();
+      sequence = [];
+      playerStep = 0;
+      startBtn.style.display = 'none';
+      copyBtn.style.display = 'none';
+      playNextRound();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const score = Math.max(0, sequence.length - 1);
+      const text = `RECALL · Echo\nSequence ${score} · Best ${host.data.echoBest}`;
+      const ok = await copyTextWithFallback(text);
+      host.onToast(ok ? 'Echo result copied' : 'Could not copy result');
+    });
+
+    renderGrid();
+  }
+
+  function mountCurrentTab(): void {
+    if (currentTab === 'imprint') mountImprint();
+    else mountEcho();
+  }
+
+  tabs.querySelectorAll<HTMLButtonElement>('[data-bg-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.bgTab as 'imprint' | 'echo';
+      if (next === currentTab) return;
+      currentTab = next;
+      tabs.querySelectorAll('.diff-tab').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+      mountCurrentTab();
+    });
+  });
+
+  mountCurrentTab();
+
+  return {
+    element: wrap,
+    cleanup: clearAllTimers,
+  };
+}

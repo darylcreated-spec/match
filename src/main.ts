@@ -55,6 +55,7 @@ import {
   buildSettingsContent,
   copyTextWithFallback,
 } from './ui/modals';
+import { buildBrainGamesView } from './ui/brainGames';
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
@@ -96,6 +97,7 @@ function bootstrapGame(mount: HTMLElement): void {
   let completionTimer: number | null = null;
   let toastTimer: number | null = null;
   let modalOpen = false;
+  let modalCleanup: (() => void) | null = null;
   let coverOpen = true;
   let flashLockActive = false;
   let flashTimer: number | null = null;
@@ -218,6 +220,7 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="d-atlas-btn">${icons.atlas}<span>Atlas</span></button>
             <button type="button" class="pill-btn" id="d-lb-btn">${icons.leaderboard}<span>Ranks</span></button>
           </div>
+          <button type="button" class="pill-btn" id="d-brain-btn">${icons.brainGames}<span>Brain Games</span></button>
         </div>
       </aside>
 
@@ -255,9 +258,12 @@ function bootstrapGame(mount: HTMLElement): void {
           </div>
           <div class="status-secondary" id="m-status-secondary"></div>
         </div>
-        <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
-          ${icons.restart}<span>Restart</span>
-        </button>
+        <div class="bottom-actions">
+          <button type="button" class="icon-btn" id="m-brain-btn" data-tooltip="Brain Games" aria-label="Brain Games">${icons.brainGames}</button>
+          <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
+            ${icons.restart}<span>Restart</span>
+          </button>
+        </div>
       </footer>
     </div>
 
@@ -315,7 +321,10 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily Board</span></button>
             <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
           </div>
-          <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Global Leaderboard</span></button>
+          <div class="cover-secondary-row">
+            <button type="button" class="pill-btn" id="cover-lb-btn">${icons.leaderboard}<span>Ranks</span></button>
+            <button type="button" class="pill-btn" id="cover-brain-btn">${icons.brainGames}<span>Brain Games</span></button>
+          </div>
           <button type="button" class="pill-btn" id="cover-install-btn" style="display:none;">${icons.install}<span>Install App</span></button>
         </div>
         <a class="cover-contact" href="mailto:daryl.created@gmail.com">daryl.created@gmail.com</a>
@@ -388,6 +397,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
+  const coverBrainBtn = document.getElementById('cover-brain-btn')!;
   const coverInstallBtn = document.getElementById('cover-install-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
   const coverUsernameInput = document.getElementById('cover-username-input') as HTMLInputElement;
@@ -1133,18 +1143,40 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   // Modal helpers
-  function openModal(title: string, content: HTMLElement): void {
+  function openModal(title: string, content: HTMLElement, onCleanup?: () => void): void {
+    if (modalCleanup) {
+      modalCleanup();
+      modalCleanup = null;
+    }
     modalTitle.textContent = title;
     modalBody.innerHTML = '';
     modalBody.appendChild(content);
     modalBackdrop.classList.add('open');
     modalOpen = true;
+    modalCleanup = onCleanup ?? null;
   }
 
   function closeModal(): void {
+    if (modalCleanup) {
+      modalCleanup();
+      modalCleanup = null;
+    }
     modalBackdrop.classList.remove('open');
     modalOpen = false;
     canvas.focus({ preventScroll: true });
+  }
+
+  function openBrainGamesModal(initialTab: 'imprint' | 'echo' = 'imprint'): void {
+    const view = buildBrainGamesView(
+      {
+        data,
+        sound,
+        onPersist: () => savePersistedData(data),
+        onToast: (msg) => showToast(msg),
+      },
+      initialTab,
+    );
+    openModal('Brain Games', view.element, view.cleanup);
   }
 
   function openAtlasModal(): void {
@@ -1338,6 +1370,8 @@ function bootstrapGame(mount: HTMLElement): void {
   document.getElementById('d-atlas-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('m-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
   document.getElementById('d-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
+  document.getElementById('m-brain-btn')!.addEventListener('click', () => openBrainGamesModal());
+  document.getElementById('d-brain-btn')!.addEventListener('click', () => openBrainGamesModal());
   document.getElementById('m-mode-daily')!.addEventListener('click', launchDailyBoard);
   document.getElementById('m-mode-free')!.addEventListener('click', openFreePlayModal);
   document.getElementById('m-help-btn')!.addEventListener('click', openRulesModal);
@@ -1435,6 +1469,14 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     sound.unlock();
     openLeaderboardModal();
+  });
+  coverBrainBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    sound.unlock();
+    openBrainGamesModal();
   });
   coverInstallBtn.addEventListener('click', () => {
     void triggerInstallApp();
