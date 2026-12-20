@@ -383,8 +383,8 @@ export function formatShareText(
         : '';
   const header =
     state.mode === 'daily' && state.dateKey
-      ? `RECALL · Daily ${state.dateKey}${diffSuffix}`
-      : `RECALL · ${stageName} (${state.cols}×${state.rows})${diffSuffix}`;
+      ? `PUZZLE HUB · Daily ${state.dateKey}${diffSuffix}`
+      : `PUZZLE HUB · ${stageName} (${state.cols}×${state.rows})${diffSuffix}`;
   const stars = '◆'.repeat(evalResult.stars) + '◇'.repeat(3 - evalResult.stars);
   const traceStr = state.trace.map((e) => (e.hit ? '▪' : '·')).join('');
   return [

@@ -163,8 +163,8 @@ function bootstrapGame(mount: HTMLElement): void {
             <div class="sidebar-brand">
               <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
               <div class="sidebar-brand-text">
-                <h1>Recall</h1>
-                <span class="brand-tagline">Studio Edition</span>
+                <h1>Puzzle Hub</h1>
+                <span class="brand-tagline">Pairs · Tile Craft</span>
               </div>
             </div>
             <div class="top-actions">
@@ -231,7 +231,7 @@ function bootstrapGame(mount: HTMLElement): void {
       </aside>
 
       <main class="playfield" id="playfield">
-        <canvas class="board-canvas" id="board-canvas" tabindex="-1" aria-label="Recall tile board"></canvas>
+        <canvas class="board-canvas" id="board-canvas" tabindex="-1" aria-label="Puzzle Hub tile board"></canvas>
 
         <div class="chapter-banner" id="chapter-banner" aria-hidden="true">
           <span class="chapter-num" id="chapter-num">I</span>
@@ -273,32 +273,36 @@ function bootstrapGame(mount: HTMLElement): void {
       </footer>
     </div>
 
-    <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Recall game studio">
+    <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Puzzle Hub game studio">
       <div class="hub-shell">
         <div class="hub-header">
           <div class="hub-brand">
             <div class="cover-emblem">
-              <svg width="46" height="46" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-                <rect width="128" height="128" rx="28" fill="#1E3352"/>
-                <g transform="translate(46 66) rotate(-10)">
-                  <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#A8573B"/>
-                  <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#F5EFE3" stroke="#C88A14" stroke-width="2.2"/>
-                  <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
-                  <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
-                </g>
-                <g transform="translate(80 68) rotate(9)">
-                  <rect x="-26" y="-31" width="52" height="66" rx="11" fill="#C46F4E"/>
-                  <rect x="-26" y="-35" width="52" height="66" rx="11" fill="#FCF9F3" stroke="#DDA333" stroke-width="2.6"/>
-                  <path d="M0 -18 L5 -6 L17 -1 L5 4 L0 16 L-5 4 L-17 -1 L-5 -6 Z" fill="#243C5E"/>
-                  <circle cx="0" cy="-1" r="4" fill="#D6533C"/>
-                </g>
-                <path d="M36 27 Q64 10 92 27" stroke="#DDA333" stroke-width="3.4" stroke-linecap="round"/>
-                <circle cx="36" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
-                <circle cx="92" cy="27" r="4" fill="#D6533C" stroke="#DDA333" stroke-width="1.8"/>
+              <svg width="48" height="48" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+                <rect width="128" height="128" rx="28" fill="#1B352A"/>
+                <rect x="14" y="14" width="100" height="100" rx="20" fill="#10221A" stroke="#36594A" stroke-width="2.4"/>
+                <rect x="21" y="21" width="40" height="40" rx="10" fill="#FCF9F3" stroke="#DDA333" stroke-width="1.8"/>
+                <path d="M41 29 L44.5 37.5 L53 41 L44.5 44.5 L41 53 L37.5 44.5 L29 41 L37.5 37.5 Z" fill="#243C5E"/>
+                <circle cx="41" cy="41" r="3" fill="#D6533C"/>
+                <rect x="67" y="21" width="40" height="40" rx="10" fill="#DDA333"/>
+                <rect x="77" y="31" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
+                <rect x="88.5" y="31" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
+                <rect x="77" y="42.5" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
+                <rect x="88.5" y="42.5" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
+                <rect x="21" y="67" width="40" height="40" rx="10" fill="#C9453E"/>
+                <circle cx="41" cy="87" r="9.5" stroke="#FCF9F3" stroke-width="2.2"/>
+                <path d="M41 77.5 V96.5 M31.5 87 H50.5" stroke="#FCF9F3" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="41" cy="87" r="3.2" fill="#DDA333"/>
+                <rect x="67" y="67" width="40" height="40" rx="10" fill="#28466E"/>
+                <circle cx="87" cy="87" r="10.5" stroke="#8FB0D6" stroke-width="1.8"/>
+                <circle cx="87" cy="87" r="5.5" stroke="#DDA333" stroke-width="2.2"/>
+                <circle cx="87" cy="87" r="2.4" fill="#FCF9F3"/>
+                <circle cx="64" cy="64" r="12.5" fill="#183026" stroke="#DDA333" stroke-width="3"/>
+                <circle cx="64" cy="64" r="5" fill="#FCF9F3"/>
               </svg>
             </div>
             <div class="hub-brand-text">
-              <h2 class="hub-title" id="cover-title">Recall</h2>
+              <h2 class="hub-title" id="cover-title">PUZZLE HUB</h2>
               <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 5 Tabletop Brain Games</p>
             </div>
           </div>
@@ -1596,11 +1600,11 @@ function bootstrapGame(mount: HTMLElement): void {
       if (choice.outcome === 'accepted') {
         isAppInstalled = true;
         syncInstallButton();
-        showToast('Recall installed');
+        showToast('Puzzle Hub installed');
       }
       return;
     }
-    openModal('Install Recall', buildInstallGuideContent());
+    openModal('Install Puzzle Hub', buildInstallGuideContent());
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -1614,7 +1618,7 @@ function bootstrapGame(mount: HTMLElement): void {
     deferredInstallEvent = null;
     isAppInstalled = true;
     syncInstallButton();
-    showToast('Recall installed');
+    showToast('Puzzle Hub installed');
   });
 
   syncInstallButton();
@@ -1667,7 +1671,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverChallengeCard.style.display = 'none';
     coverSeasonalBtn.style.display = '';
     hubGamesGrid.style.display = '';
-    coverTitle.textContent = 'Recall';
+    coverTitle.textContent = 'PUZZLE HUB';
     coverTagline.textContent =
       data.settings.colorTheme === 'christmas'
         ? 'Winter Hearth Edition · 5 Tabletop Brain Games'

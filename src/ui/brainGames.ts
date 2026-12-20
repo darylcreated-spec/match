@@ -341,7 +341,7 @@ export function buildBrainGamesView(
 
     copyBtn.addEventListener('click', async () => {
       const cleared = Math.max(0, level - 1);
-      const text = `RECALL · Imprint\nLevel ${level} (${cleared} cleared) · Best ${host.data.imprintBest}`;
+      const text = `PUZZLE HUB · Imprint\nLevel ${level} (${cleared} cleared) · Best ${host.data.imprintBest}`;
       const ok = await copyTextWithFallback(text);
       host.onToast(ok ? 'Imprint result copied' : 'Could not copy result');
     });
@@ -518,7 +518,7 @@ export function buildBrainGamesView(
 
     copyBtn.addEventListener('click', async () => {
       const score = Math.max(0, sequence.length - 1);
-      const text = `RECALL · Echo\nSequence ${score} · Best ${host.data.echoBest}`;
+      const text = `PUZZLE HUB · Echo\nSequence ${score} · Best ${host.data.echoBest}`;
       const ok = await copyTextWithFallback(text);
       host.onToast(ok ? 'Echo result copied' : 'Could not copy result');
     });

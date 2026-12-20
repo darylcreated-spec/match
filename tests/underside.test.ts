@@ -306,7 +306,7 @@ describe('Kiln Cross Word Puzzle Integrity & Engine', () => {
     expect(res.swapped).toBe(true);
     expect(g1.swapsUsed).toBe(1);
     expect(computeKilnCrossScore(g1)).toBeGreaterThanOrEqual(1);
-    expect(formatKilnCrossShare(g1)).toContain('Recall · Kiln Cross');
+    expect(formatKilnCrossShare(g1)).toContain('PUZZLE HUB · Kiln Cross');
   });
 });
 

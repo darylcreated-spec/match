@@ -22,9 +22,9 @@ export default defineConfig({
         'splash/splash-1536x2048.png',
       ],
       manifest: {
-        name: 'Recall',
-        short_name: 'Recall',
-        description: 'Tactile single-glance pattern memory board game across studio material suites.',
+        name: 'Puzzle Hub',
+        short_name: 'Puzzle Hub',
+        description: '5 handcrafted tabletop brain games: Pairs, Kiln Cross, Glaze Cascade, Imprint, and Echo.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

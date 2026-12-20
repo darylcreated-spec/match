@@ -624,12 +624,12 @@ export function buildInstallGuideContent(): HTMLElement {
       <ul class="rules-list">
         <li>Tap the <strong>Share</strong> icon in Safari’s toolbar.</li>
         <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-        <li>Tap <strong>Add</strong> to install Recall for offline full-screen play.</li>
+        <li>Tap <strong>Add</strong> to install Puzzle Hub for offline full-screen play.</li>
       </ul>
     `
     : `
       <ul class="rules-list">
-        <li><strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install</strong> icon at the right end of the address bar, or open the browser menu and select <strong>Install Recall</strong>.</li>
+        <li><strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install</strong> icon at the right end of the address bar, or open the browser menu and select <strong>Install Puzzle Hub</strong>.</li>
         <li><strong>Android (Chrome):</strong> Open the browser menu (three dots) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
         <li><strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>.</li>
       </ul>
@@ -775,7 +775,7 @@ export function buildSettingsContent(
     installRow.className = 'setting-row';
     installRow.innerHTML = `
       <div>
-        <div class="setting-title">Install Recall</div>
+        <div class="setting-title">Install Puzzle Hub</div>
         <div class="setting-desc">Add to your home screen or desktop for offline standalone play.</div>
       </div>
     `;
@@ -795,7 +795,7 @@ export function buildSettingsContent(
     fbRow.innerHTML = `
       <div>
         <div class="setting-title">Share Feedback</div>
-        <div class="setting-desc">How is Recall feeling so far?</div>
+        <div class="setting-desc">How is Puzzle Hub feeling so far?</div>
       </div>
     `;
 
@@ -871,7 +871,7 @@ export function buildSettingsContent(
 
   const versionFoot = document.createElement('div');
   versionFoot.className = 'settings-version';
-  versionFoot.textContent = 'Recall · v1.1';
+  versionFoot.textContent = 'Puzzle Hub · v1.2';
   wrap.appendChild(versionFoot);
 
   return wrap;

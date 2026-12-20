@@ -426,8 +426,8 @@ export function formatKilnCrossShare(state: KilnCrossState): string {
   const score = computeKilnCrossScore(state);
   const label =
     state.mode === 'daily' && state.dateKey
-      ? `Recall · Kiln Cross Daily (${state.dateKey})`
-      : `Recall · Kiln Cross — ${state.puzzle.title}`;
+      ? `PUZZLE HUB · Kiln Cross Daily (${state.dateKey})`
+      : `PUZZLE HUB · Kiln Cross — ${state.puzzle.title}`;
   const modeTag = state.recallFlip ? 'Recall Flip' : 'Standard';
   const fb = evaluateBoardFeedback(state);
   const rows: string[] = [];
