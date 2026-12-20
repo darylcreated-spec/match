@@ -227,6 +227,7 @@ export interface PersistedData {
   playerName: string;
   imprintBest: number;
   echoBest: number;
+  kilnCrossBest: number;
 }
 
 export interface GridOption {

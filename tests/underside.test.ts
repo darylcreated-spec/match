@@ -1,4 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import {
+  buildSolutionGrid,
+  computeKilnCrossScore,
+  createKilnCrossGame,
+  evaluateBoardFeedback,
+  formatKilnCrossShare,
+  KILN_CROSS_PUZZLES,
+  swapKilnTiles,
+} from '../src/game/kilnCross';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -248,5 +257,49 @@ describe('Repository Copy & Aesthetic Hygiene', () => {
       expect(emojiRe.test(content), `Unexpected emoji in ${file}`).toBe(false);
       expect(forbiddenRe.test(content), `Forbidden term in ${file}`).toBe(false);
     }
+  });
+});
+
+describe('Kiln Cross Word Puzzle Integrity & Engine', () => {
+  it('validates all 16 interlocking 5x5 puzzles across all 9 intersections', () => {
+    expect(KILN_CROSS_PUZZLES.length).toBeGreaterThanOrEqual(16);
+    for (const p of KILN_CROSS_PUZZLES) {
+      expect(p.across.length).toBe(3);
+      expect(p.down.length).toBe(3);
+      for (const w of [...p.across, ...p.down]) {
+        expect(w).toMatch(/^[A-Z]{5}$/);
+      }
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          expect(
+            p.across[r][c * 2],
+            `Puzzle ${p.id} (${p.title}) mismatch at across[${r}][${c * 2}] vs down[${c}][${r * 2}]`,
+          ).toBe(p.down[c][r * 2]);
+        }
+      }
+      const grid = buildSolutionGrid(p);
+      expect(grid.filter((x) => x !== null).length).toBe(21);
+    }
+  });
+
+  it('produces deterministic daily scrambles and valid swap/feedback transitions', () => {
+    const g1 = createKilnCrossGame({ mode: 'daily', recallFlip: true, dateKey: '2026-12-20' });
+    const g2 = createKilnCrossGame({ mode: 'daily', recallFlip: true, dateKey: '2026-12-20' });
+    expect(g1.puzzle.id).toBe(g2.puzzle.id);
+    expect(g1.current).toEqual(g2.current);
+    expect(g1.hiddenIndices.size).toBe(4);
+
+    const fb = evaluateBoardFeedback(g1);
+    expect(fb.filter((x) => x === 'correct').length).toBeGreaterThanOrEqual(5);
+
+    const unlocked = g1.current
+      .map((ch, idx) => (ch !== null && ch !== g1.solution[idx] ? idx : -1))
+      .filter((idx) => idx >= 0);
+    expect(unlocked.length).toBeGreaterThanOrEqual(2);
+    const res = swapKilnTiles(g1, unlocked[0], unlocked[1]);
+    expect(res.swapped).toBe(true);
+    expect(g1.swapsUsed).toBe(1);
+    expect(computeKilnCrossScore(g1)).toBeGreaterThanOrEqual(1);
+    expect(formatKilnCrossShare(g1)).toContain('Recall · Kiln Cross');
   });
 });

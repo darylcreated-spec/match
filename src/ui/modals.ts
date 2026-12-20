@@ -877,7 +877,7 @@ export function buildSettingsContent(
   return wrap;
 }
 
-export type LeaderboardTab = 'atlas' | 'daily' | 'imprint' | 'echo';
+export type LeaderboardTab = 'atlas' | 'daily' | 'mosaic' | 'imprint' | 'echo';
 
 export function buildLeaderboardContent(
   initial: { mode: LeaderboardTab; stageId: number; difficulty: Difficulty },
@@ -943,12 +943,13 @@ export function buildLeaderboardContent(
   userBar.append(userRow, userHint);
   wrap.appendChild(userBar);
 
-  // Top filter bar: Daily / Stages / Imprint / Echo
+  // Top filter bar: Daily / Stages / Kiln Cross / Imprint / Echo
   const modeBar = document.createElement('div');
-  modeBar.className = 'lb-mode-tabs lb-mode-tabs-4';
+  modeBar.className = 'lb-mode-tabs lb-mode-tabs-5';
   modeBar.innerHTML = `
     <button type="button" class="diff-tab${mode === 'daily' ? ' active' : ''}" data-lb-mode="daily">Daily</button>
     <button type="button" class="diff-tab${mode === 'atlas' ? ' active' : ''}" data-lb-mode="atlas">Stages</button>
+    <button type="button" class="diff-tab${mode === 'mosaic' ? ' active' : ''}" data-lb-mode="mosaic">Kiln Cross</button>
     <button type="button" class="diff-tab${mode === 'imprint' ? ' active' : ''}" data-lb-mode="imprint">Imprint</button>
     <button type="button" class="diff-tab${mode === 'echo' ? ' active' : ''}" data-lb-mode="echo">Echo</button>
   `;
@@ -990,7 +991,7 @@ export function buildLeaderboardContent(
     const token = ++reqToken;
     listWrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
 
-    if (mode === 'imprint' || mode === 'echo') {
+    if (mode === 'imprint' || mode === 'echo' || mode === 'mosaic') {
       const bRes = await fetchBrainGameLeaderboard(mode as BrainGameId, 50);
       if (token !== reqToken) return;
       if (bRes.status === 'unconfigured') {
@@ -1006,12 +1007,15 @@ export function buildLeaderboardContent(
         return;
       }
       if (bRes.entries.length === 0) {
-        listWrap.innerHTML = `<div class="lb-empty">No ${mode === 'imprint' ? 'Imprint' : 'Echo'} scores posted yet. Play a round to claim #1.</div>`;
+        const gameTitle =
+          mode === 'mosaic' ? 'Kiln Cross' : mode === 'imprint' ? 'Imprint' : 'Echo';
+        listWrap.innerHTML = `<div class="lb-empty">No ${gameTitle} scores posted yet. Play a round to claim #1.</div>`;
         return;
       }
 
       const me = activeName.trim().toLowerCase();
-      const scoreLabel = mode === 'imprint' ? 'Levels' : 'Sequence';
+      const scoreLabel =
+        mode === 'mosaic' ? 'Score' : mode === 'imprint' ? 'Levels' : 'Sequence';
       const table = document.createElement('table');
       table.className = 'lb-table';
       table.innerHTML = `

@@ -57,6 +57,7 @@ import {
   type LeaderboardTab,
 } from './ui/modals';
 import { buildBrainGamesView } from './ui/brainGames';
+import { buildKilnCrossView } from './ui/kilnCrossView';
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
@@ -297,7 +298,7 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
             <div class="hub-brand-text">
               <h2 class="hub-title" id="cover-title">Recall</h2>
-              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 3 Tabletop Brain Games</p>
+              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 4 Tabletop Brain Games</p>
             </div>
           </div>
           <div class="hub-header-right">
@@ -336,8 +337,8 @@ function bootstrapGame(mount: HTMLElement): void {
           <span class="seasonal-banner-cta">Play Holiday Board →</span>
         </button>
 
-        <!-- 3 Equal Standalone Games Grid -->
-        <div class="hub-games-grid hub-three-games" id="hub-games-grid">
+        <!-- 4 Equal Standalone Games Grid (2x2 on Desktop, 1-col on Mobile) -->
+        <div class="hub-games-grid hub-four-games" id="hub-games-grid">
           <!-- Game 1: Pairs -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artPairs}</div>
@@ -366,7 +367,21 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
 
-          <!-- Game 2: Imprint -->
+          <!-- Game 2: Kiln Cross -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artKilnCross}</div>
+            <div class="game-card-head">
+              <div class="game-card-title">Kiln Cross</div>
+              <span class="game-badge accent tabular" id="hub-kilncross-best">Word Swap</span>
+            </div>
+            <div class="game-card-desc">Swap 21 interlocking ceramic letter tiles into 6 words with 2× gold intersections and Recall Flip memory tiles.</div>
+            <div class="standalone-meta-note">Daily + Endless · 15 swaps · letter scores</div>
+            <div class="standalone-card-footer">
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-kilncross-btn">Play Kiln Cross</button>
+            </div>
+          </div>
+
+          <!-- Game 3: Imprint -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artImprint}</div>
             <div class="game-card-head">
@@ -380,7 +395,7 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
 
-          <!-- Game 3: Echo -->
+          <!-- Game 4: Echo -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artEcho}</div>
             <div class="game-card-head">
@@ -494,8 +509,10 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverDailyBtn = document.getElementById('cover-daily-btn')!;
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
+  const coverKilnCrossBtn = document.getElementById('cover-kilncross-btn')!;
   const coverImprintBtn = document.getElementById('cover-imprint-btn')!;
   const coverEchoBtn = document.getElementById('cover-echo-btn')!;
+  const hubKilnCrossBest = document.getElementById('hub-kilncross-best')!;
   const hubImprintBest = document.getElementById('hub-imprint-best')!;
   const hubEchoBest = document.getElementById('hub-echo-best')!;
   const hubGamesGrid = document.getElementById('hub-games-grid')!;
@@ -512,7 +529,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const studioStageInner = document.getElementById('studio-stage-inner')!;
   const snowOverlay = document.getElementById('snow-overlay') as HTMLCanvasElement;
   const snowCtx = snowOverlay.getContext('2d');
-  let activeStudioGame: 'imprint' | 'echo' | null = null;
+  let activeStudioGame: 'imprint' | 'echo' | 'kilnCross' | null = null;
   let studioCleanup: (() => void) | null = null;
 
   // Lightweight app-wide holiday snow particles for Home Screen & Standalone Games
@@ -571,6 +588,8 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function syncHubBestBadges(): void {
+    hubKilnCrossBest.textContent =
+      data.kilnCrossBest > 0 ? `Best · ${data.kilnCrossBest} pts` : 'Word Swap';
     hubImprintBest.textContent =
       data.imprintBest > 0 ? `Best · Lv ${data.imprintBest}` : 'Spatial Matrix';
     hubEchoBest.textContent =
@@ -1378,7 +1397,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   }
 
-  function openStudioGame(game: 'imprint' | 'echo'): void {
+  function openStudioGame(game: 'imprint' | 'echo' | 'kilnCross'): void {
     if (modalOpen) closeModal();
     if (studioCleanup) {
       studioCleanup();
@@ -1387,30 +1406,38 @@ function bootstrapGame(mount: HTMLElement): void {
     coverOpen = false;
     titleCover.classList.remove('open');
     activeStudioGame = game;
-    studioTitle.textContent = game === 'imprint' ? 'Imprint' : 'Echo';
+    studioTitle.textContent =
+      game === 'kilnCross' ? 'Kiln Cross' : game === 'imprint' ? 'Imprint' : 'Echo';
     studioSubtitle.textContent =
-      game === 'imprint' ? 'Spatial Memory Matrix' : 'Ceramic Chime Sequence';
-    const view = buildBrainGamesView(
-      {
-        data,
-        sound,
-        onPersist: () => {
-          savePersistedData(data);
-          syncHubBestBadges();
-        },
-        onToast: (msg) => showToast(msg),
-        onSavePlayerName: (name) => {
-          data.playerName = name;
-          coverUsernameInput.value = name;
-          savePersistedData(data);
-        },
-        onOpenRanks: (gameId) => {
-          openLeaderboardModal({ mode: gameId });
-        },
+      game === 'kilnCross'
+        ? 'Interlocking Ceramic Word Swap'
+        : game === 'imprint'
+          ? 'Spatial Memory Matrix'
+          : 'Ceramic Chime Sequence';
+
+    const sharedHost = {
+      data,
+      sound,
+      onPersist: () => {
+        savePersistedData(data);
+        syncHubBestBadges();
       },
-      game,
-      true,
-    );
+      onToast: (msg: string) => showToast(msg),
+      onSavePlayerName: (name: string) => {
+        data.playerName = name;
+        coverUsernameInput.value = name;
+        savePersistedData(data);
+      },
+      onOpenRanks: (gameId: 'imprint' | 'echo' | 'glaze_flip' | 'mosaic') => {
+        openLeaderboardModal({ mode: gameId === 'glaze_flip' ? 'mosaic' : gameId });
+      },
+    };
+
+    const view =
+      game === 'kilnCross'
+        ? buildKilnCrossView(sharedHost)
+        : buildBrainGamesView(sharedHost, game, true);
+
     studioStageInner.innerHTML = '';
     studioStageInner.appendChild(view.element);
     studioCleanup = view.cleanup;
@@ -1614,8 +1641,8 @@ function bootstrapGame(mount: HTMLElement): void {
     coverTitle.textContent = 'Recall';
     coverTagline.textContent =
       data.settings.colorTheme === 'christmas'
-        ? 'Winter Hearth Edition · 3 Tabletop Brain Games'
-        : 'Tactile Studio · 3 Tabletop Brain Games';
+        ? 'Winter Hearth Edition · 4 Tabletop Brain Games'
+        : 'Tactile Studio · 4 Tabletop Brain Games';
     coverUsernameInput.value = data.playerName;
     syncHubBestBadges();
     syncDifficultyControls();
@@ -1640,7 +1667,13 @@ function bootstrapGame(mount: HTMLElement): void {
   document.getElementById('m-home-btn')!.addEventListener('click', openHub);
   studioHomeBtn.addEventListener('click', () => closeStudioGame(true));
   studioRanksBtn.addEventListener('click', () => {
-    openLeaderboardModal({ mode: activeStudioGame ?? 'imprint' });
+    const tab: LeaderboardTab =
+      activeStudioGame === 'kilnCross'
+        ? 'mosaic'
+        : activeStudioGame === 'echo'
+          ? 'echo'
+          : 'imprint';
+    openLeaderboardModal({ mode: tab });
   });
   studioSoundBtn.addEventListener('click', () => {
     const next = !data.settings.soundEnabled;
@@ -1768,6 +1801,13 @@ function bootstrapGame(mount: HTMLElement): void {
     sound.unlock();
     openLeaderboardModal();
     returnToHubOnModalDismiss = true;
+  });
+  coverKilnCrossBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    sound.unlock();
+    void enterMobileFullscreen();
+    openStudioGame('kilnCross');
   });
   coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;

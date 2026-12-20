@@ -3017,7 +3017,8 @@ kbd {
 }
 
 @media (max-width: 780px) {
-  .hub-three-games {
+  .hub-three-games,
+  .hub-four-games {
     grid-template-columns: 1fr;
     gap: 12px;
   }
@@ -3044,4 +3045,241 @@ kbd {
   .studio-stage-inner {
     padding: 16px 14px 18px;
   }
+}
+
+/* ============================================================================
+   4-GAME STUDIO GRID & KILN CROSS CERAMIC WORD BOARD
+   ============================================================================ */
+.hub-four-games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 780px) {
+  .hub-four-games {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.lb-mode-tabs-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lb-mode-tabs-5 .diff-tab {
+  padding: 6px 3px;
+  font-size: 11px;
+}
+
+.kc-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.kc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.kc-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  flex: 1 1 150px;
+}
+
+.kc-twist-btn {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+.kc-twist-btn.active {
+  border-color: var(--match-gold);
+  color: var(--match-gold);
+}
+
+.kc-status {
+  min-height: 20px;
+  font-size: 12.5px;
+}
+
+.kc-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  width: 100%;
+  max-width: 344px;
+  padding: 11px;
+  border-radius: 16px;
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--recess-shadow);
+}
+
+.kc-cutout {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.kc-tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  border: 1.5px solid var(--hud-border);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--bevel-bottom), var(--shadow-sm);
+  transition: transform 120ms var(--ease-spring), border-color 140ms ease, background-color 160ms ease, box-shadow 140ms ease;
+}
+
+.kc-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.kc-tile:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.kc-tile.elsewhere {
+  background: #ece4d6;
+  color: #1e2533;
+  border-color: #cfc3ae;
+}
+
+.kc-tile.word {
+  background: #d9a02b;
+  color: #1c1912;
+  border-color: #b98216;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.55), 0 3px 0 rgba(120, 78, 8, 0.45), var(--shadow-sm);
+}
+
+.kc-tile.correct {
+  background: #23684a;
+  color: #fcf9f3;
+  border-color: #2f845f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 0 rgba(14, 48, 33, 0.55);
+  cursor: default;
+}
+
+.kc-tile.hidden-face {
+  background: #21374d;
+  color: #d69d26;
+  border-color: #3a5673;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 0 rgba(10, 20, 32, 0.55);
+}
+
+.kc-tile.hidden-face.word {
+  border-color: #d9a02b;
+  box-shadow: inset 0 0 0 1.5px rgba(217, 160, 43, 0.55), 0 3px 0 rgba(10, 20, 32, 0.55);
+}
+
+.kc-tile.selected {
+  transform: translateY(-3px) scale(1.04);
+  border-color: #e0534a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 74, 0.35), 0 6px 14px rgba(0, 0, 0, 0.28);
+  z-index: 2;
+}
+
+.kc-tile.gold-socket::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 8px;
+  border: 1px dashed rgba(214, 157, 38, 0.55);
+  pointer-events: none;
+}
+
+.kc-letter {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.kc-back-mark {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.kc-pts {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.kc-gold-tag {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #b0740c;
+  opacity: 0.9;
+}
+
+.kc-tile.correct .kc-gold-tag,
+.kc-tile.hidden-face .kc-gold-tag {
+  color: #f3c85c;
+}
+
+.kc-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 11px;
+  color: var(--hud-muted);
+}
+
+.kc-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kc-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.kc-dot.correct {
+  background: #23684a;
+}
+
+.kc-dot.word {
+  background: #d9a02b;
+}
+
+.kc-dot.elsewhere {
+  background: #ece4d6;
+  border: 1px solid #b8ab95;
+}
+
+.kc-dot.gold2x {
+  background: transparent;
+  border: 1.5px dashed #d69d26;
+}
+
+.kc-actions {
+  flex-wrap: wrap;
+  justify-content: center;
 }

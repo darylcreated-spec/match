@@ -97,4 +97,30 @@ export const icons = {
     <circle cx="45" cy="33" r="2.2" fill="#8FA89B"/>
     <circle cx="19" cy="33" r="2.2" fill="#D6533C"/>
   </svg>`,
+  artKilnCross: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#1C3329"/>
+    <g transform="translate(15 7)">
+      <rect x="0" y="0" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="7" y="0" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="14" y="0" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="21" y="0" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="28" y="0" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="0" y="7" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="14" y="7" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="28" y="7" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="0" y="14" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="7" y="14" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="14" y="14" width="6" height="6" rx="1.4" fill="#2E7D5A" stroke="#F0C85B" stroke-width="1"/>
+      <rect x="21" y="14" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="28" y="14" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="0" y="21" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="14" y="21" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="28" y="21" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="0" y="28" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="7" y="28" width="6" height="6" rx="1.4" fill="#ECE4D6"/>
+      <rect x="14" y="28" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+      <rect x="21" y="28" width="6" height="6" rx="1.4" fill="#D69D26"/>
+      <rect x="28" y="28" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
+    </g>
+  </svg>`,
 };
