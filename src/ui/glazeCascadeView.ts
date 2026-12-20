@@ -6,6 +6,7 @@ import {
   createGlazeCascadeState,
   GLAZE_META,
   performCascadeSwap,
+  type CascadeCell,
   type GlazeCascadeState,
   type GlazeKind,
   type SpecialKind,
@@ -96,6 +97,16 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
   let dragStart: { idx: number; x: number; y: number } | null = null;
   let invalidPair: [number, number] | null = null;
   let invalidTimer: number | null = null;
+  let isAnimating = false;
+  const animTimers = new Set<number>();
+
+  const scheduleAnim = (fn: () => void, ms: number): void => {
+    const id = window.setTimeout(() => {
+      animTimers.delete(id);
+      fn();
+    }, ms);
+    animTimers.add(id);
+  };
 
   const clearTimers = () => {
     if (glanceTimer !== null) {
@@ -106,6 +117,9 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
       window.clearTimeout(invalidTimer);
       invalidTimer = null;
     }
+    for (const id of animTimers) window.clearTimeout(id);
+    animTimers.clear();
+    isAnimating = false;
   };
 
   // Top stats strip
@@ -123,10 +137,16 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
   statusEl.className = 'bg-status gc-status';
   wrap.appendChild(statusEl);
 
-  // 7x7 Ceramic Match-3 Tray
+  // 7x7 Ceramic Match-3 Tray + Shatter Particle Layer
+  const boardStage = document.createElement('div');
+  boardStage.className = 'gc-board-stage';
   const gridEl = document.createElement('div');
   gridEl.className = 'gc-grid';
-  wrap.appendChild(gridEl);
+  const shardLayer = document.createElement('div');
+  shardLayer.className = 'gc-shard-layer';
+  shardLayer.setAttribute('aria-hidden', 'true');
+  boardStage.append(gridEl, shardLayer);
+  wrap.appendChild(boardStage);
 
   // Compact power legend
   const legendEl = document.createElement('div');
@@ -249,7 +269,51 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
     }, 2800);
   }
 
+  function spawnShatterShards(indices: number[], boardSnapshot: CascadeCell[]): void {
+    const stageRect = boardStage.getBoundingClientRect();
+    const tiles = gridEl.querySelectorAll<HTMLButtonElement>('.gc-tile');
+    if (stageRect.width === 0) return;
+
+    for (const idx of indices) {
+      const tileEl = tiles[idx];
+      const cell = boardSnapshot[idx];
+      if (!tileEl || !cell) continue;
+      const meta = GLAZE_META[cell.kind];
+      const r = tileEl.getBoundingClientRect();
+      const cx = r.left - stageRect.left + r.width / 2;
+      const cy = r.top - stageRect.top + r.height / 2;
+
+      const shardCount = cell.frost > 0 ? 9 : 7;
+      for (let s = 0; s < shardCount; s++) {
+        const shard = document.createElement('span');
+        const isFrostShard = cell.frost > 0 && s >= 6;
+        const isGoldShard = !isFrostShard && s === 0 && (cell.recallGold || cell.special !== 'none');
+        shard.className = `gc-shard${isFrostShard ? ' frost-shard' : isGoldShard ? ' gold-shard' : ''}`;
+        const angle = (Math.PI * 2 * s) / shardCount + (s % 2 === 0 ? 0.18 : -0.18);
+        const dist = 24 + (s % 3) * 14;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 8;
+        const rot = ((s % 2 === 0 ? 1 : -1) * (95 + s * 32));
+        const size = isFrostShard ? 6 : 6 + (s % 3) * 2.5;
+
+        shard.style.left = `${cx}px`;
+        shard.style.top = `${cy}px`;
+        shard.style.width = `${size}px`;
+        shard.style.height = `${size * 0.85}px`;
+        shard.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+        shard.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+        shard.style.setProperty('--rot', `${rot}deg`);
+        if (!isFrostShard && !isGoldShard) {
+          shard.style.background = s % 2 === 0 ? meta.bg : meta.ink;
+        }
+        shardLayer.appendChild(shard);
+        scheduleAnim(() => shard.remove(), 460);
+      }
+    }
+  }
+
   function executeSwap(idxA: number, idxB: number): void {
+    if (isAnimating) return;
     host.sound.unlock();
     const res = performCascadeSwap(state, idxA, idxB);
     if (!res.valid) {
@@ -265,40 +329,92 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
       return;
     }
 
-    const comboCount = res.steps.length;
-    if (res.levelCleared) {
-      host.sound.playComplete(CASCADE_ACOUSTICS);
-      if (state.score > host.data.glazeCascadeBest) {
-        host.data.glazeCascadeBest = state.score;
-        host.onPersist();
+    const finalize = () => {
+      isAnimating = false;
+      const comboCount = res.steps.length;
+      if (res.levelCleared) {
+        host.sound.playComplete(CASCADE_ACOUSTICS);
+        if (state.score > host.data.glazeCascadeBest) {
+          host.data.glazeCascadeBest = state.score;
+          host.onPersist();
+        }
+        render(`Level ${state.level} cleared · +${res.pointsEarned} pts`);
+        renderPostScore(state.score);
+      } else if (res.gameOver) {
+        host.sound.playMismatch(CASCADE_ACOUSTICS);
+        if (state.score > host.data.glazeCascadeBest) {
+          host.data.glazeCascadeBest = state.score;
+          host.onPersist();
+        }
+        render(`Out of moves · Final score ${state.score} pts`);
+        renderPostScore(state.score);
+      } else {
+        let msg =
+          comboCount >= 2
+            ? `${comboCount}× Cascade · +${res.pointsEarned} pts`
+            : `+${res.pointsEarned} pts`;
+        if (res.recallTriggered > 0) {
+          msg = `3× Recall Surge · cracked extra frost · +${res.pointsEarned} pts`;
+        } else if (res.reshuffled) {
+          msg = `Board reshuffled · +${res.pointsEarned} pts`;
+        }
+        render(msg);
       }
-      render(`Level ${state.level} cleared · +${res.pointsEarned} pts`);
-      renderPostScore(state.score);
-    } else if (res.gameOver) {
-      host.sound.playMismatch(CASCADE_ACOUSTICS);
-      if (state.score > host.data.glazeCascadeBest) {
-        host.data.glazeCascadeBest = state.score;
-        host.onPersist();
-      }
-      render(`Out of moves · Final score ${state.score} pts`);
-      renderPostScore(state.score);
-    } else {
-      host.sound.playMatch(CASCADE_ACOUSTICS, Math.min(8, comboCount));
-      let msg =
-        comboCount >= 2
-          ? `${comboCount}× Cascade · +${res.pointsEarned} pts`
-          : `+${res.pointsEarned} pts`;
-      if (res.recallTriggered > 0) {
-        msg = `3× Recall Surge · cracked extra frost · +${res.pointsEarned} pts`;
-      } else if (res.reshuffled) {
-        msg = `Board reshuffled · +${res.pointsEarned} pts`;
-      }
-      render(msg);
+    };
+
+    if (host.data.settings.reducedMotion || res.steps.length === 0) {
+      host.sound.playMatch(CASCADE_ACOUSTICS, Math.min(8, res.steps.length));
+      finalize();
+      return;
     }
+
+    // Play step-by-step: 1) Form the 3+ match -> 2) Shatter into ceramic shards -> 3) Drop & refill
+    isAnimating = true;
+    const playStep = (stepIdx: number) => {
+      if (stepIdx >= res.steps.length) {
+        finalize();
+        return;
+      }
+      const step = res.steps[stepIdx];
+      const clearedSet = new Set(step.clearedIndices);
+      const stepMsg =
+        step.recallHits > 0
+          ? `3× Recall Surge · +${step.stepPoints} pts`
+          : step.combo >= 2
+            ? `${step.combo}× Cascade · +${step.stepPoints} pts`
+            : `Match · +${step.stepPoints} pts`;
+
+      // Phase 1: Show the formed 3+ match highlighted on the board
+      render(stepMsg, {
+        boardOverride: step.beforeBoard,
+        matchedSet: clearedSet,
+      });
+
+      // Phase 2: Shatter matched ceramic tiles & spray glaze shards
+      scheduleAnim(() => {
+        host.sound.playMatch(CASCADE_ACOUSTICS, Math.min(8, step.combo));
+        render(stepMsg, {
+          boardOverride: step.beforeBoard,
+          shatteringSet: clearedSet,
+        });
+        spawnShatterShards(step.clearedIndices, step.beforeBoard);
+
+        // Phase 3: Gravity drop & refill into cleared sockets
+        scheduleAnim(() => {
+          render(stepMsg, {
+            boardOverride: step.afterBoard,
+            droppingSet: new Set(step.droppedIndices),
+          });
+          scheduleAnim(() => playStep(stepIdx + 1), 210);
+        }, 260);
+      }, 145);
+    };
+
+    playStep(0);
   }
 
   function handleCellTap(idx: number): void {
-    if (state.levelCleared || state.gameOver) return;
+    if (isAnimating || state.levelCleared || state.gameOver) return;
     host.sound.unlock();
 
     if (state.selectedIdx === -1) {
@@ -324,7 +440,16 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
     }
   }
 
-  function render(statusOverride?: string): void {
+  function render(
+    statusOverride?: string,
+    fx?: {
+      boardOverride?: CascadeCell[];
+      matchedSet?: Set<number>;
+      shatteringSet?: Set<number>;
+      droppingSet?: Set<number>;
+    },
+  ): void {
+    const cells = fx?.boardOverride ?? state.cells;
     elLevel.textContent = String(state.level);
     elFrost.textContent = String(state.frostRemaining);
     elMoves.textContent = String(state.movesLeft);
@@ -336,21 +461,24 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
     }
 
     gridEl.innerHTML = '';
-    for (let i = 0; i < state.cells.length; i++) {
-      const cell = state.cells[i];
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
       const meta = GLAZE_META[cell.kind];
-      const isSelected = state.selectedIdx === i;
+      const isSelected = !isAnimating && state.selectedIdx === i;
       const isInvalid =
         invalidPair !== null && (invalidPair[0] === i || invalidPair[1] === i);
       const showRecall = state.peekingRecall && cell.recallGold;
+      const isMatched = fx?.matchedSet?.has(i) ?? false;
+      const isShattering = fx?.shatteringSet?.has(i) ?? false;
+      const isDropping = fx?.droppingSet?.has(i) ?? false;
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `gc-tile${cell.frost === 1 ? ' frost-1' : cell.frost >= 2 ? ' frost-2' : ''}${isSelected ? ' selected' : ''}${isInvalid ? ' invalid-shake' : ''}${showRecall ? ' recall-peek' : ''}${cell.special !== 'none' ? ` special-${cell.special}` : ''}`;
+      btn.className = `gc-tile${cell.frost === 1 ? ' frost-1' : cell.frost >= 2 ? ' frost-2' : ''}${isSelected ? ' selected' : ''}${isInvalid ? ' invalid-shake' : ''}${showRecall ? ' recall-peek' : ''}${isMatched ? ' gc-matched' : ''}${isShattering ? ' gc-shatter' : ''}${isDropping ? ' gc-drop' : ''}${cell.special !== 'none' ? ` special-${cell.special}` : ''}`;
       btn.style.setProperty('--gc-bg', meta.bg);
       btn.style.setProperty('--gc-border', meta.border);
       btn.style.setProperty('--gc-ink', meta.ink);
-      btn.disabled = state.levelCleared || state.gameOver;
+      btn.disabled = isAnimating || state.levelCleared || state.gameOver;
       btn.setAttribute(
         'aria-label',
         `${meta.name}${cell.frost > 0 ? ', frosted' : ''}${cell.special !== 'none' ? `, ${cell.special}` : ''}`,

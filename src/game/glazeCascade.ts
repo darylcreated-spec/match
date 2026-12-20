@@ -45,6 +45,9 @@ export interface CascadeStep {
   combo: number;
   stepPoints: number;
   recallHits: number;
+  beforeBoard: CascadeCell[];
+  afterBoard: CascadeCell[];
+  droppedIndices: number[];
 }
 
 export const BOARD_SIZE = 7;
@@ -574,10 +577,23 @@ export function performCascadeSwap(
       }
     }
 
+    const beforeBoard = cells.map((c) => ({ ...c }));
+    const prevIds = cells.map((c) => c.id);
+
     const basePts = toClear.size * 2 * combo;
     const stepPoints = stepRecallHits > 0 ? basePts * 3 : basePts;
     totalCleared += toClear.size;
     pointsEarned += stepPoints;
+
+    applyGravityAndRefill(state, toClear, spawned);
+
+    const afterBoard = cells.map((c) => ({ ...c }));
+    const droppedIndices: number[] = [];
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i].id !== prevIds[i]) {
+        droppedIndices.push(i);
+      }
+    }
 
     steps.push({
       clearedIndices: [...toClear],
@@ -585,9 +601,10 @@ export function performCascadeSwap(
       combo,
       stepPoints,
       recallHits: stepRecallHits,
+      beforeBoard,
+      afterBoard,
+      droppedIndices,
     });
-
-    applyGravityAndRefill(state, toClear, spawned);
   }
 
   state.score = Math.min(500, state.score + pointsEarned);
