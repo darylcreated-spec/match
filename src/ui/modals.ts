@@ -577,11 +577,61 @@ export function buildFailedContent(
   return wrap;
 }
 
-export function buildRulesContent(): HTMLElement {
+export type RulesGameKey = 'pairs' | 'kilnCross' | 'glazeCascade' | 'imprint' | 'echo';
+
+export function buildRulesContent(game: RulesGameKey = 'pairs'): HTMLElement {
   const wrap = document.createElement('div');
   wrap.style.display = 'flex';
   wrap.style.flexDirection = 'column';
   wrap.style.gap = '14px';
+
+  if (game === 'kilnCross') {
+    wrap.innerHTML = `
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Swap the 21 ceramic letter tiles into <strong>6 interlocking 5-letter words</strong> (3 across, 3 down) within <strong>15 swaps</strong>.</li>
+        <li><strong>How to Swap:</strong> Tap any unlocked tile, then tap a second unlocked tile to trade their positions.</li>
+        <li><strong>Color Clues:</strong> <em>Emerald Glaze</em> locks a tile in its exact slot; <em>Antique Gold</em> means the letter belongs in that row or column word in a different slot; <em>Warm Stone</em> means it belongs in another word on the tray.</li>
+        <li><strong>2× Gold Intersections &amp; Scoring:</strong> Every letter carries its classic point value (corner number). Locking letters on dashed <em>2×</em> intersections doubles their points, and leftover swaps award up to 5 stars plus bonus points.</li>
+        <li><strong>Recall Flip Twist:</strong> When enabled, 4 unlocked tiles flash for 3 seconds then flip face-down. Locking a hidden tile from memory earns <strong>+25 Recall Bonus pts</strong>—or tap <em>Peek (-10 pts)</em> anytime for a quick glance.</li>
+      </ul>
+    `;
+    return wrap;
+  }
+
+  if (game === 'glazeCascade') {
+    wrap.innerHTML = `
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Clear every <strong>Frosted Socket</strong> on the 7×7 tray before running out of moves to advance to the next level.</li>
+        <li><strong>How to Play:</strong> Swipe any ceramic tile into an adjacent neighbor—or tap two neighboring tiles—to match <strong>3 or more</strong> identical motifs in a row or column.</li>
+        <li><strong>Special Power Tiles:</strong> Match <strong>4</strong> for a <em>Line Clear</em> (sweeps an entire row or column), match an <strong>L or T</strong> shape for a <em>3×3 Burst</em>, or match <strong>5 in a row</strong> for a <em>Wild Seal</em> (swap it with any motif to clear every matching tile on the board).</li>
+        <li><strong>Combo Swaps:</strong> Swapping two special tiles together triggers both powers at once.</li>
+        <li><strong>3× Recall Gold Twist:</strong> At the start of each level, 3 tiles flash gilded <em>3×</em> for 3 seconds. Matching through a remembered Recall tile triples that cascade’s points and cracks an extra frosted socket.</li>
+      </ul>
+    `;
+    return wrap;
+  }
+
+  if (game === 'imprint') {
+    wrap.innerHTML = `
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Memorize the flashing gilded ceramic tiles and tap every one back from memory across endless escalating grids (<em>3×3 → 4×4 → 5×5 → 6×6</em>).</li>
+        <li><strong>Lives:</strong> You start each run with <strong>3 lives</strong>. A wrong tile costs 1 life; clearing a grid advances you to the next level with one more tile to remember.</li>
+        <li><strong>Global Ranks:</strong> Your highest level reached posts automatically to the <em>Imprint</em> Global Leaderboard when you have a username set.</li>
+      </ul>
+    `;
+    return wrap;
+  }
+
+  if (game === 'echo') {
+    wrap.innerHTML = `
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Watch and listen to the growing sequence of illuminated ceramic chimes, then tap the tiles back in the exact same order.</li>
+        <li><strong>Pacing:</strong> Each completed round adds one new chime to the melody across the 9-note pentatonic pad.</li>
+        <li><strong>Global Ranks:</strong> Your longest completed sequence posts automatically to the <em>Echo</em> Global Leaderboard when you have a username set.</li>
+      </ul>
+    `;
+    return wrap;
+  }
 
   wrap.innerHTML = `
     <ul class="rules-list">

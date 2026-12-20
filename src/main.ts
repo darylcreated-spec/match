@@ -55,6 +55,7 @@ import {
   buildSettingsContent,
   copyTextWithFallback,
   type LeaderboardTab,
+  type RulesGameKey,
 } from './ui/modals';
 import { buildBrainGamesView } from './ui/brainGames';
 import { buildKilnCrossView } from './ui/kilnCrossView';
@@ -452,6 +453,7 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="top-actions">
           <button type="button" class="icon-btn" id="studio-ranks-btn" data-tooltip="Global Ranks" data-tooltip-pos="bottom" aria-label="Global Ranks">${icons.leaderboard}</button>
           <button type="button" class="icon-btn" id="studio-sound-btn" data-tooltip="Sound (M)" data-tooltip-pos="bottom" aria-label="Toggle sound"></button>
+          <button type="button" class="icon-btn" id="studio-help-btn" data-tooltip="How to Play (?)" data-tooltip-pos="bottom" aria-label="How to Play">${icons.help}</button>
           <button type="button" class="icon-btn" id="studio-settings-btn" data-tooltip="Settings" data-tooltip-pos="bottom-end" aria-label="Settings">${icons.settings}</button>
         </div>
       </header>
@@ -546,6 +548,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const studioSubtitle = document.getElementById('studio-subtitle')!;
   const studioRanksBtn = document.getElementById('studio-ranks-btn')!;
   const studioSoundBtn = document.getElementById('studio-sound-btn')!;
+  const studioHelpBtn = document.getElementById('studio-help-btn')!;
   const studioSettingsBtn = document.getElementById('studio-settings-btn')!;
   const studioStageInner = document.getElementById('studio-stage-inner')!;
   const snowOverlay = document.getElementById('snow-overlay') as HTMLCanvasElement;
@@ -1583,8 +1586,15 @@ function bootstrapGame(mount: HTMLElement): void {
     openModal(reason === 'time' ? 'Time Expired' : 'Single-Look Spent', content);
   }
 
-  function openRulesModal(): void {
-    openModal('How to Play', buildRulesContent());
+  function openRulesModal(game: RulesGameKey = 'pairs'): void {
+    const titles: Record<RulesGameKey, string> = {
+      pairs: 'How to Play · Pairs',
+      kilnCross: 'How to Play · Kiln Cross',
+      glazeCascade: 'How to Play · Glaze Cascade',
+      imprint: 'How to Play · Imprint',
+      echo: 'How to Play · Echo',
+    };
+    openModal(titles[game], buildRulesContent(game));
   }
 
   function syncInstallButton(): void {
@@ -1717,6 +1727,9 @@ function bootstrapGame(mount: HTMLElement): void {
     syncSoundButton();
     showToast(next ? 'Sound on' : 'Sound muted');
   });
+  studioHelpBtn.addEventListener('click', () => {
+    openRulesModal(activeStudioGame ?? 'pairs');
+  });
   studioSettingsBtn.addEventListener('click', openSettingsModal);
   coverSettingsBtn.addEventListener('click', () => {
     coverOpen = false;
@@ -1738,8 +1751,8 @@ function bootstrapGame(mount: HTMLElement): void {
   document.getElementById('d-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
   document.getElementById('m-mode-daily')!.addEventListener('click', launchDailyBoard);
   document.getElementById('m-mode-free')!.addEventListener('click', openFreePlayModal);
-  document.getElementById('m-help-btn')!.addEventListener('click', openRulesModal);
-  document.getElementById('d-help-btn')!.addEventListener('click', openRulesModal);
+  document.getElementById('m-help-btn')!.addEventListener('click', () => openRulesModal('pairs'));
+  document.getElementById('d-help-btn')!.addEventListener('click', () => openRulesModal('pairs'));
   document.getElementById('m-settings-btn')!.addEventListener('click', openSettingsModal);
   document.getElementById('d-settings-btn')!.addEventListener('click', openSettingsModal);
   document.getElementById('m-restart-btn')!.addEventListener('click', restartSameLayout);
@@ -1899,6 +1912,14 @@ function bootstrapGame(mount: HTMLElement): void {
       e.preventDefault();
       closeStudioGame(true);
       return;
+    }
+    if ((e.key === '?' || (e.key === '/' && e.shiftKey)) && activeStudioGame !== null && !modalOpen) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        openRulesModal(activeStudioGame);
+        return;
+      }
     }
     if (modalOpen || activeStudioGame !== null) return;
 
