@@ -29,8 +29,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#223654',
-        theme_color: '#F3EEE4',
+        background_color: '#192D24',
+        theme_color: '#192D24',
         categories: ['games', 'puzzle'],
         icons: [
           {

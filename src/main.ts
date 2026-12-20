@@ -224,7 +224,7 @@ function bootstrapGame(mount: HTMLElement): void {
             <button type="button" class="pill-btn" id="d-atlas-btn">${icons.atlas}<span>Atlas</span></button>
             <button type="button" class="pill-btn" id="d-lb-btn">${icons.leaderboard}<span>Ranks</span></button>
           </div>
-          <button type="button" class="pill-btn" id="d-brain-btn">${icons.brainGames}<span>Brain Games</span></button>
+          <button type="button" class="pill-btn" id="d-hub-footer-btn">${icons.home}<span>All Games</span></button>
         </div>
       </aside>
 
@@ -263,8 +263,7 @@ function bootstrapGame(mount: HTMLElement): void {
           <div class="status-secondary" id="m-status-secondary"></div>
         </div>
         <div class="bottom-actions">
-          <button type="button" class="icon-btn" id="m-home-btn" data-tooltip="Game Studio" aria-label="Game Studio">${icons.home}</button>
-          <button type="button" class="icon-btn" id="m-brain-btn" data-tooltip="Brain Games" aria-label="Brain Games">${icons.brainGames}</button>
+          <button type="button" class="icon-btn" id="m-home-btn" data-tooltip="All Games" aria-label="All Games">${icons.home}</button>
           <button type="button" class="pill-btn" id="m-restart-btn" aria-label="Restart board">
             ${icons.restart}<span>Restart</span>
           </button>
@@ -298,19 +297,22 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
             <div class="hub-brand-text">
               <h2 class="hub-title" id="cover-title">Recall</h2>
-              <p class="hub-subtitle" id="cover-tagline">Tactile studio brain games</p>
+              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 3 Tabletop Brain Games</p>
             </div>
           </div>
-          <div class="hub-user-box">
-            <span class="hub-user-icon" aria-hidden="true">${icons.user}</span>
-            <input
-              type="text"
-              class="name-input hub-name-input"
-              id="cover-username-input"
-              maxlength="18"
-              placeholder="Player name"
-              aria-label="Username for global leaderboard"
-            />
+          <div class="hub-header-right">
+            <div class="hub-user-box">
+              <span class="hub-user-icon" aria-hidden="true">${icons.user}</span>
+              <input
+                type="text"
+                class="name-input hub-name-input"
+                id="cover-username-input"
+                maxlength="18"
+                placeholder="Player name"
+                aria-label="Username for global leaderboard"
+              />
+            </div>
+            <button type="button" class="icon-btn" id="cover-settings-btn" data-tooltip="Settings & Themes" data-tooltip-pos="bottom-end" aria-label="Settings and themes">${icons.settings}</button>
           </div>
         </div>
 
@@ -321,22 +323,31 @@ function bootstrapGame(mount: HTMLElement): void {
           <button type="button" class="pill-btn primary cover-play" id="cover-accept-btn" style="margin-top:8px;">Accept Challenge</button>
         </div>
 
-        <!-- Scalable Game Directory Grid -->
-        <div class="hub-games-grid" id="hub-games-grid">
-          <!-- Featured Card: Recall Pairs -->
-          <div class="game-card featured">
-            <div class="featured-hero-row">
-              <div class="featured-hero-copy">
-                <div class="featured-kicker-row">
-                  <span class="game-badge accent">Featured · Pattern Memory</span>
-                </div>
-                <div class="game-card-title featured-title">Recall · Pairs</div>
-                <div class="game-card-desc">Flip one tile at a time to uncover matching ceramic motifs across handcrafted material suites.</div>
-              </div>
-              <div class="featured-art-wrap" aria-hidden="true">${icons.artPairs}</div>
+        <!-- Holiday Seasonal Spotlight Banner -->
+        <button type="button" class="seasonal-banner" id="cover-seasonal-btn">
+          <div class="seasonal-banner-left">
+            <div class="seasonal-banner-art">${icons.artWinter}</div>
+            <div class="seasonal-banner-copy">
+              <div class="seasonal-banner-kicker">${icons.snowflake}<span>Christmas Special · 4×6 Board</span></div>
+              <div class="seasonal-banner-title">Winter Hearth</div>
+              <div class="seasonal-banner-desc">12 holiday letterpress motifs with gently falling snow</div>
             </div>
+          </div>
+          <span class="seasonal-banner-cta">Play Holiday Board →</span>
+        </button>
 
-            <div class="cover-diff-wrap" id="cover-diff-wrap">
+        <!-- 3 Equal Standalone Games Grid -->
+        <div class="hub-games-grid hub-three-games" id="hub-games-grid">
+          <!-- Game 1: Pairs -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artPairs}</div>
+            <div class="game-card-head">
+              <div class="game-card-title">Pairs</div>
+              <span class="game-badge accent">Pattern Memory</span>
+            </div>
+            <div class="game-card-desc">Flip one ceramic tile at a time to uncover matching motifs across handcrafted suites.</div>
+
+            <div class="cover-diff-wrap compact-diff" id="cover-diff-wrap">
               <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
                 <button type="button" class="diff-tab" data-diff="easy">Easy</button>
                 <button type="button" class="diff-tab" data-diff="medium">Medium</button>
@@ -345,46 +356,43 @@ function bootstrapGame(mount: HTMLElement): void {
               <div class="cover-diff-note" id="cover-diff-note">Relaxed play · no time limit</div>
             </div>
 
-            <div class="game-card-actions">
-              <button type="button" class="pill-btn primary" id="cover-play-btn">Play</button>
-              <button type="button" class="pill-btn" id="cover-stage1-btn" style="display:none;">${icons.restart}<span>Stage 1</span></button>
-              <button type="button" class="pill-btn" id="cover-daily-btn">${icons.calendar}<span>Daily</span></button>
-              <button type="button" class="pill-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+            <div class="standalone-card-footer">
+              <div class="standalone-sub-links">
+                <button type="button" class="sub-link-btn" id="cover-stage1-btn" style="display:none;"><span>Stage 1</span></button>
+                <button type="button" class="sub-link-btn" id="cover-daily-btn">${icons.calendar}<span>Daily</span></button>
+                <button type="button" class="sub-link-btn" id="cover-atlas-btn">${icons.atlas}<span>Atlas</span></button>
+              </div>
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-play-btn">Play Pairs</button>
             </div>
           </div>
 
-          <!-- Seasonal Card: Winter Hearth -->
-          <button type="button" class="game-card clickable seasonal-card" id="cover-seasonal-btn">
+          <!-- Game 2: Imprint -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artImprint}</div>
             <div class="game-card-head">
-              <div class="game-art-frame">${icons.artWinter}</div>
-              <span class="game-badge accent">Seasonal · 4×6</span>
-            </div>
-            <div class="game-card-title">Winter Hearth</div>
-            <div class="game-card-desc">Festive Christmas letterpress tiles with 12 holiday motifs and gently falling snow.</div>
-            <div class="game-card-cta"><span>Play Seasonal</span><span class="cta-arrow" aria-hidden="true">→</span></div>
-          </button>
-
-          <!-- Brain Game 2: Imprint -->
-          <button type="button" class="game-card clickable" id="cover-imprint-btn">
-            <div class="game-card-head">
-              <div class="game-art-frame">${icons.artImprint}</div>
+              <div class="game-card-title">Imprint</div>
               <span class="game-badge tabular" id="hub-imprint-best">Spatial Matrix</span>
             </div>
-            <div class="game-card-title">Imprint</div>
-            <div class="game-card-desc">Memorize flashing gilded tiles on an expanding ceramic grid from 3×3 up to 6×6.</div>
-            <div class="game-card-cta"><span>Play Imprint</span><span class="cta-arrow" aria-hidden="true">→</span></div>
-          </button>
-
-          <!-- Brain Game 3: Echo -->
-          <button type="button" class="game-card clickable" id="cover-echo-btn">
-            <div class="game-card-head">
-              <div class="game-art-frame">${icons.artEcho}</div>
-              <span class="game-badge tabular" id="hub-echo-best">Chime Order</span>
+            <div class="game-card-desc">Memorize flashing gilded ceramic tiles on an expanding grid from 3×3 up to 6×6.</div>
+            <div class="standalone-meta-note">3 lives · endless escalating grids</div>
+            <div class="standalone-card-footer">
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-imprint-btn">Play Imprint</button>
             </div>
-            <div class="game-card-title">Echo</div>
+          </div>
+
+          <!-- Game 3: Echo -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artEcho}</div>
+            <div class="game-card-head">
+              <div class="game-card-title">Echo</div>
+              <span class="game-badge tabular" id="hub-echo-best">Chime Sequence</span>
+            </div>
             <div class="game-card-desc">Watch and listen to a growing pentatonic ceramic chime sequence, then repeat it back.</div>
-            <div class="game-card-cta"><span>Play Echo</span><span class="cta-arrow" aria-hidden="true">→</span></div>
-          </button>
+            <div class="standalone-meta-note">9-note ceramic chime pad · endless rounds</div>
+            <div class="standalone-card-footer">
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-echo-btn">Play Echo</button>
+            </div>
+          </div>
         </div>
 
         <div class="hub-footer">
@@ -396,6 +404,29 @@ function bootstrapGame(mount: HTMLElement): void {
         </div>
       </div>
     </div>
+
+    <!-- Full-Screen Standalone Game View for Imprint & Echo -->
+    <div class="studio-screen" id="studio-screen" role="region" aria-label="Standalone game">
+      <header class="studio-topbar">
+        <button type="button" class="pill-btn studio-home-btn" id="studio-home-btn" aria-label="Return to Home Screen">
+          ${icons.home}<span>Home</span>
+        </button>
+        <div class="studio-title-group">
+          <h2 class="studio-title" id="studio-title">Imprint</h2>
+          <span class="studio-subtitle" id="studio-subtitle">Spatial Memory Matrix</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="studio-ranks-btn" data-tooltip="Global Ranks" data-tooltip-pos="bottom" aria-label="Global Ranks">${icons.leaderboard}</button>
+          <button type="button" class="icon-btn" id="studio-sound-btn" data-tooltip="Sound (M)" data-tooltip-pos="bottom" aria-label="Toggle sound"></button>
+          <button type="button" class="icon-btn" id="studio-settings-btn" data-tooltip="Settings" data-tooltip-pos="bottom-end" aria-label="Settings">${icons.settings}</button>
+        </div>
+      </header>
+      <div class="studio-stage">
+        <div class="studio-stage-inner" id="studio-stage-inner"></div>
+      </div>
+    </div>
+
+    <canvas class="snow-overlay" id="snow-overlay" aria-hidden="true"></canvas>
 
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-panel">
@@ -469,7 +500,75 @@ function bootstrapGame(mount: HTMLElement): void {
   const hubEchoBest = document.getElementById('hub-echo-best')!;
   const hubGamesGrid = document.getElementById('hub-games-grid')!;
   const coverInstallBtn = document.getElementById('cover-install-btn')!;
+  const coverSettingsBtn = document.getElementById('cover-settings-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
+  const studioScreen = document.getElementById('studio-screen')!;
+  const studioHomeBtn = document.getElementById('studio-home-btn')!;
+  const studioTitle = document.getElementById('studio-title')!;
+  const studioSubtitle = document.getElementById('studio-subtitle')!;
+  const studioRanksBtn = document.getElementById('studio-ranks-btn')!;
+  const studioSoundBtn = document.getElementById('studio-sound-btn')!;
+  const studioSettingsBtn = document.getElementById('studio-settings-btn')!;
+  const studioStageInner = document.getElementById('studio-stage-inner')!;
+  const snowOverlay = document.getElementById('snow-overlay') as HTMLCanvasElement;
+  const snowCtx = snowOverlay.getContext('2d');
+  let activeStudioGame: 'imprint' | 'echo' | null = null;
+  let studioCleanup: (() => void) | null = null;
+
+  // Lightweight app-wide holiday snow particles for Home Screen & Standalone Games
+  interface OverlayFlake {
+    x: number;
+    y: number;
+    r: number;
+    vy: number;
+    vx: number;
+    alpha: number;
+    phase: number;
+  }
+  const overlayFlakes: OverlayFlake[] = Array.from({ length: 48 }, (_, i) => ({
+    x: ((i * 73.13) % 100) / 100,
+    y: ((i * 37.91) % 100) / 100,
+    r: 1.2 + (i % 5) * 0.55,
+    vy: 0.022 + (i % 7) * 0.006,
+    vx: ((i % 3) - 1) * 0.008,
+    alpha: 0.22 + (i % 4) * 0.14,
+    phase: i * 0.9,
+  }));
+  let snowCssW = 0;
+  let snowCssH = 0;
+  function stepOverlaySnow(nowSec: number, dtSec: number): void {
+    const active =
+      data.settings.colorTheme === 'christmas' &&
+      !data.settings.reducedMotion &&
+      (coverOpen || activeStudioGame !== null);
+    snowOverlay.classList.toggle('visible', active);
+    if (!active || !snowCtx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (w !== snowCssW || h !== snowCssH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      snowCssW = w;
+      snowCssH = h;
+      snowOverlay.width = Math.round(w * dpr);
+      snowOverlay.height = Math.round(h * dpr);
+      snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    snowCtx.clearRect(0, 0, w, h);
+    for (const f of overlayFlakes) {
+      f.y += f.vy * dtSec;
+      f.x += (f.vx + Math.sin(nowSec * 0.7 + f.phase) * 0.009) * dtSec;
+      if (f.y > 1.03) {
+        f.y = -0.03;
+        f.x = (f.x + 0.37) % 1;
+      }
+      if (f.x < -0.02) f.x += 1.04;
+      if (f.x > 1.02) f.x -= 1.04;
+      snowCtx.fillStyle = `rgba(255, 250, 240, ${f.alpha})`;
+      snowCtx.beginPath();
+      snowCtx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
+      snowCtx.fill();
+    }
+  }
 
   function syncHubBestBadges(): void {
     hubImprintBest.textContent =
@@ -868,11 +967,12 @@ function bootstrapGame(mount: HTMLElement): void {
   }
 
   function syncSoundButton(): void {
-    elDSoundBtn.innerHTML = data.settings.soundEnabled ? icons.soundOn : icons.soundOff;
-    elDSoundBtn.setAttribute(
-      'data-tooltip',
-      data.settings.soundEnabled ? 'Mute Sound (M)' : 'Unmute Sound (M)',
-    );
+    const icon = data.settings.soundEnabled ? icons.soundOn : icons.soundOff;
+    const tip = data.settings.soundEnabled ? 'Mute Sound (M)' : 'Unmute Sound (M)';
+    elDSoundBtn.innerHTML = icon;
+    elDSoundBtn.setAttribute('data-tooltip', tip);
+    studioSoundBtn.innerHTML = icon;
+    studioSoundBtn.setAttribute('data-tooltip', tip);
   }
 
   function syncZoomControls(): void {
@@ -1265,7 +1365,31 @@ function bootstrapGame(mount: HTMLElement): void {
     canvas.focus({ preventScroll: true });
   }
 
-  function openBrainGamesModal(initialTab: 'imprint' | 'echo' = 'imprint'): void {
+  function closeStudioGame(goHome = true): void {
+    if (studioCleanup) {
+      studioCleanup();
+      studioCleanup = null;
+    }
+    activeStudioGame = null;
+    studioScreen.classList.remove('open');
+    studioStageInner.innerHTML = '';
+    if (goHome) {
+      openHub();
+    }
+  }
+
+  function openStudioGame(game: 'imprint' | 'echo'): void {
+    if (modalOpen) closeModal();
+    if (studioCleanup) {
+      studioCleanup();
+      studioCleanup = null;
+    }
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    activeStudioGame = game;
+    studioTitle.textContent = game === 'imprint' ? 'Imprint' : 'Echo';
+    studioSubtitle.textContent =
+      game === 'imprint' ? 'Spatial Memory Matrix' : 'Ceramic Chime Sequence';
     const view = buildBrainGamesView(
       {
         data,
@@ -1282,13 +1406,16 @@ function bootstrapGame(mount: HTMLElement): void {
         },
         onOpenRanks: (gameId) => {
           openLeaderboardModal({ mode: gameId });
-          returnToHubOnModalDismiss = true;
         },
       },
-      initialTab,
+      game,
+      true,
     );
-    openModal('Brain Games', view.element, view.cleanup);
-    returnToHubOnModalDismiss = true;
+    studioStageInner.innerHTML = '';
+    studioStageInner.appendChild(view.element);
+    studioCleanup = view.cleanup;
+    studioScreen.classList.add('open');
+    syncSoundButton();
   }
 
   function openAtlasModal(): void {
@@ -1472,10 +1599,23 @@ function bootstrapGame(mount: HTMLElement): void {
 
   function openHub(): void {
     if (modalOpen) closeModal();
+    if (activeStudioGame !== null) {
+      if (studioCleanup) {
+        studioCleanup();
+        studioCleanup = null;
+      }
+      activeStudioGame = null;
+      studioScreen.classList.remove('open');
+      studioStageInner.innerHTML = '';
+    }
     coverChallengeCard.style.display = 'none';
+    coverSeasonalBtn.style.display = '';
     hubGamesGrid.style.display = '';
     coverTitle.textContent = 'Recall';
-    coverTagline.textContent = 'Tactile studio brain games';
+    coverTagline.textContent =
+      data.settings.colorTheme === 'christmas'
+        ? 'Winter Hearth Edition · 3 Tabletop Brain Games'
+        : 'Tactile Studio · 3 Tabletop Brain Games';
     coverUsernameInput.value = data.playerName;
     syncHubBestBadges();
     syncDifficultyControls();
@@ -1487,7 +1627,7 @@ function bootstrapGame(mount: HTMLElement): void {
         labelSpan.textContent = currentTheme.id === 1 ? 'Start Fresh' : 'Stage 1';
       }
     } else {
-      coverPlayBtn.textContent = `Play Stage ${currentTheme.id}`;
+      coverPlayBtn.textContent = 'Play Pairs';
       coverStage1Btn.style.display = currentTheme.id > 1 ? 'inline-flex' : 'none';
     }
     coverOpen = true;
@@ -1496,7 +1636,26 @@ function bootstrapGame(mount: HTMLElement): void {
 
   // Bind UI buttons
   document.getElementById('d-home-btn')!.addEventListener('click', openHub);
+  document.getElementById('d-hub-footer-btn')!.addEventListener('click', openHub);
   document.getElementById('m-home-btn')!.addEventListener('click', openHub);
+  studioHomeBtn.addEventListener('click', () => closeStudioGame(true));
+  studioRanksBtn.addEventListener('click', () => {
+    openLeaderboardModal({ mode: activeStudioGame ?? 'imprint' });
+  });
+  studioSoundBtn.addEventListener('click', () => {
+    const next = !data.settings.soundEnabled;
+    updateSettings(data, { soundEnabled: next });
+    sound.setEnabled(next);
+    syncSoundButton();
+    showToast(next ? 'Sound on' : 'Sound muted');
+  });
+  studioSettingsBtn.addEventListener('click', openSettingsModal);
+  coverSettingsBtn.addEventListener('click', () => {
+    coverOpen = false;
+    titleCover.classList.remove('open');
+    openSettingsModal();
+    returnToHubOnModalDismiss = true;
+  });
 
   document.querySelectorAll<HTMLButtonElement>('[data-brand-contact]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1509,8 +1668,6 @@ function bootstrapGame(mount: HTMLElement): void {
   document.getElementById('d-atlas-btn')!.addEventListener('click', openAtlasModal);
   document.getElementById('m-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
   document.getElementById('d-lb-btn')!.addEventListener('click', () => openLeaderboardModal());
-  document.getElementById('m-brain-btn')!.addEventListener('click', () => openBrainGamesModal());
-  document.getElementById('d-brain-btn')!.addEventListener('click', () => openBrainGamesModal());
   document.getElementById('m-mode-daily')!.addEventListener('click', launchDailyBoard);
   document.getElementById('m-mode-free')!.addEventListener('click', openFreePlayModal);
   document.getElementById('m-help-btn')!.addEventListener('click', openRulesModal);
@@ -1615,18 +1772,16 @@ function bootstrapGame(mount: HTMLElement): void {
   coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
     clearChallengeUrlParam();
-    coverOpen = false;
-    titleCover.classList.remove('open');
     sound.unlock();
-    openBrainGamesModal('imprint');
+    void enterMobileFullscreen();
+    openStudioGame('imprint');
   });
   coverEchoBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;
     clearChallengeUrlParam();
-    coverOpen = false;
-    titleCover.classList.remove('open');
     sound.unlock();
-    openBrainGamesModal('echo');
+    void enterMobileFullscreen();
+    openStudioGame('echo');
   });
   coverInstallBtn.addEventListener('click', () => {
     void triggerInstallApp();
@@ -1658,7 +1813,12 @@ function bootstrapGame(mount: HTMLElement): void {
       closeModal(true);
       return;
     }
-    if (modalOpen) return;
+    if (e.key === 'Escape' && activeStudioGame !== null) {
+      e.preventDefault();
+      closeStudioGame(true);
+      return;
+    }
+    if (modalOpen || activeStudioGame !== null) return;
 
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -1795,6 +1955,7 @@ function bootstrapGame(mount: HTMLElement): void {
     coverChallengeCard.style.display = 'flex';
     coverChallengeMeta.textContent = formatChallengeSummary(pendingLinkChallenge, chTheme);
     coverChallengeTarget.textContent = `Target: ${pendingLinkChallenge.targetFlips} flips · ${formatTime(pendingLinkChallenge.targetTimeMs)}`;
+    coverSeasonalBtn.style.display = 'none';
     hubGamesGrid.style.display = 'none';
   } else if (data.activeSession) {
     const savedTheme = getStageById(data.activeSession.stageId);
@@ -1808,7 +1969,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   } else {
     launchAtlasStage(1);
-    coverPlayBtn.textContent = 'Play';
+    coverPlayBtn.textContent = 'Play Pairs';
     coverStage1Btn.style.display = 'none';
   }
   syncSoundButton();
@@ -1826,6 +1987,7 @@ function bootstrapGame(mount: HTMLElement): void {
       board.failedReason === null &&
       !modalOpen &&
       !coverOpen &&
+      activeStudioGame === null &&
       !document.hidden
     ) {
       board.elapsedMs += dtSec * 1000;
@@ -1858,6 +2020,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
 
     renderer.stepAndRender(now, dtSec);
+    stepOverlaySnow(now * 0.001, dtSec);
 
     // Update active-tile edge beacon when zoomed in
     const beacon = renderer.getActiveTileBeaconInfo();

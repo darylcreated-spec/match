@@ -45,6 +45,7 @@ function imprintGridConfig(level: number): { size: number; count: number } {
 export function buildBrainGamesView(
   host: BrainGamesHost,
   initialTab: 'imprint' | 'echo' = 'imprint',
+  standalone = true,
 ): BrainGamesView {
   const wrap = document.createElement('div');
   wrap.className = 'bg-wrap';
@@ -65,14 +66,16 @@ export function buildBrainGamesView(
 
   let currentTab: 'imprint' | 'echo' = initialTab;
 
-  // Game switcher tabs
+  // Game switcher tabs (omitted when launched as a dedicated full-screen game)
   const tabs = document.createElement('div');
   tabs.className = 'lb-mode-tabs';
   tabs.innerHTML = `
     <button type="button" class="diff-tab${currentTab === 'imprint' ? ' active' : ''}" data-bg-tab="imprint">Imprint · Matrix</button>
     <button type="button" class="diff-tab${currentTab === 'echo' ? ' active' : ''}" data-bg-tab="echo">Echo · Chimes</button>
   `;
-  wrap.appendChild(tabs);
+  if (!standalone) {
+    wrap.appendChild(tabs);
+  }
 
   const stageArea = document.createElement('div');
   stageArea.className = 'bg-stage-area';

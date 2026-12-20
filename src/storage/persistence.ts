@@ -33,7 +33,7 @@ export function createDefaultData(): PersistedData {
       reducedMotion: prefersReducedMotion(),
       unlockAllStages: false,
       difficulty: 'easy',
-      colorTheme: 'suite',
+      colorTheme: 'christmas',
     },
     activeSession: null,
     tutorialStep: 0,
@@ -53,10 +53,24 @@ export function loadPersistedData(): PersistedData {
     if (!raw) {
       return defaults;
     }
-    const parsed = JSON.parse(raw) as Partial<PersistedData>;
+    const parsed = JSON.parse(raw) as Partial<PersistedData> & {
+      christmasDefaultV1?: boolean;
+    };
     if (!parsed || typeof parsed !== 'object') {
       return defaults;
     }
+    const savedTheme = parsed.settings?.colorTheme;
+    const validTheme =
+      savedTheme === 'parchment' ||
+      savedTheme === 'midnight' ||
+      savedTheme === 'sage' ||
+      savedTheme === 'christmas' ||
+      savedTheme === 'cobalt' ||
+      savedTheme === 'suite'
+        ? savedTheme
+        : 'christmas';
+    const resolvedTheme =
+      !parsed.christmasDefaultV1 && validTheme === 'suite' ? 'christmas' : validTheme;
     return {
       version: SCHEMA_VERSION,
       unlockedStage:
@@ -86,14 +100,7 @@ export function loadPersistedData(): PersistedData {
           parsed.settings?.difficulty === 'medium' || parsed.settings?.difficulty === 'hard'
             ? parsed.settings.difficulty
             : 'easy',
-        colorTheme:
-          parsed.settings?.colorTheme === 'parchment' ||
-          parsed.settings?.colorTheme === 'midnight' ||
-          parsed.settings?.colorTheme === 'sage' ||
-          parsed.settings?.colorTheme === 'christmas' ||
-          parsed.settings?.colorTheme === 'cobalt'
-            ? parsed.settings.colorTheme
-            : 'suite',
+        colorTheme: resolvedTheme,
       },
       activeSession:
         parsed.activeSession && typeof parsed.activeSession === 'object'
@@ -114,7 +121,10 @@ export function savePersistedData(data: PersistedData): void {
     if (typeof localStorage === 'undefined') {
       return;
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...data, christmasDefaultV1: true }),
+    );
   } catch {
     // Ignore storage quota or private-mode restrictions
   }
