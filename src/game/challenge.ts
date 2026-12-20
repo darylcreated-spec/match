@@ -39,7 +39,7 @@ const CODE_TO_DIFF: Record<string, Difficulty> = {
 export function buildChallengeUrl(
   board: BoardState,
   challengerName: string,
-  origin: string = typeof window !== 'undefined' ? window.location.origin : 'https://play-recall.vercel.app',
+  origin: string = typeof window !== 'undefined' ? window.location.origin : 'https://play-puzzle-hub.vercel.app',
 ): string {
   const cleanName = (challengerName.trim() || 'A friend').slice(0, 18);
   const diffCode = DIFF_TO_CODE[board.difficulty];

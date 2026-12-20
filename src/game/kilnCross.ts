@@ -446,6 +446,6 @@ export function formatKilnCrossShare(state: KilnCrossState): string {
     label,
     `${starStr} · ${score} pts · ${left} swaps left (${modeTag})`,
     ...rows,
-    'https://play-recall.vercel.app/',
+    'https://play-puzzle-hub.vercel.app/',
   ].join('\n');
 }
