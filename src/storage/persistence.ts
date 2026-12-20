@@ -41,6 +41,7 @@ export function createDefaultData(): PersistedData {
     imprintBest: 0,
     echoBest: 0,
     kilnCrossBest: 0,
+    glazeCascadeBest: 0,
   };
 }
 
@@ -113,6 +114,8 @@ export function loadPersistedData(): PersistedData {
       echoBest: typeof parsed.echoBest === 'number' ? Math.max(0, parsed.echoBest) : 0,
       kilnCrossBest:
         typeof parsed.kilnCrossBest === 'number' ? Math.max(0, parsed.kilnCrossBest) : 0,
+      glazeCascadeBest:
+        typeof parsed.glazeCascadeBest === 'number' ? Math.max(0, parsed.glazeCascadeBest) : 0,
     };
   } catch {
     return defaults;

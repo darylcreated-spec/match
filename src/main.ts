@@ -58,6 +58,7 @@ import {
 } from './ui/modals';
 import { buildBrainGamesView } from './ui/brainGames';
 import { buildKilnCrossView } from './ui/kilnCrossView';
+import { buildGlazeCascadeView } from './ui/glazeCascadeView';
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
@@ -298,7 +299,7 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
             <div class="hub-brand-text">
               <h2 class="hub-title" id="cover-title">Recall</h2>
-              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 4 Tabletop Brain Games</p>
+              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 5 Tabletop Brain Games</p>
             </div>
           </div>
           <div class="hub-header-right">
@@ -381,7 +382,21 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
 
-          <!-- Game 3: Imprint -->
+          <!-- Game 3: Glaze Cascade -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artGlazeCascade}</div>
+            <div class="game-card-head">
+              <div class="game-card-title">Glaze Cascade</div>
+              <span class="game-badge accent tabular" id="hub-cascade-best">Match-3 Cascade</span>
+            </div>
+            <div class="game-card-desc">Swap ceramic motifs to clear frosted sockets with Line, 3×3 Burst, and Wild Seal combos plus 3× Recall Gold tiles.</div>
+            <div class="standalone-meta-note">Swipe or tap · cascading combos · endless levels</div>
+            <div class="standalone-card-footer">
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-cascade-btn">Play Glaze Cascade</button>
+            </div>
+          </div>
+
+          <!-- Game 4: Imprint -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artImprint}</div>
             <div class="game-card-head">
@@ -510,9 +525,11 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverAtlasBtn = document.getElementById('cover-atlas-btn')!;
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
   const coverKilnCrossBtn = document.getElementById('cover-kilncross-btn')!;
+  const coverCascadeBtn = document.getElementById('cover-cascade-btn')!;
   const coverImprintBtn = document.getElementById('cover-imprint-btn')!;
   const coverEchoBtn = document.getElementById('cover-echo-btn')!;
   const hubKilnCrossBest = document.getElementById('hub-kilncross-best')!;
+  const hubCascadeBest = document.getElementById('hub-cascade-best')!;
   const hubImprintBest = document.getElementById('hub-imprint-best')!;
   const hubEchoBest = document.getElementById('hub-echo-best')!;
   const hubGamesGrid = document.getElementById('hub-games-grid')!;
@@ -529,7 +546,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const studioStageInner = document.getElementById('studio-stage-inner')!;
   const snowOverlay = document.getElementById('snow-overlay') as HTMLCanvasElement;
   const snowCtx = snowOverlay.getContext('2d');
-  let activeStudioGame: 'imprint' | 'echo' | 'kilnCross' | null = null;
+  let activeStudioGame: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade' | null = null;
   let studioCleanup: (() => void) | null = null;
 
   // Lightweight app-wide holiday snow particles for Home Screen & Standalone Games
@@ -590,6 +607,8 @@ function bootstrapGame(mount: HTMLElement): void {
   function syncHubBestBadges(): void {
     hubKilnCrossBest.textContent =
       data.kilnCrossBest > 0 ? `Best · ${data.kilnCrossBest} pts` : 'Word Swap';
+    hubCascadeBest.textContent =
+      data.glazeCascadeBest > 0 ? `Best · ${data.glazeCascadeBest} pts` : 'Match-3 Cascade';
     hubImprintBest.textContent =
       data.imprintBest > 0 ? `Best · Lv ${data.imprintBest}` : 'Spatial Matrix';
     hubEchoBest.textContent =
@@ -1397,7 +1416,7 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   }
 
-  function openStudioGame(game: 'imprint' | 'echo' | 'kilnCross'): void {
+  function openStudioGame(game: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade'): void {
     if (modalOpen) closeModal();
     if (studioCleanup) {
       studioCleanup();
@@ -1407,13 +1426,21 @@ function bootstrapGame(mount: HTMLElement): void {
     titleCover.classList.remove('open');
     activeStudioGame = game;
     studioTitle.textContent =
-      game === 'kilnCross' ? 'Kiln Cross' : game === 'imprint' ? 'Imprint' : 'Echo';
+      game === 'kilnCross'
+        ? 'Kiln Cross'
+        : game === 'glazeCascade'
+          ? 'Glaze Cascade'
+          : game === 'imprint'
+            ? 'Imprint'
+            : 'Echo';
     studioSubtitle.textContent =
       game === 'kilnCross'
         ? 'Interlocking Ceramic Word Swap'
-        : game === 'imprint'
-          ? 'Spatial Memory Matrix'
-          : 'Ceramic Chime Sequence';
+        : game === 'glazeCascade'
+          ? 'Match-3 Ceramic Cascade'
+          : game === 'imprint'
+            ? 'Spatial Memory Matrix'
+            : 'Ceramic Chime Sequence';
 
     const sharedHost = {
       data,
@@ -1429,14 +1456,16 @@ function bootstrapGame(mount: HTMLElement): void {
         savePersistedData(data);
       },
       onOpenRanks: (gameId: 'imprint' | 'echo' | 'glaze_flip' | 'mosaic') => {
-        openLeaderboardModal({ mode: gameId === 'glaze_flip' ? 'mosaic' : gameId });
+        openLeaderboardModal({ mode: gameId });
       },
     };
 
     const view =
       game === 'kilnCross'
         ? buildKilnCrossView(sharedHost)
-        : buildBrainGamesView(sharedHost, game, true);
+        : game === 'glazeCascade'
+          ? buildGlazeCascadeView(sharedHost)
+          : buildBrainGamesView(sharedHost, game, true);
 
     studioStageInner.innerHTML = '';
     studioStageInner.appendChild(view.element);
@@ -1641,8 +1670,8 @@ function bootstrapGame(mount: HTMLElement): void {
     coverTitle.textContent = 'Recall';
     coverTagline.textContent =
       data.settings.colorTheme === 'christmas'
-        ? 'Winter Hearth Edition · 4 Tabletop Brain Games'
-        : 'Tactile Studio · 4 Tabletop Brain Games';
+        ? 'Winter Hearth Edition · 5 Tabletop Brain Games'
+        : 'Tactile Studio · 5 Tabletop Brain Games';
     coverUsernameInput.value = data.playerName;
     syncHubBestBadges();
     syncDifficultyControls();
@@ -1670,9 +1699,11 @@ function bootstrapGame(mount: HTMLElement): void {
     const tab: LeaderboardTab =
       activeStudioGame === 'kilnCross'
         ? 'mosaic'
-        : activeStudioGame === 'echo'
-          ? 'echo'
-          : 'imprint';
+        : activeStudioGame === 'glazeCascade'
+          ? 'glaze_flip'
+          : activeStudioGame === 'echo'
+            ? 'echo'
+            : 'imprint';
     openLeaderboardModal({ mode: tab });
   });
   studioSoundBtn.addEventListener('click', () => {
@@ -1808,6 +1839,13 @@ function bootstrapGame(mount: HTMLElement): void {
     sound.unlock();
     void enterMobileFullscreen();
     openStudioGame('kilnCross');
+  });
+  coverCascadeBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    sound.unlock();
+    void enterMobileFullscreen();
+    openStudioGame('glazeCascade');
   });
   coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;

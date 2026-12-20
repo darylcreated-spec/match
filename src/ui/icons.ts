@@ -123,4 +123,22 @@ export const icons = {
       <rect x="28" y="28" width="6" height="6" rx="1.4" fill="#2E7D5A"/>
     </g>
   </svg>`,
+  artGlazeCascade: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#1F2E3E"/>
+    <g transform="translate(13 8)">
+      <rect x="0" y="0" width="8.5" height="8.5" rx="2.2" fill="#B83935"/>
+      <rect x="10" y="0" width="8.5" height="8.5" rx="2.2" fill="#D2921F"/>
+      <rect x="20" y="0" width="8.5" height="8.5" rx="2.2" fill="#226649"/>
+      <rect x="30" y="0" width="8.5" height="8.5" rx="2.2" fill="#2C4D75"/>
+      <rect x="0" y="10.5" width="8.5" height="8.5" rx="2.2" fill="#D2921F"/>
+      <rect x="10" y="10.5" width="8.5" height="8.5" rx="2.2" fill="#D2921F" stroke="#F6D169" stroke-width="1.3"/>
+      <rect x="20" y="10.5" width="8.5" height="8.5" rx="2.2" fill="#D2921F" stroke="#F6D169" stroke-width="1.3"/>
+      <rect x="30" y="10.5" width="8.5" height="8.5" rx="2.2" fill="#6E3B63"/>
+      <rect x="0" y="21" width="8.5" height="8.5" rx="2.2" fill="#226649"/>
+      <rect x="10" y="21" width="8.5" height="8.5" rx="2.2" fill="#EAE1D2"/>
+      <rect x="20" y="21" width="8.5" height="8.5" rx="2.2" fill="#B83935"/>
+      <rect x="30" y="21" width="8.5" height="8.5" rx="2.2" fill="#D2921F"/>
+      <path d="M4.5 14.8 H34" stroke="#F6D169" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+    </g>
+  </svg>`,
 };

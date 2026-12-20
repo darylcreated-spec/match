@@ -196,7 +196,7 @@ export async function submitPlayerFeedback(input: {
   }
 }
 
-export type BrainGameId = 'imprint' | 'echo' | 'mosaic';
+export type BrainGameId = 'imprint' | 'echo' | 'mosaic' | 'glaze_flip';
 
 export interface BrainGameScoreEntry {
   id: number;

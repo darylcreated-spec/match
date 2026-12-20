@@ -8,6 +8,12 @@ import {
   KILN_CROSS_PUZZLES,
   swapKilnTiles,
 } from '../src/game/kilnCross';
+import {
+  areAdjacent,
+  createGlazeCascadeState,
+  hasAnyValidMove,
+  performCascadeSwap,
+} from '../src/game/glazeCascade';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -301,5 +307,35 @@ describe('Kiln Cross Word Puzzle Integrity & Engine', () => {
     expect(g1.swapsUsed).toBe(1);
     expect(computeKilnCrossScore(g1)).toBeGreaterThanOrEqual(1);
     expect(formatKilnCrossShare(g1)).toContain('Recall · Kiln Cross');
+  });
+});
+
+describe('Glaze Cascade Match-3 Engine', () => {
+  it('generates valid initial boards with frost, 3 Recall Gold tiles, and playable moves', () => {
+    const state = createGlazeCascadeState(1, 0, 123456);
+    expect(state.cells.length).toBe(49);
+    expect(state.frostRemaining).toBe(9);
+    expect(state.cells.filter((c) => c.recallGold).length).toBe(3);
+    expect(hasAnyValidMove(state)).toBe(true);
+
+    // Find a valid adjacent swap and verify move decrement + score gain
+    let swapped = false;
+    for (let i = 0; i < 49 && !swapped; i++) {
+      for (const j of [i + 1, i + 7]) {
+        if (j < 49 && areAdjacent(i, j)) {
+          const prevMoves = state.movesLeft;
+          const res = performCascadeSwap(state, i, j);
+          if (res.valid) {
+            expect(state.movesLeft).toBe(prevMoves - 1);
+            expect(res.totalCleared).toBeGreaterThanOrEqual(3);
+            expect(res.pointsEarned).toBeGreaterThan(0);
+            expect(state.score).toBeGreaterThan(0);
+            swapped = true;
+            break;
+          }
+        }
+      }
+    }
+    expect(swapped).toBe(true);
   });
 });
