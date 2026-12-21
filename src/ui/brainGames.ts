@@ -8,10 +8,12 @@ import {
 } from '../services/leaderboard';
 import { icons } from './icons';
 import { copyTextWithFallback } from './modals';
+import type { CelebrationEngine } from './celebrations';
 
 export interface BrainGamesHost {
   data: PersistedData;
   sound: SoundEngine;
+  celebrations: CelebrationEngine;
   onPersist: () => void;
   onToast: (msg: string) => void;
   onSavePlayerName: (name: string) => void;
@@ -22,6 +24,18 @@ export interface BrainGamesView {
   element: HTMLElement;
   cleanup: () => void;
 }
+
+const ECHO_PAD_COLORS = [
+  '#38BDF8',
+  '#6366F1',
+  '#A855F7',
+  '#10B981',
+  '#F59E0B',
+  '#F43F5E',
+  '#0EA5E9',
+  '#14B8A6',
+  '#EC4899',
+];
 
 const PENTATONIC_9 = [
   261.63, // C4
@@ -289,9 +303,18 @@ export function buildBrainGamesView(
 
         if (foundSet.size === targetSet.size) {
           phase = 'showing';
-          if (level > host.data.imprintBest) {
+          const isBest = level > host.data.imprintBest;
+          if (isBest) {
             host.data.imprintBest = level;
             host.onPersist();
+          }
+          host.celebrations.triggerElementBurst(boardEl, ['#38BDF8', '#6366F1', '#FBBF24', '#10B981'], 20);
+          if (level === 5 || level === 10 || (isBest && level >= 3)) {
+            host.celebrations.showAchievement(
+              isBest ? 'New Imprint Best' : `Imprint Level ${level}`,
+              'Spatial memory milestone reached',
+              '#38BDF8',
+            );
           }
           syncStats();
           statusLine.textContent = `Level ${level} cleared!`;
@@ -422,9 +445,11 @@ export function buildBrainGamesView(
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'bg-tile bg-tile-echo';
+        tile.style.setProperty('--pad-color', ECHO_PAD_COLORS[i]);
         if (litIdx === i) tile.classList.add('lit');
         if (wrongIdx === i) tile.classList.add('wrong');
         tile.setAttribute('aria-label', `Chime tile ${i + 1}`);
+        tile.innerHTML = '<span class="echo-pad-dot" aria-hidden="true"></span>';
         tile.addEventListener('click', () => handleTap(i));
         boardEl.appendChild(tile);
       }
@@ -479,9 +504,18 @@ export function buildBrainGamesView(
 
         if (playerStep >= sequence.length) {
           phase = 'playing';
-          if (sequence.length > host.data.echoBest) {
+          const isBest = sequence.length > host.data.echoBest;
+          if (isBest) {
             host.data.echoBest = sequence.length;
             host.onPersist();
+          }
+          host.celebrations.triggerElementBurst(boardEl, ['#10B981', '#38BDF8', '#A855F7', '#F59E0B'], 20);
+          if (sequence.length === 5 || sequence.length === 10 || (isBest && sequence.length >= 4)) {
+            host.celebrations.showAchievement(
+              isBest ? 'New Echo Best' : `Echo Round ${sequence.length}`,
+              'Harmonic sequence mastered',
+              '#10B981',
+            );
           }
           syncStats();
           statusLine.textContent = `Sequence ${sequence.length} matched!`;

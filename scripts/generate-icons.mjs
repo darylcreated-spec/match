@@ -12,53 +12,52 @@ mkdirSync(iconsDir, { recursive: true });
 mkdirSync(splashDir, { recursive: true });
 
 /**
- * Shared inner "Puzzle Hub" 2x2 interlocking ceramic studio emblem in 128x128 viewBox.
- * Four distinct tactile game tiles (Pairs, Kiln Cross, Glaze Cascade, Imprint/Echo)
- * united around a central antique-gold Hub Medallion.
+ * Crisp 2026 "PUZZLE HUB" 4-Tile Bento Studio Emblem in 128x128 viewBox.
+ * Vibrant modern jewel palette (Indigo, Amber, Coral, Emerald) united by
+ * a central Obsidian & Sky Hub Seal.
  */
-const PUZZLE_HUB_INNER_128 = `
-  <!-- Recessed tray bed -->
-  <rect x="14" y="14" width="100" height="100" rx="22" fill="#10221A" stroke="#36594A" stroke-width="2.2"/>
+const PUZZLE_HUB_MODERN_128 = `
+  <rect x="12" y="12" width="104" height="104" rx="26" fill="#1E293B" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
 
-  <!-- Top-Left Tile: Ivory Porcelain (Pairs compass star) -->
-  <g transform="translate(21 21)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#B5A48B"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#FCF9F3" stroke="#DDA333" stroke-width="1.8"/>
-    <path d="M20 8 L23.5 16.5 L32 20 L23.5 23.5 L20 32 L16.5 23.5 L8 20 L16.5 16.5 Z" fill="#243C5E"/>
-    <circle cx="20" cy="20" r="3" fill="#D6533C"/>
+  <!-- Top-Left: Indigo (Pairs) -->
+  <g transform="translate(20 20)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#312E81"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#4F46E5"/>
+    <path d="M20.5 8 L24 17 L33 20.5 L24 24 L20.5 33 L17 24 L8 20.5 L17 17 Z" fill="#FFFFFF"/>
+    <circle cx="20.5" cy="20.5" r="3" fill="#F43F5E"/>
   </g>
 
-  <!-- Top-Right Tile: Antique Gold Glaze (Kiln Cross interlocking bar) -->
-  <g transform="translate(67 21)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#9A6910"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#DDA333" stroke="#F4CE6A" stroke-width="1.6"/>
-    <rect x="10" y="10" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
-    <rect x="21.5" y="10" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-    <rect x="10" y="21.5" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-    <rect x="21.5" y="21.5" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
+  <!-- Top-Right: Vibrant Amber (Kiln Cross) -->
+  <g transform="translate(67 20)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#B45309"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#F59E0B"/>
+    <rect x="9.5" y="9.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+    <rect x="22.5" y="9.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+    <rect x="9.5" y="22.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+    <rect x="22.5" y="22.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
   </g>
 
-  <!-- Bottom-Left Tile: Holly Crimson Glaze (Glaze Cascade rosette) -->
-  <g transform="translate(21 67)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#8B231F"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#C9453E" stroke="#EDA39B" stroke-width="1.4"/>
-    <circle cx="20" cy="20" r="10" fill="none" stroke="#FCF9F3" stroke-width="2.2"/>
-    <path d="M20 10 V30 M10 20 H30" stroke="#FCF9F3" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="20" cy="20" r="3.5" fill="#DDA333"/>
+  <!-- Bottom-Left: Coral Rose (Glaze Cascade) -->
+  <g transform="translate(20 67)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#BE123C"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#F43F5E"/>
+    <circle cx="20.5" cy="20.5" r="10.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+    <path d="M20.5 10 V31 M10 20.5 H31" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="20.5" cy="20.5" r="3.6" fill="#FBBF24"/>
   </g>
 
-  <!-- Bottom-Right Tile: Kiln Cobalt Glaze (Imprint & Echo chimes) -->
+  <!-- Bottom-Right: Crisp Emerald (Maze / Imprint / Echo) -->
   <g transform="translate(67 67)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#182B47"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#28466E" stroke="#5A7EA8" stroke-width="1.6"/>
-    <circle cx="20" cy="20" r="11" fill="none" stroke="#8FB0D6" stroke-width="1.8"/>
-    <circle cx="20" cy="20" r="6" fill="none" stroke="#DDA333" stroke-width="2.2"/>
-    <circle cx="20" cy="20" r="2.6" fill="#FCF9F3"/>
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#047857"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#10B981"/>
+    <circle cx="20.5" cy="20.5" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <circle cx="20.5" cy="20.5" r="5.5" fill="none" stroke="#FEF08A" stroke-width="2.4"/>
+    <circle cx="20.5" cy="20.5" r="2.6" fill="#FFFFFF"/>
   </g>
 
-  <!-- Center Antique-Gold Hub Seal uniting all 4 quadrants -->
-  <circle cx="64" cy="64" r="12.5" fill="#183026" stroke="#DDA333" stroke-width="3"/>
-  <circle cx="64" cy="64" r="5" fill="#FCF9F3"/>
+  <!-- Central Obsidian & Sky Hub Seal -->
+  <circle cx="64" cy="64" r="12" fill="#0F172A" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="64" cy="64" r="4.5" fill="#38BDF8"/>
 `;
 
 function buildAppIconSvg(maskable = false) {
@@ -69,13 +68,13 @@ function buildAppIconSvg(maskable = false) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#224033"/>
-      <stop offset="100%" stop-color="#13261E"/>
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0B1120"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(${offset.toFixed(1)} ${offset.toFixed(1)}) scale(${scale.toFixed(4)})">
-    ${PUZZLE_HUB_INNER_128}
+    ${PUZZLE_HUB_MODERN_128}
   </g>
 </svg>`;
 }
@@ -98,41 +97,40 @@ renderPng(standardSvg, 192, resolve(iconsDir, 'icon-192.png'));
 renderPng(standardSvg, 512, resolve(iconsDir, 'icon-512.png'));
 renderPng(maskableSvg, 512, resolve(iconsDir, 'icon-512-maskable.png'));
 
-// 1200x630 Open Graph / Social Share Preview Card for Puzzle Hub
+// 1200x630 Crisp Modern Open Graph Card
 const ogCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="ogBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#223F32"/>
-      <stop offset="100%" stop-color="#13251D"/>
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
     <linearGradient id="ogIconBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#264739"/>
-      <stop offset="100%" stop-color="#14271F"/>
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0B1120"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#ogBg)"/>
-  <rect x="44" y="44" width="1112" height="542" rx="34" fill="#1C342A" stroke="#37594A" stroke-width="3"/>
-  <rect x="64" y="64" width="1072" height="502" rx="22" fill="none" stroke="rgba(221,163,51,0.28)" stroke-width="2"/>
+  <rect x="44" y="44" width="1112" height="542" rx="36" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="3"/>
 
-  <!-- Left: Puzzle Hub App Badge -->
-  <g transform="translate(120 145)">
-    <rect width="340" height="340" rx="76" fill="url(#ogIconBg)" stroke="#DDA333" stroke-width="3.5"/>
+  <!-- Left: Modern 4-Tile Bento Badge -->
+  <g transform="translate(116 145)">
+    <rect width="340" height="340" rx="80" fill="url(#ogIconBg)"/>
     <g transform="translate(12 12) scale(2.47)">
-      ${PUZZLE_HUB_INNER_128}
+      ${PUZZLE_HUB_MODERN_128}
     </g>
   </g>
 
-  <!-- Right: Editorial Typography -->
-  <text x="514" y="264" fill="#FCF9F3" font-family="Georgia, 'Palatino Linotype', serif" font-size="78" font-weight="600" letter-spacing="-1">PUZZLE HUB</text>
-  <text x="518" y="328" fill="#DDA333" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600">6 Handcrafted Tabletop Brain Games</text>
-  <line x1="518" y1="366" x2="1068" y2="366" stroke="#37594A" stroke-width="2"/>
-  <text x="518" y="416" fill="#C9D6CE" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Pairs · Kiln Cross · Cascade · Maze · Imprint · Echo</text>
-  <text x="518" y="474" fill="#E06D64" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="600">daryl.created@gmail.com</text>
+  <!-- Right: Bold Modern Geometric Sans Typography -->
+  <text x="514" y="256" fill="#0F172A" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="80" font-weight="800" letter-spacing="-2">PUZZLE HUB</text>
+  <text x="518" y="320" fill="#4F46E5" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="700">6 Modern Tabletop Brain Games</text>
+  <line x1="518" y1="358" x2="1068" y2="358" stroke="#E2E8F0" stroke-width="2"/>
+  <text x="518" y="408" fill="#475569" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="600">Pairs · Kiln Cross · Cascade · Maze · Imprint · Echo</text>
+  <text x="518" y="472" fill="#F43F5E" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="700">daryl.created@gmail.com</text>
 </svg>`;
 
 renderPng(ogCardSvg, 1200, resolve(publicDir, 'og-card.png'));
 
-// Winter Hearth Evergreen PWA Launch Splash Screens for Puzzle Hub + daryl.created@gmail.com
+// Clean Modern Studio Launch Splash Screens for Puzzle Hub + daryl.created@gmail.com
 function buildSplashSvg(w, h) {
   const cx = w / 2;
   const cy = h * 0.44;
@@ -140,36 +138,35 @@ function buildSplashSvg(w, h) {
   const iconSize = Math.round(unit * 0.3);
   const ix = cx - iconSize / 2;
   const iy = cy - iconSize / 2 - unit * 0.04;
-  const titleSize = Math.round(unit * 0.082);
+  const titleSize = Math.round(unit * 0.084);
   const subSize = Math.round(unit * 0.032);
   const footSize = Math.round(unit * 0.03);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>
     <linearGradient id="spBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#223F32"/>
-      <stop offset="100%" stop-color="#13251D"/>
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0B1120"/>
     </linearGradient>
     <linearGradient id="spIconBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#27493A"/>
-      <stop offset="100%" stop-color="#14271F"/>
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
     </linearGradient>
   </defs>
   <rect width="${w}" height="${h}" fill="url(#spBg)"/>
-  <rect x="${Math.round(unit * 0.055)}" y="${Math.round(unit * 0.055)}" width="${w - Math.round(unit * 0.11)}" height="${h - Math.round(unit * 0.11)}" rx="${Math.round(unit * 0.05)}" fill="none" stroke="rgba(221,163,51,0.28)" stroke-width="2"/>
 
-  <!-- Centered Puzzle Hub Icon -->
+  <!-- Centered Modern Puzzle Hub Icon -->
   <g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${(iconSize / 128).toFixed(4)})">
-    <rect width="128" height="128" rx="28" fill="url(#spIconBg)" stroke="rgba(221,163,51,0.55)" stroke-width="2.4"/>
-    ${PUZZLE_HUB_INNER_128}
+    <rect width="128" height="128" rx="30" fill="url(#spIconBg)" stroke="rgba(255,255,255,0.16)" stroke-width="2.2"/>
+    ${PUZZLE_HUB_MODERN_128}
   </g>
 
-  <!-- Editorial Wordmark & Subtitle -->
-  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25)}" text-anchor="middle" fill="#FCF9F3" font-family="Georgia, 'Palatino Linotype', serif" font-size="${titleSize}" font-weight="600" letter-spacing="1.5">PUZZLE HUB</text>
-  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25 + subSize * 1.7)}" text-anchor="middle" fill="rgba(221,163,51,0.9)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${subSize}" font-weight="600" letter-spacing="1">6 Tabletop Brain Games</text>
+  <!-- Bold Modern Sans Wordmark & Subtitle -->
+  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25)}" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${titleSize}" font-weight="800" letter-spacing="1">PUZZLE HUB</text>
+  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25 + subSize * 1.7)}" text-anchor="middle" fill="#38BDF8" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${subSize}" font-weight="600" letter-spacing="0.5">6 Modern Brain Games</text>
 
   <!-- Creator Contact Footer -->
-  <text x="${cx}" y="${Math.round(h - unit * 0.11)}" text-anchor="middle" fill="rgba(252,249,243,0.78)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${footSize}" font-weight="500">daryl.created@gmail.com</text>
+  <text x="${cx}" y="${Math.round(h - unit * 0.11)}" text-anchor="middle" fill="rgba(248,250,252,0.68)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${footSize}" font-weight="500">daryl.created@gmail.com</text>
 </svg>`;
 }
 
@@ -184,4 +181,4 @@ for (const [w, h] of splashTargets) {
   renderPng(buildSplashSvg(w, h), w, resolve(splashDir, `splash-${w}x${h}.png`));
 }
 
-console.log('PUZZLE HUB PWA icons, OG card, and Winter Hearth splash screens rendered cleanly.');
+console.log('Modern 2026 PUZZLE HUB PWA icons, OG card, and splash screens rendered cleanly.');

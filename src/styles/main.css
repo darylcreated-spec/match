@@ -1,17 +1,17 @@
 :root {
-  --hud-bg: #192d24;
-  --hud-surface: #213a2f;
-  --hud-card: #264337;
-  --hud-border: #37594a;
-  --hud-ink: #f7f3ea;
-  --hud-muted: #b6c5bc;
-  --hud-accent: #e0534a;
-  --match-gold: #d69d26;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --hud-bg: #f6f8fb;
+  --hud-surface: #edf2f7;
+  --hud-card: #ffffff;
+  --hud-border: #e2e8f0;
+  --hud-ink: #0f172a;
+  --hud-muted: #64748b;
+  --hud-accent: #4f46e5;
+  --match-gold: #f59e0b;
+  --font-serif: 'Outfit Variable', 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
 }
 
 *,
@@ -3814,5 +3814,549 @@ body::before {
   .gc-tile.gc-drop,
   .gc-shard {
     animation: none !important;
+  }
+}
+
+/* ============================================================================
+   MODERN 2026 DESIGN SYSTEM OVERHAUL — BENTO HUB, BORDERLESS ARENAS & FX
+   ============================================================================ */
+/* Replace antique fractal grain with crisp ambient modern color washes */
+body::before {
+  opacity: 1 !important;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(79, 70, 229, 0.065), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.055), transparent 40%),
+    radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.055), transparent 45%) !important;
+}
+
+[data-surface-tone='dark'] body::before {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.11), transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(244, 63, 94, 0.08), transparent 40%),
+    radial-gradient(circle at 50% 94%, rgba(16, 185, 129, 0.08), transparent 45%) !important;
+}
+
+/* Crisp Modern Typography Across All Titles & Controls */
+.hub-title,
+.studio-title,
+.modal-title,
+.game-card-title,
+.stage-card-title,
+.sidebar-brand h1,
+.complete-rank,
+.seasonal-banner-title {
+  font-family: var(--font-serif);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Full-Bleed Edge-to-Edge Modern Bento Home Screen (No Boxed Modal Frame!) */
+.title-cover {
+  background: var(--cover-scrim, var(--hud-bg)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow-x: hidden !important;
+  padding: max(18px, env(safe-area-inset-top, 18px)) 20px max(24px, env(safe-area-inset-bottom, 24px)) !important;
+}
+
+.studio-screen {
+  background: var(--hud-bg) !important;
+}
+
+.hub-shell {
+  max-width: 1080px !important;
+  width: 100%;
+  margin: 0 auto !important;
+  padding: 6px 4px 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  gap: 20px !important;
+}
+
+.hub-header {
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+[data-surface-tone='dark'] .hub-header {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
+.hub-title {
+  font-size: 24px !important;
+  letter-spacing: -0.03em !important;
+}
+
+.hub-subtitle {
+  font-weight: 600;
+  font-size: 12.5px !important;
+}
+
+.hub-name-input {
+  border-radius: 999px !important;
+  font-weight: 600;
+}
+
+/* Modern Seasonal Banner */
+.seasonal-banner {
+  border-radius: 20px !important;
+  padding: 14px 20px !important;
+  background: linear-gradient(120deg, rgba(16, 185, 129, 0.12) 0%, rgba(244, 63, 94, 0.1) 100%), var(--hud-card) !important;
+  border: 1px solid rgba(16, 185, 129, 0.32) !important;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05) !important;
+}
+
+.seasonal-banner-kicker {
+  color: #10b981 !important;
+}
+
+.seasonal-banner-cta {
+  background: #f43f5e !important;
+  padding: 9px 16px !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.01em;
+}
+
+/* Color-Coded Modern Bento Cards */
+.hub-six-games {
+  gap: 16px !important;
+}
+
+.standalone-card {
+  --card-accent: #4f46e5;
+  --card-tint: rgba(79, 70, 229, 0.1);
+  border-radius: 22px !important;
+  padding: 16px 17px 18px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.055) !important;
+  gap: 11px !important;
+}
+
+[data-surface-tone='dark'] .standalone-card {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32) !important;
+}
+
+.standalone-card[data-accent='indigo'] {
+  --card-accent: #4f46e5;
+  --card-tint: rgba(79, 70, 229, 0.11);
+}
+.standalone-card[data-accent='emerald'] {
+  --card-accent: #10b981;
+  --card-tint: rgba(16, 185, 129, 0.12);
+}
+.standalone-card[data-accent='rose'] {
+  --card-accent: #f43f5e;
+  --card-tint: rgba(244, 63, 94, 0.11);
+}
+.standalone-card[data-accent='teal'] {
+  --card-accent: #14b8a6;
+  --card-tint: rgba(20, 184, 166, 0.12);
+}
+.standalone-card[data-accent='sky'] {
+  --card-accent: #0ea5e9;
+  --card-tint: rgba(14, 165, 233, 0.12);
+}
+.standalone-card[data-accent='mint'] {
+  --card-accent: #8b5cf6;
+  --card-tint: rgba(139, 92, 246, 0.12);
+}
+
+.standalone-card:hover {
+  border-color: var(--card-accent) !important;
+  transform: translateY(-4px) !important;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.1) !important;
+}
+
+[data-surface-tone='dark'] .standalone-card:hover {
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45) !important;
+}
+
+.standalone-art-banner {
+  height: 100px !important;
+  border-radius: 16px !important;
+  background: var(--card-tint) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  padding: 8px !important;
+}
+
+.standalone-card .game-badge.accent {
+  background: var(--card-tint);
+  color: var(--card-accent);
+  border-color: transparent;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.standalone-card .game-card-title {
+  font-size: 19px;
+}
+
+.standalone-card .game-card-desc {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.standalone-meta-note {
+  border-radius: 10px !important;
+  border: none !important;
+  background: var(--hud-surface) !important;
+  font-weight: 600;
+}
+
+.standalone-play-btn {
+  border-radius: 999px !important;
+  background: var(--card-accent) !important;
+  border-color: var(--card-accent) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  padding: 11px 16px !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14) !important;
+}
+
+.standalone-play-btn:hover:not(:disabled) {
+  filter: brightness(1.07) !important;
+  transform: translateY(-1px) !important;
+}
+
+.hub-footer {
+  padding: 14px 18px !important;
+  border-radius: 18px;
+  background: var(--hud-card);
+  border: 1px solid var(--hud-border) !important;
+}
+
+/* Modern Pill Buttons & Segmented Controls */
+.pill-btn {
+  border-radius: 999px !important;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+
+.pill-btn.primary {
+  background: var(--hud-accent) !important;
+  border-color: var(--hud-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14) !important;
+}
+
+.mode-tabs,
+.diff-tabs,
+.lb-mode-tabs {
+  border-radius: 12px !important;
+  background: var(--hud-surface) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: none !important;
+}
+
+.mode-tab.active,
+.diff-tab.active {
+  border-radius: 9px !important;
+  background: var(--hud-card) !important;
+  color: var(--hud-ink) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09) !important;
+}
+
+/* Borderless Full-Screen Modern Game Arenas (Drop the Cramped 440px Box!) */
+.studio-topbar {
+  background: var(--hud-card) !important;
+  border-bottom: 1px solid var(--hud-border) !important;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;
+  padding: 10px 18px !important;
+}
+
+.studio-stage-inner {
+  max-width: 500px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 8px 6px 16px !important;
+}
+
+/* Floating Pill Stat Chips for All Standalone Games */
+.bg-stats {
+  gap: 8px !important;
+}
+
+.bg-stat {
+  border-radius: 14px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+  padding: 9px 10px !important;
+}
+
+/* Modern Glossy 3D Glaze Cascade Gems */
+.gc-grid {
+  max-width: 400px !important;
+  padding: 11px !important;
+  gap: 6px !important;
+  border-radius: 22px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09) !important;
+}
+
+.gc-tile {
+  border-radius: 13px !important;
+  padding: 6px !important;
+  background: var(--gc-bg) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.36), inset 0 -2px 0 rgba(0, 0, 0, 0.16), 0 4px 10px rgba(15, 23, 42, 0.16) !important;
+}
+
+.gc-tile::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 18%;
+  right: 18%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+}
+
+.gc-tile.frost-1 {
+  box-shadow: inset 0 0 0 3px rgba(224, 242, 254, 0.92), inset 0 0 12px rgba(186, 230, 253, 0.58), 0 4px 10px rgba(15, 23, 42, 0.16) !important;
+}
+
+.gc-tile.frost-2 {
+  box-shadow: inset 0 0 0 4.5px #ffffff, inset 0 0 16px rgba(186, 230, 253, 0.8), 0 4px 12px rgba(14, 165, 233, 0.26) !important;
+}
+
+/* Modern NYT-Fresh Kiln Cross Squircle Tiles */
+.kc-grid {
+  max-width: 376px !important;
+  gap: 8px !important;
+  padding: 14px !important;
+  border-radius: 22px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09) !important;
+}
+
+.kc-cutout {
+  border-radius: 11px !important;
+  background: var(--hud-surface) !important;
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.08) !important;
+}
+
+.kc-tile {
+  border-radius: 14px !important;
+  font-family: var(--font-serif) !important;
+  font-weight: 800 !important;
+}
+
+.kc-tile.elsewhere {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.kc-tile.word {
+  background: linear-gradient(155deg, #fbbf24 0%, #f59e0b 100%) !important;
+  color: #0f172a !important;
+  border-color: #d97706 !important;
+}
+
+.kc-tile.correct {
+  background: linear-gradient(155deg, #34d399 0%, #10b981 100%) !important;
+  color: #ffffff !important;
+  border-color: #059669 !important;
+}
+
+.kc-tile.hidden-face {
+  background: linear-gradient(155deg, #334155 0%, #1e293b 100%) !important;
+  color: #fbbf24 !important;
+  border-color: #475569 !important;
+}
+
+.kc-dot.correct { background: #10b981 !important; }
+.kc-dot.word { background: #f59e0b !important; }
+.kc-dot.elsewhere { background: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+
+/* Modern Lantern Maze Frame & Circular SVG D-Pad */
+.lm-canvas-frame {
+  border-radius: 22px !important;
+  padding: 10px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.1) !important;
+}
+
+.lm-canvas {
+  border-radius: 14px !important;
+}
+
+.lm-dir-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px !important;
+  height: 42px !important;
+  border-radius: 14px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  color: var(--hud-ink) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.lm-dir-btn:hover {
+  border-color: var(--hud-accent) !important;
+  color: var(--hud-accent) !important;
+}
+
+/* Vibrant Modern Synth Pads for Imprint & Echo */
+.bg-board {
+  padding: 14px !important;
+  border-radius: 22px !important;
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09) !important;
+}
+
+.bg-tile {
+  border-radius: 15px !important;
+  background: var(--hud-surface) !important;
+  border: 1.5px solid var(--hud-border) !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06) !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-tile.lit,
+.bg-tile.found {
+  background: linear-gradient(145deg, #38bdf8 0%, #4f46e5 100%) !important;
+  border-color: #6366f1 !important;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.34) !important;
+}
+
+.bg-tile.wrong {
+  background: linear-gradient(145deg, #fb7185 0%, #e11d48 100%) !important;
+  border-color: #be123c !important;
+}
+
+.bg-tile-echo .echo-pad-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pad-color, #38bdf8);
+  opacity: 0.72;
+  transition: transform 140ms var(--ease-spring), opacity 140ms ease, background-color 140ms ease;
+}
+
+.bg-tile-echo.lit {
+  background: var(--pad-color, #38bdf8) !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25) !important;
+}
+
+.bg-tile-echo.lit .echo-pad-dot {
+  background: #ffffff;
+  opacity: 1;
+  transform: scale(1.45);
+}
+
+/* Settings Theme Category Headers */
+.theme-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.theme-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--hud-muted);
+}
+
+/* Fullscreen Celebration Particle Canvas & Spring Achievement Banner */
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 75;
+}
+
+.achievement-banner {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top, 16px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-28px) scale(0.92);
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 999px;
+  background: var(--hud-card);
+  color: var(--hud-ink);
+  border: 1.5px solid var(--ach-accent, #f59e0b);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 88;
+  max-width: calc(100vw - 24px);
+  transition: opacity 240ms var(--ease-spring), transform 320ms var(--ease-spring);
+}
+
+.achievement-banner.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.ach-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ach-accent, #f59e0b);
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+}
+
+.ach-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ach-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--hud-ink);
+}
+
+.ach-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--hud-muted);
+}
+
+@media (max-width: 600px) {
+  .title-cover {
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(18px, env(safe-area-inset-bottom, 18px)) !important;
+  }
+  .hub-header {
+    padding: 12px 14px;
+  }
+  .hub-footer {
+    padding: 12px 14px !important;
   }
 }

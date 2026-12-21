@@ -1,55 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#224033"/>
-      <stop offset="100%" stop-color="#13261E"/>
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0B1120"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(10.2 10.2) scale(3.8400)">
     
-  <!-- Recessed tray bed -->
-  <rect x="14" y="14" width="100" height="100" rx="22" fill="#10221A" stroke="#36594A" stroke-width="2.2"/>
+  <rect x="12" y="12" width="104" height="104" rx="26" fill="#1E293B" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
 
-  <!-- Top-Left Tile: Ivory Porcelain (Pairs compass star) -->
-  <g transform="translate(21 21)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#B5A48B"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#FCF9F3" stroke="#DDA333" stroke-width="1.8"/>
-    <path d="M20 8 L23.5 16.5 L32 20 L23.5 23.5 L20 32 L16.5 23.5 L8 20 L16.5 16.5 Z" fill="#243C5E"/>
-    <circle cx="20" cy="20" r="3" fill="#D6533C"/>
+  <!-- Top-Left: Indigo (Pairs) -->
+  <g transform="translate(20 20)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#312E81"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#4F46E5"/>
+    <path d="M20.5 8 L24 17 L33 20.5 L24 24 L20.5 33 L17 24 L8 20.5 L17 17 Z" fill="#FFFFFF"/>
+    <circle cx="20.5" cy="20.5" r="3" fill="#F43F5E"/>
   </g>
 
-  <!-- Top-Right Tile: Antique Gold Glaze (Kiln Cross interlocking bar) -->
-  <g transform="translate(67 21)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#9A6910"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#DDA333" stroke="#F4CE6A" stroke-width="1.6"/>
-    <rect x="10" y="10" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
-    <rect x="21.5" y="10" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-    <rect x="10" y="21.5" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-    <rect x="21.5" y="21.5" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
+  <!-- Top-Right: Vibrant Amber (Kiln Cross) -->
+  <g transform="translate(67 20)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#B45309"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#F59E0B"/>
+    <rect x="9.5" y="9.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+    <rect x="22.5" y="9.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+    <rect x="9.5" y="22.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+    <rect x="22.5" y="22.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
   </g>
 
-  <!-- Bottom-Left Tile: Holly Crimson Glaze (Glaze Cascade rosette) -->
-  <g transform="translate(21 67)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#8B231F"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#C9453E" stroke="#EDA39B" stroke-width="1.4"/>
-    <circle cx="20" cy="20" r="10" fill="none" stroke="#FCF9F3" stroke-width="2.2"/>
-    <path d="M20 10 V30 M10 20 H30" stroke="#FCF9F3" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="20" cy="20" r="3.5" fill="#DDA333"/>
+  <!-- Bottom-Left: Coral Rose (Glaze Cascade) -->
+  <g transform="translate(20 67)">
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#BE123C"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#F43F5E"/>
+    <circle cx="20.5" cy="20.5" r="10.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+    <path d="M20.5 10 V31 M10 20.5 H31" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="20.5" cy="20.5" r="3.6" fill="#FBBF24"/>
   </g>
 
-  <!-- Bottom-Right Tile: Kiln Cobalt Glaze (Imprint & Echo chimes) -->
+  <!-- Bottom-Right: Crisp Emerald (Maze / Imprint / Echo) -->
   <g transform="translate(67 67)">
-    <rect x="0" y="3" width="40" height="40" rx="10" fill="#182B47"/>
-    <rect x="0" y="0" width="40" height="40" rx="10" fill="#28466E" stroke="#5A7EA8" stroke-width="1.6"/>
-    <circle cx="20" cy="20" r="11" fill="none" stroke="#8FB0D6" stroke-width="1.8"/>
-    <circle cx="20" cy="20" r="6" fill="none" stroke="#DDA333" stroke-width="2.2"/>
-    <circle cx="20" cy="20" r="2.6" fill="#FCF9F3"/>
+    <rect x="0" y="3" width="41" height="41" rx="12" fill="#047857"/>
+    <rect x="0" y="0" width="41" height="41" rx="12" fill="#10B981"/>
+    <circle cx="20.5" cy="20.5" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <circle cx="20.5" cy="20.5" r="5.5" fill="none" stroke="#FEF08A" stroke-width="2.4"/>
+    <circle cx="20.5" cy="20.5" r="2.6" fill="#FFFFFF"/>
   </g>
 
-  <!-- Center Antique-Gold Hub Seal uniting all 4 quadrants -->
-  <circle cx="64" cy="64" r="12.5" fill="#183026" stroke="#DDA333" stroke-width="3"/>
-  <circle cx="64" cy="64" r="5" fill="#FCF9F3"/>
+  <!-- Central Obsidian & Sky Hub Seal -->
+  <circle cx="64" cy="64" r="12" fill="#0F172A" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="64" cy="64" r="4.5" fill="#38BDF8"/>
 
   </g>
 </svg>

@@ -18,6 +18,8 @@
     "vitest": "^3.0.7"
   },
   "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@vercel/analytics": "^2.0.1"
   }
 }

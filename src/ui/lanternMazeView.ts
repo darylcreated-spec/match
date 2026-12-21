@@ -16,12 +16,14 @@ import {
 } from '../services/leaderboard';
 import { STAGES } from '../themes';
 import { icons } from './icons';
+import type { CelebrationEngine } from './celebrations';
 
 export const LANTERN_MAZE_STAGE_ID = 99;
 
 export interface LanternMazeHost {
   data: PersistedData;
   sound: SoundEngine;
+  celebrations: CelebrationEngine;
   onPersist: () => void;
   onToast: (msg: string) => void;
   onSavePlayerName: (name: string) => void;
@@ -119,15 +121,15 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
   `;
   wrap.appendChild(legendEl);
 
-  // Compact Tactile D-Pad for Mobile & Mouse
+  // Modern Circular Tactile SVG D-Pad
   const dpad = document.createElement('div');
   dpad.className = 'lm-dpad';
   dpad.innerHTML = `
-    <button type="button" class="lm-dir-btn lm-up" data-dir="N" aria-label="Move up">▲</button>
+    <button type="button" class="lm-dir-btn lm-up" data-dir="N" aria-label="Move up">${icons.chevronUp}</button>
     <div class="lm-dpad-mid">
-      <button type="button" class="lm-dir-btn" data-dir="W" aria-label="Move left">◀</button>
-      <button type="button" class="lm-dir-btn" data-dir="S" aria-label="Move down">▼</button>
-      <button type="button" class="lm-dir-btn" data-dir="E" aria-label="Move right">▶</button>
+      <button type="button" class="lm-dir-btn" data-dir="W" aria-label="Move left">${icons.chevronLeft}</button>
+      <button type="button" class="lm-dir-btn" data-dir="S" aria-label="Move down">${icons.chevronDown}</button>
+      <button type="button" class="lm-dir-btn" data-dir="E" aria-label="Move right">${icons.chevronRight}</button>
     </div>
   `;
   wrap.appendChild(dpad);
@@ -280,15 +282,15 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
     const inner = cssSize - pad * 2;
     const cellSize = inner / state.size;
 
-    // Recessed deep pine flagstone floor with subtle studio gradient
+    // Sleek modern architectural obsidian-slate floor
     const floorGrad = ctx.createLinearGradient(0, 0, cssSize, cssSize);
-    floorGrad.addColorStop(0, '#182F25');
-    floorGrad.addColorStop(1, '#0F1F18');
+    floorGrad.addColorStop(0, '#131F36');
+    floorGrad.addColorStop(1, '#0B1221');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(-6, -6, cssSize + 12, cssSize + 12);
 
-    // Subtle inlaid flagstone grout lines
-    ctx.strokeStyle = 'rgba(247, 243, 234, 0.055)';
+    // Subtle geometric grid lines
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= state.size; i++) {
       const p = pad + i * cellSize;
@@ -302,15 +304,15 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
       ctx.stroke();
     }
 
-    // Visited brass breadcrumb dots
+    // Visited breadcrumb dots
     for (const cell of state.cells) {
       if (!cell.visited) continue;
       if (cell.r === state.playerR && cell.c === state.playerC) continue;
       const cx = pad + (cell.c + 0.5) * cellSize;
       const cy = pad + (cell.r + 0.5) * cellSize;
-      ctx.fillStyle = 'rgba(214, 157, 38, 0.36)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
       ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(1.8, cellSize * 0.09), 0, Math.PI * 2);
+      ctx.arc(cx, cy, Math.max(2, cellSize * 0.095), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -445,12 +447,13 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
       ctx.stroke();
     }
 
-    // 3D Extruded Carved Stone Walls (Pass 1: Cast drop shadow, Pass 2: Warm stone body, Pass 3: Sunlit bevel)
-    const wallW = Math.max(2.2, Math.min(3.8, cellSize * 0.12));
+    // Modern elevated rounded architectural block walls
+    const wallW = Math.max(3, Math.min(4.8, cellSize * 0.155));
     const drawAllWalls = (ox: number, oy: number, color: string, width: number) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       for (const cell of state.cells) {
         const x = pad + cell.c * cellSize + ox;
@@ -475,9 +478,9 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
       ctx.stroke();
     };
 
-    drawAllWalls(2, 2.5, 'rgba(6, 14, 10, 0.65)', wallW + 0.8);
-    drawAllWalls(0, 0, '#D8CCB8', wallW);
-    drawAllWalls(-0.6, -0.6, 'rgba(255, 252, 244, 0.55)', Math.max(1, wallW * 0.35));
+    drawAllWalls(2, 2.8, 'rgba(2, 6, 23, 0.72)', wallW + 1.2);
+    drawAllWalls(0, 0, '#94A3B8', wallW);
+    drawAllWalls(-0.5, -0.6, 'rgba(248, 250, 252, 0.75)', Math.max(1.1, wallW * 0.34));
 
     // Player coordinates (smoothly interpolated)
     const px = pad + (visC + 0.5) * cellSize;
@@ -646,10 +649,21 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
     if (res.reachedExit) {
       state.elapsedMs = Math.max(3000, performance.now() - startTimeMs);
       host.sound.playComplete(MAZE_ACOUSTICS);
-      if (state.score > host.data.lanternMazeBest) {
+      const isBest = state.score > host.data.lanternMazeBest;
+      if (isBest) {
         host.data.lanternMazeBest = state.score;
         host.onPersist();
       }
+      host.celebrations.triggerVictoryBurst(['#14B8A6', '#FBBF24', '#38BDF8', '#10B981']);
+      host.celebrations.showAchievement(
+        isBest
+          ? 'New Personal Best'
+          : state.steps <= state.parSteps
+            ? 'Perfect Par Run'
+            : `Labyrinth ${state.level} Cleared`,
+        `${state.steps} steps (Par ${state.parSteps}) · ${state.score} pts`,
+        '#14B8A6',
+      );
       syncUi();
       renderPostScore(state.score, state.elapsedMs);
     } else if (res.outOfOil) {
@@ -665,17 +679,22 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
       }
     } else if (res.unlockedGate) {
       host.sound.playGateUnlock();
+      host.celebrations.triggerElementBurst(canvasFrame, ['#FBBF24', '#10B981', '#FFFFFF'], 22);
+      host.celebrations.showAchievement('Exit Gate Unlocked', 'All Brass Keys collected — race to the exit', '#10B981');
       syncUi('All Brass Keys collected — Exit Gate unlocked!');
     } else if (res.pickedKey) {
       host.sound.playKeyPickup();
+      host.celebrations.triggerElementBurst(canvasFrame, ['#FBBF24', '#F59E0B', '#FFFFFF'], 16);
       syncUi();
     } else if (res.warpedPortal) {
       visR = state.playerR;
       visC = state.playerC;
       host.sound.playPortalWarp();
+      host.celebrations.triggerElementBurst(canvasFrame, ['#38BDF8', '#14B8A6', '#FBBF24'], 16);
       syncUi('Warped through linked Brass Portal');
     } else if (res.pickedOil) {
       host.sound.playOilRefill();
+      host.celebrations.triggerElementBurst(canvasFrame, ['#F59E0B', '#FBBF24'], 12);
       syncUi('Oil Flask collected · +8 Lantern Oil');
     } else {
       host.sound.playStep(state.steps);

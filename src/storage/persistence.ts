@@ -33,7 +33,7 @@ export function createDefaultData(): PersistedData {
       reducedMotion: prefersReducedMotion(),
       unlockAllStages: false,
       difficulty: 'easy',
-      colorTheme: 'christmas',
+      colorTheme: 'parchment',
     },
     activeSession: null,
     tutorialStep: 0,
@@ -58,6 +58,7 @@ export function loadPersistedData(): PersistedData {
     }
     const parsed = JSON.parse(raw) as Partial<PersistedData> & {
       christmasDefaultV1?: boolean;
+      modernThemeV2?: boolean;
     };
     if (!parsed || typeof parsed !== 'object') {
       return defaults;
@@ -71,9 +72,8 @@ export function loadPersistedData(): PersistedData {
       savedTheme === 'cobalt' ||
       savedTheme === 'suite'
         ? savedTheme
-        : 'christmas';
-    const resolvedTheme =
-      !parsed.christmasDefaultV1 && validTheme === 'suite' ? 'christmas' : validTheme;
+        : 'parchment';
+    const resolvedTheme = !parsed.modernThemeV2 ? 'parchment' : validTheme;
     return {
       version: SCHEMA_VERSION,
       unlockedStage:
@@ -132,7 +132,7 @@ export function savePersistedData(data: PersistedData): void {
     }
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ ...data, christmasDefaultV1: true }),
+      JSON.stringify({ ...data, christmasDefaultV1: true, modernThemeV2: true }),
     );
   } catch {
     // Ignore storage quota or private-mode restrictions

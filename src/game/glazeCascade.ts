@@ -59,12 +59,12 @@ export const GLAZE_META: readonly {
   ink: string;
   symbol: string;
 }[] = [
-  { name: 'Holly Ruby', bg: '#B83935', border: '#8C2320', ink: '#FCF8F0', symbol: 'rosette' },
-  { name: 'Pine Emerald', bg: '#226649', border: '#164631', ink: '#F5EFE3', symbol: 'pine' },
-  { name: 'Antique Amber', bg: '#D2921F', border: '#9E690C', ink: '#1E1A12', symbol: 'sun' },
-  { name: 'Kiln Cobalt', bg: '#2C4D75', border: '#1B3350', ink: '#F6F2E8', symbol: 'diamond' },
-  { name: 'Mulberry Plum', bg: '#6E3B63', border: '#4C2444', ink: '#F9F3EE', symbol: 'trefoil' },
-  { name: 'Frost Ivory', bg: '#EAE1D2', border: '#BFB29B', ink: '#24364B', symbol: 'snowflake' },
+  { name: 'Ruby Gem', bg: 'linear-gradient(145deg, #FB4C68 0%, #E11D48 100%)', border: '#BE123C', ink: '#FFFFFF', symbol: 'rosette' },
+  { name: 'Emerald Gem', bg: 'linear-gradient(145deg, #22C58B 0%, #059669 100%)', border: '#047857', ink: '#FFFFFF', symbol: 'pine' },
+  { name: 'Amber Gem', bg: 'linear-gradient(145deg, #FBBF24 0%, #D97706 100%)', border: '#B45309', ink: '#0F172A', symbol: 'sun' },
+  { name: 'Sapphire Gem', bg: 'linear-gradient(145deg, #38BDF8 0%, #2563EB 100%)', border: '#1D4ED8', ink: '#FFFFFF', symbol: 'diamond' },
+  { name: 'Amethyst Gem', bg: 'linear-gradient(145deg, #A855F7 0%, #7C3AED 100%)', border: '#6D28D9', ink: '#FFFFFF', symbol: 'trefoil' },
+  { name: 'Pearl Frost', bg: 'linear-gradient(145deg, #FFFFFF 0%, #CBD5E1 100%)', border: '#94A3B8', ink: '#0F172A', symbol: 'snowflake' },
 ];
 
 export function levelConfig(level: number): {

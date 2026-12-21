@@ -23,10 +23,12 @@ import {
 import { icons } from './icons';
 import { copyTextWithFallback } from './modals';
 import { STAGES } from '../themes';
+import type { CelebrationEngine } from './celebrations';
 
 export interface KilnCrossHost {
   data: PersistedData;
   sound: SoundEngine;
+  celebrations: CelebrationEngine;
   onPersist: () => void;
   onToast: (msg: string) => void;
   onSavePlayerName: (name: string) => void;
@@ -277,10 +279,18 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
     if (res.solved) {
       host.sound.playComplete(KILN_ACOUSTICS);
       const finalScore = computeKilnCrossScore(state);
-      if (finalScore > host.data.kilnCrossBest) {
+      const isBest = finalScore > host.data.kilnCrossBest;
+      if (isBest) {
         host.data.kilnCrossBest = finalScore;
         host.onPersist();
       }
+      const stars = computeKilnCrossStars(state);
+      host.celebrations.triggerVictoryBurst(['#10B981', '#F59E0B', '#38BDF8', '#4F46E5']);
+      host.celebrations.showAchievement(
+        isBest ? 'New Personal Best' : stars >= 5 ? '5-Star Word Master' : 'Kiln Cross Solved',
+        `${state.puzzle.title} · ${finalScore} pts`,
+        '#10B981',
+      );
       render();
       renderPostScore(finalScore);
     } else if (res.failed) {
@@ -289,9 +299,14 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
     } else if (state.recallBonusCount > prevRecallBonus) {
       host.sound.playKeyPickup();
       render();
+      const lockedBtn = gridEl.querySelectorAll<HTMLElement>('.kc-tile')[res.newlyLocked[0]];
+      host.celebrations.triggerElementBurst(lockedBtn ?? gridEl, ['#F59E0B', '#10B981', '#FFFFFF'], 18);
+      host.celebrations.showAchievement('Recall Flip Bonus', '+25 pts locked from memory', '#F59E0B');
     } else if (res.newlyLocked.length > 0) {
       host.sound.playMatch(KILN_ACOUSTICS, res.newlyLocked.length);
       render();
+      const lockedBtn = gridEl.querySelectorAll<HTMLElement>('.kc-tile')[res.newlyLocked[0]];
+      host.celebrations.triggerElementBurst(lockedBtn ?? gridEl, ['#10B981', '#34D399', '#FBBF24'], 12);
     } else {
       host.sound.playFlip(KILN_ACOUSTICS);
       render();

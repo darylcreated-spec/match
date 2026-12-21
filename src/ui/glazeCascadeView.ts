@@ -19,10 +19,12 @@ import {
 } from '../services/leaderboard';
 import { STAGES } from '../themes';
 import { icons } from './icons';
+import type { CelebrationEngine } from './celebrations';
 
 export interface GlazeCascadeHost {
   data: PersistedData;
   sound: SoundEngine;
+  celebrations: CelebrationEngine;
   onPersist: () => void;
   onToast: (msg: string) => void;
   onSavePlayerName: (name: string) => void;
@@ -331,7 +333,7 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
         shard.style.setProperty('--dy', `${dy.toFixed(1)}px`);
         shard.style.setProperty('--rot', `${rot}deg`);
         if (!isFrostShard && !isGoldShard) {
-          shard.style.background = s % 2 === 0 ? meta.bg : meta.ink;
+          shard.style.background = s % 2 === 0 ? meta.border : meta.ink;
         }
         shardLayer.appendChild(shard);
         scheduleAnim(() => shard.remove(), 460);
@@ -361,10 +363,17 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
       const comboCount = res.steps.length;
       if (res.levelCleared) {
         host.sound.playComplete(CASCADE_ACOUSTICS);
-        if (state.score > host.data.glazeCascadeBest) {
+        const isBest = state.score > host.data.glazeCascadeBest;
+        if (isBest) {
           host.data.glazeCascadeBest = state.score;
           host.onPersist();
         }
+        host.celebrations.triggerVictoryBurst(['#F43F5E', '#F59E0B', '#10B981', '#38BDF8', '#A855F7']);
+        host.celebrations.showAchievement(
+          isBest ? 'New Personal Best' : `Level ${state.level} Cleared`,
+          `${state.score} pts · All frost shattered`,
+          '#F43F5E',
+        );
         render(`Level ${state.level} cleared · +${res.pointsEarned} pts`);
         renderPostScore(state.score);
       } else if (res.gameOver) {
@@ -437,6 +446,16 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
           boardStage.classList.remove('gc-impact');
           void boardStage.offsetWidth;
           boardStage.classList.add('gc-impact');
+          host.celebrations.triggerElementBurst(
+            boardStage,
+            ['#F43F5E', '#F59E0B', '#38BDF8', '#10B981'],
+            step.recallHits > 0 ? 22 : 14,
+          );
+        }
+        if (step.recallHits > 0) {
+          host.celebrations.showAchievement('3× Recall Surge', 'Triple points & bonus frost crack', '#F59E0B');
+        } else if (step.combo === 3) {
+          host.celebrations.showAchievement('3× Cascade Combo', 'Chain reaction multiplier', '#38BDF8');
         }
 
         // Phase 3: Gravity drop & refill into cleared sockets

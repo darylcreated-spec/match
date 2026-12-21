@@ -742,47 +742,64 @@ export function buildSettingsContent(
   diffRow.appendChild(diffTabs);
   wrap.appendChild(diffRow);
 
-  // Color Theme selector row
+  // Color Theme selector row — Studio Themes + extensible Holiday Themes
   const themeRow = document.createElement('div');
   themeRow.className = 'setting-row setting-row-col';
   themeRow.innerHTML = `
     <div>
       <div class="setting-title">Color Theme</div>
-      <div class="setting-desc">Switch between each suite’s palette or a consistent studio desk</div>
+      <div class="setting-desc">Switch between crisp Studio palettes or Seasonal Holiday themes</div>
     </div>
   `;
-  const themeGrid = document.createElement('div');
-  themeGrid.className = 'theme-swatch-grid';
-  const themeOptions: Array<{ id: ColorTheme; label: string; dots: [string, string, string] }> = [
-    { id: 'suite', label: 'Suite Default', dots: ['#F3EEE4', '#263C5B', '#D6533C'] },
-    { id: 'parchment', label: 'Parchment', dots: ['#F3EEE4', '#ECE4D6', '#C88A14'] },
-    { id: 'cobalt', label: 'Cobalt Glaze', dots: ['#1D304C', '#FCF9F3', '#DDA333'] },
-    { id: 'midnight', label: 'Midnight', dots: ['#16191F', '#4A5568', '#E07A5F'] },
-    { id: 'sage', label: 'Sage Atelier', dots: ['#E6ECE5', '#2E6A4E', '#C49228'] },
-    { id: 'christmas', label: 'Winter Hearth', dots: ['#192D24', '#A8242D', '#D69D26'] },
-  ];
-  for (const opt of themeOptions) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `theme-swatch-btn${settings.colorTheme === opt.id ? ' active' : ''}`;
-    btn.innerHTML = `
-      <span class="swatch-dots" aria-hidden="true">
-        <span style="background:${opt.dots[0]}"></span>
-        <span style="background:${opt.dots[1]}"></span>
-        <span style="background:${opt.dots[2]}"></span>
-      </span>
-      <span>${opt.label}</span>
-    `;
-    btn.addEventListener('click', () => {
-      themeGrid
-        .querySelectorAll('.theme-swatch-btn')
-        .forEach((el) => el.classList.remove('active'));
-      btn.classList.add('active');
-      onColorThemeChange(opt.id);
-    });
-    themeGrid.appendChild(btn);
-  }
-  themeRow.appendChild(themeGrid);
+
+  const makeThemeSection = (
+    heading: string,
+    items: Array<{ id: ColorTheme; label: string; dots: [string, string, string] }>,
+  ) => {
+    const sec = document.createElement('div');
+    sec.className = 'theme-section';
+    const lbl = document.createElement('div');
+    lbl.className = 'theme-section-label';
+    lbl.textContent = heading;
+    const grid = document.createElement('div');
+    grid.className = 'theme-swatch-grid';
+    for (const opt of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `theme-swatch-btn${settings.colorTheme === opt.id ? ' active' : ''}`;
+      btn.innerHTML = `
+        <span class="swatch-dots" aria-hidden="true">
+          <span style="background:${opt.dots[0]}"></span>
+          <span style="background:${opt.dots[1]}"></span>
+          <span style="background:${opt.dots[2]}"></span>
+        </span>
+        <span>${opt.label}</span>
+      `;
+      btn.addEventListener('click', () => {
+        themeRow
+          .querySelectorAll('.theme-swatch-btn')
+          .forEach((el) => el.classList.remove('active'));
+        btn.classList.add('active');
+        onColorThemeChange(opt.id);
+      });
+      grid.appendChild(btn);
+    }
+    sec.append(lbl, grid);
+    return sec;
+  };
+
+  themeRow.append(
+    makeThemeSection('Studio Themes', [
+      { id: 'parchment', label: 'Studio Light', dots: ['#F6F8FB', '#4F46E5', '#F43F5E'] },
+      { id: 'midnight', label: 'Obsidian', dots: ['#0B1120', '#38BDF8', '#FBBF24'] },
+      { id: 'cobalt', label: 'Electric Cobalt', dots: ['#0F1D3A', '#38BDF8', '#F43F5E'] },
+      { id: 'sage', label: 'Mint Daylight', dots: ['#F2F8F5', '#10B981', '#F59E0B'] },
+      { id: 'suite', label: 'Suite Adaptive', dots: ['#F8FAFC', '#6366F1', '#F59E0B'] },
+    ]),
+    makeThemeSection('Holiday Themes', [
+      { id: 'christmas', label: 'Nordic Frost · Christmas', dots: ['#0B1F1B', '#F43F5E', '#FBBF24'] },
+    ]),
+  );
   wrap.appendChild(themeRow);
 
   const rows: Array<{ key: BooleanSettingKey; title: string; desc: string }> = [
@@ -933,7 +950,7 @@ export function buildSettingsContent(
 
   const versionFoot = document.createElement('div');
   versionFoot.className = 'settings-version';
-  versionFoot.textContent = 'Puzzle Hub · v1.2';
+  versionFoot.textContent = 'Puzzle Hub · v2.0';
   wrap.appendChild(versionFoot);
 
   return wrap;

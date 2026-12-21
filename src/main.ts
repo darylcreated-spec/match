@@ -1,3 +1,5 @@
+import '@fontsource-variable/outfit';
+import '@fontsource-variable/plus-jakarta-sans';
 import './styles/main.css';
 import { inject } from '@vercel/analytics';
 import { registerSW } from 'virtual:pwa-register';
@@ -61,6 +63,7 @@ import { buildBrainGamesView } from './ui/brainGames';
 import { buildKilnCrossView } from './ui/kilnCrossView';
 import { buildGlazeCascadeView } from './ui/glazeCascadeView';
 import { buildLanternMazeView } from './ui/lanternMazeView';
+import { CelebrationEngine } from './ui/celebrations';
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
@@ -280,32 +283,31 @@ function bootstrapGame(mount: HTMLElement): void {
         <div class="hub-header">
           <div class="hub-brand">
             <div class="cover-emblem">
-              <svg width="48" height="48" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-                <rect width="128" height="128" rx="28" fill="#1B352A"/>
-                <rect x="14" y="14" width="100" height="100" rx="20" fill="#10221A" stroke="#36594A" stroke-width="2.4"/>
-                <rect x="21" y="21" width="40" height="40" rx="10" fill="#FCF9F3" stroke="#DDA333" stroke-width="1.8"/>
-                <path d="M41 29 L44.5 37.5 L53 41 L44.5 44.5 L41 53 L37.5 44.5 L29 41 L37.5 37.5 Z" fill="#243C5E"/>
-                <circle cx="41" cy="41" r="3" fill="#D6533C"/>
-                <rect x="67" y="21" width="40" height="40" rx="10" fill="#DDA333"/>
-                <rect x="77" y="31" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
-                <rect x="88.5" y="31" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-                <rect x="77" y="42.5" width="8.5" height="8.5" rx="2" fill="#FCF9F3"/>
-                <rect x="88.5" y="42.5" width="8.5" height="8.5" rx="2" fill="#1A2C23"/>
-                <rect x="21" y="67" width="40" height="40" rx="10" fill="#C9453E"/>
-                <circle cx="41" cy="87" r="9.5" stroke="#FCF9F3" stroke-width="2.2"/>
-                <path d="M41 77.5 V96.5 M31.5 87 H50.5" stroke="#FCF9F3" stroke-width="2.2" stroke-linecap="round"/>
-                <circle cx="41" cy="87" r="3.2" fill="#DDA333"/>
-                <rect x="67" y="67" width="40" height="40" rx="10" fill="#28466E"/>
-                <circle cx="87" cy="87" r="10.5" stroke="#8FB0D6" stroke-width="1.8"/>
-                <circle cx="87" cy="87" r="5.5" stroke="#DDA333" stroke-width="2.2"/>
-                <circle cx="87" cy="87" r="2.4" fill="#FCF9F3"/>
-                <circle cx="64" cy="64" r="12.5" fill="#183026" stroke="#DDA333" stroke-width="3"/>
-                <circle cx="64" cy="64" r="5" fill="#FCF9F3"/>
+              <svg width="44" height="44" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+                <rect width="128" height="128" rx="30" fill="#0F172A"/>
+                <rect x="14" y="14" width="100" height="100" rx="22" fill="#1E293B"/>
+                <rect x="20" y="20" width="41" height="41" rx="11" fill="#4F46E5"/>
+                <path d="M40.5 28 L44 37 L53 40.5 L44 44 L40.5 53 L37 44 L28 40.5 L37 37 Z" fill="#FFFFFF"/>
+                <circle cx="40.5" cy="40.5" r="3" fill="#F43F5E"/>
+                <rect x="67" y="20" width="41" height="41" rx="11" fill="#F59E0B"/>
+                <rect x="76.5" y="29.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+                <rect x="89.5" y="29.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+                <rect x="76.5" y="42.5" width="9" height="9" rx="2.5" fill="#0F172A"/>
+                <rect x="89.5" y="42.5" width="9" height="9" rx="2.5" fill="#FFFFFF"/>
+                <rect x="20" y="67" width="41" height="41" rx="11" fill="#F43F5E"/>
+                <circle cx="40.5" cy="87.5" r="10" stroke="#FFFFFF" stroke-width="2.6"/>
+                <path d="M40.5 77.5 V97.5 M30.5 87.5 H50.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="40.5" cy="87.5" r="3.4" fill="#FBBF24"/>
+                <rect x="67" y="67" width="41" height="41" rx="11" fill="#10B981"/>
+                <circle cx="87.5" cy="87.5" r="10.5" stroke="#FFFFFF" stroke-width="2.2"/>
+                <circle cx="87.5" cy="87.5" r="5" stroke="#FEF08A" stroke-width="2.4"/>
+                <circle cx="64" cy="64" r="11.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="3"/>
+                <circle cx="64" cy="64" r="4.2" fill="#38BDF8"/>
               </svg>
             </div>
             <div class="hub-brand-text">
               <h2 class="hub-title" id="cover-title">PUZZLE HUB</h2>
-              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 6 Tabletop Brain Games</p>
+              <p class="hub-subtitle" id="cover-tagline">6 Modern Brain Games</p>
             </div>
           </div>
           <div class="hub-header-right">
@@ -320,6 +322,7 @@ function bootstrapGame(mount: HTMLElement): void {
                 aria-label="Username for global leaderboard"
               />
             </div>
+            <button type="button" class="icon-btn" id="cover-theme-btn" data-tooltip="Switch Theme" data-tooltip-pos="bottom-end" aria-label="Switch color theme">${icons.sun}</button>
             <button type="button" class="icon-btn" id="cover-settings-btn" data-tooltip="Settings & Themes" data-tooltip-pos="bottom-end" aria-label="Settings and themes">${icons.settings}</button>
           </div>
         </div>
@@ -336,24 +339,24 @@ function bootstrapGame(mount: HTMLElement): void {
           <div class="seasonal-banner-left">
             <div class="seasonal-banner-art">${icons.artWinter}</div>
             <div class="seasonal-banner-copy">
-              <div class="seasonal-banner-kicker">${icons.snowflake}<span>Christmas Special · 4×6 Board</span></div>
+              <div class="seasonal-banner-kicker">${icons.snowflake}<span>Seasonal Event · 4×6 Holiday Board</span></div>
               <div class="seasonal-banner-title">Winter Hearth</div>
-              <div class="seasonal-banner-desc">12 holiday letterpress motifs with gently falling snow</div>
+              <div class="seasonal-banner-desc">12 festive motifs with snowfall — play anytime</div>
             </div>
           </div>
-          <span class="seasonal-banner-cta">Play Holiday Board →</span>
+          <span class="seasonal-banner-cta">Play Holiday →</span>
         </button>
 
-        <!-- 6 Equal Standalone Games Grid (3x2 on Wide Desktop, 2x3 Tablet, 1-col Mobile) -->
+        <!-- 6 Equal Modern Bento Game Cards -->
         <div class="hub-games-grid hub-six-games" id="hub-games-grid">
           <!-- Game 1: Pairs -->
-          <div class="game-card standalone-card">
+          <div class="game-card standalone-card" data-accent="indigo">
             <div class="standalone-art-banner">${icons.artPairs}</div>
             <div class="game-card-head">
               <div class="game-card-title">Pairs</div>
               <span class="game-badge accent">Pattern Memory</span>
             </div>
-            <div class="game-card-desc">Flip one ceramic tile at a time to uncover matching motifs across handcrafted suites.</div>
+            <div class="game-card-desc">Single-glance tile matching across 16 custom suites.</div>
 
             <div class="cover-diff-wrap compact-diff" id="cover-diff-wrap">
               <div class="diff-tabs" role="radiogroup" aria-label="Select difficulty">
@@ -375,70 +378,70 @@ function bootstrapGame(mount: HTMLElement): void {
           </div>
 
           <!-- Game 2: Kiln Cross -->
-          <div class="game-card standalone-card">
+          <div class="game-card standalone-card" data-accent="emerald">
             <div class="standalone-art-banner">${icons.artKilnCross}</div>
             <div class="game-card-head">
               <div class="game-card-title">Kiln Cross</div>
               <span class="game-badge accent tabular" id="hub-kilncross-best">Word Swap</span>
             </div>
-            <div class="game-card-desc">Swap 21 interlocking ceramic letter tiles into 6 words with 2× gold intersections and Recall Flip memory tiles.</div>
-            <div class="standalone-meta-note">Daily + Endless · 15 swaps · letter scores</div>
+            <div class="game-card-desc">Swap 21 letters into 6 intersecting words with Recall Flip.</div>
+            <div class="standalone-meta-note">Daily + Endless · 15 swaps</div>
             <div class="standalone-card-footer">
               <button type="button" class="pill-btn primary standalone-play-btn" id="cover-kilncross-btn">Play Kiln Cross</button>
             </div>
           </div>
 
           <!-- Game 3: Glaze Cascade -->
-          <div class="game-card standalone-card">
+          <div class="game-card standalone-card" data-accent="rose">
             <div class="standalone-art-banner">${icons.artGlazeCascade}</div>
             <div class="game-card-head">
               <div class="game-card-title">Glaze Cascade</div>
-              <span class="game-badge accent tabular" id="hub-cascade-best">Match-3 Cascade</span>
+              <span class="game-badge accent tabular" id="hub-cascade-best">Match-3</span>
             </div>
-            <div class="game-card-desc">Swap ceramic motifs to clear frosted sockets with Line, 3×3 Burst, and Wild Seal combos plus 3× Recall Gold tiles.</div>
-            <div class="standalone-meta-note">Swipe or tap · cascading combos · endless levels</div>
+            <div class="game-card-desc">Shatter gems, clear frost, and chain 3× Recall combos.</div>
+            <div class="standalone-meta-note">Line · 3×3 Burst · Wild Seal</div>
             <div class="standalone-card-footer">
-              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-cascade-btn">Play Glaze Cascade</button>
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-cascade-btn">Play Cascade</button>
             </div>
           </div>
 
           <!-- Game 4: Lantern Maze -->
-          <div class="game-card standalone-card">
+          <div class="game-card standalone-card" data-accent="teal">
             <div class="standalone-art-banner">${icons.artLanternMaze}</div>
             <div class="game-card-head">
               <div class="game-card-title">Lantern Maze</div>
               <span class="game-badge accent tabular" id="hub-maze-best">Labyrinth</span>
             </div>
-            <div class="game-card-desc">Hunt Brass Keys, manage Lantern Oil, and warp through Portals inside 3D-lit ceramic labyrinths.</div>
-            <div class="standalone-meta-note">Keys · Oil limit · Portals · 7×7 to 15×15</div>
+            <div class="game-card-desc">Collect Brass Keys, manage Oil, and warp through Portals.</div>
+            <div class="standalone-meta-note">Fog of war · 7×7 to 15×15</div>
             <div class="standalone-card-footer">
-              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Lantern Maze</button>
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Maze</button>
             </div>
           </div>
 
           <!-- Game 5: Imprint -->
-          <div class="game-card standalone-card">
+          <div class="game-card standalone-card" data-accent="sky">
             <div class="standalone-art-banner">${icons.artImprint}</div>
             <div class="game-card-head">
               <div class="game-card-title">Imprint</div>
-              <span class="game-badge tabular" id="hub-imprint-best">Spatial Matrix</span>
+              <span class="game-badge accent tabular" id="hub-imprint-best">Matrix</span>
             </div>
-            <div class="game-card-desc">Memorize flashing gilded ceramic tiles on an expanding grid from 3×3 up to 6×6.</div>
-            <div class="standalone-meta-note">3 lives · endless escalating grids</div>
+            <div class="game-card-desc">Memorize flashing tiles across expanding 3×3 to 6×6 grids.</div>
+            <div class="standalone-meta-note">3 lives · endless levels</div>
             <div class="standalone-card-footer">
               <button type="button" class="pill-btn primary standalone-play-btn" id="cover-imprint-btn">Play Imprint</button>
             </div>
           </div>
 
-          <!-- Game 4: Echo -->
-          <div class="game-card standalone-card">
+          <!-- Game 6: Echo -->
+          <div class="game-card standalone-card" data-accent="mint">
             <div class="standalone-art-banner">${icons.artEcho}</div>
             <div class="game-card-head">
               <div class="game-card-title">Echo</div>
-              <span class="game-badge tabular" id="hub-echo-best">Chime Sequence</span>
+              <span class="game-badge accent tabular" id="hub-echo-best">Chimes</span>
             </div>
-            <div class="game-card-desc">Watch and listen to a growing pentatonic ceramic chime sequence, then repeat it back.</div>
-            <div class="standalone-meta-note">9-note ceramic chime pad · endless rounds</div>
+            <div class="game-card-desc">Watch and replay growing pentatonic synth chime orders.</div>
+            <div class="standalone-meta-note">9-note pad · endless rounds</div>
             <div class="standalone-card-footer">
               <button type="button" class="pill-btn primary standalone-play-btn" id="cover-echo-btn">Play Echo</button>
             </div>
@@ -478,6 +481,8 @@ function bootstrapGame(mount: HTMLElement): void {
     </div>
 
     <canvas class="snow-overlay" id="snow-overlay" aria-hidden="true"></canvas>
+    <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
+    <div class="achievement-banner" id="achievement-banner" role="status" aria-live="polite"></div>
 
     <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-panel">
@@ -557,8 +562,13 @@ function bootstrapGame(mount: HTMLElement): void {
   const hubEchoBest = document.getElementById('hub-echo-best')!;
   const hubGamesGrid = document.getElementById('hub-games-grid')!;
   const coverInstallBtn = document.getElementById('cover-install-btn')!;
+  const coverThemeBtn = document.getElementById('cover-theme-btn')!;
   const coverSettingsBtn = document.getElementById('cover-settings-btn')!;
   const coverDiffNote = document.getElementById('cover-diff-note')!;
+  const fxCanvas = document.getElementById('fx-canvas') as HTMLCanvasElement;
+  const achievementBanner = document.getElementById('achievement-banner')!;
+  const celebrations = new CelebrationEngine(fxCanvas, achievementBanner);
+  celebrations.setReducedMotion(data.settings.reducedMotion);
   const studioScreen = document.getElementById('studio-screen')!;
   const studioHomeBtn = document.getElementById('studio-home-btn')!;
   const studioTitle = document.getElementById('studio-title')!;
@@ -888,74 +898,74 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   > = {
     parchment: {
-      deskBg: '#F3EEE4',
-      deskVignette: 'rgba(130, 114, 92, 0.14)',
-      hudBg: '#F3EEE4',
-      hudSurface: '#ECE4D6',
-      hudCard: '#FCF9F3',
-      hudBorder: '#D9CEBC',
-      hudInk: '#1E2533',
-      hudMuted: '#646B78',
-      hudAccent: '#D6533C',
-      matchGold: '#C88A14',
-      coverScrim: 'rgba(243, 238, 228, 0.96)',
-      themeColor: '#F3EEE4',
+      deskBg: '#F6F8FB',
+      deskVignette: 'rgba(79, 70, 229, 0.06)',
+      hudBg: '#F6F8FB',
+      hudSurface: '#EDF2F7',
+      hudCard: '#FFFFFF',
+      hudBorder: '#E2E8F0',
+      hudInk: '#0F172A',
+      hudMuted: '#64748B',
+      hudAccent: '#4F46E5',
+      matchGold: '#F59E0B',
+      coverScrim: '#F6F8FB',
+      themeColor: '#F6F8FB',
     },
     cobalt: {
-      deskBg: '#1C2E4A',
-      deskVignette: 'rgba(8, 14, 26, 0.45)',
-      hudBg: '#1D304C',
-      hudSurface: '#243B5C',
-      hudCard: '#2B456B',
-      hudBorder: '#3C5982',
-      hudInk: '#FCF9F3',
-      hudMuted: '#B8C6DA',
-      hudAccent: '#E0644E',
-      matchGold: '#DDA333',
-      coverScrim: 'rgba(25, 42, 68, 0.95)',
-      themeColor: '#1D304C',
+      deskBg: '#0F1D3A',
+      deskVignette: 'rgba(14, 165, 233, 0.14)',
+      hudBg: '#0F1D3A',
+      hudSurface: '#16274B',
+      hudCard: '#1C315E',
+      hudBorder: 'rgba(148, 163, 184, 0.22)',
+      hudInk: '#F8FAFC',
+      hudMuted: '#94A3B8',
+      hudAccent: '#38BDF8',
+      matchGold: '#FBBF24',
+      coverScrim: '#0F1D3A',
+      themeColor: '#0F1D3A',
     },
     midnight: {
-      deskBg: '#16191F',
-      deskVignette: 'rgba(0, 0, 0, 0.42)',
-      hudBg: '#191D24',
-      hudSurface: '#212630',
-      hudCard: '#272D38',
-      hudBorder: '#373F4E',
-      hudInk: '#F0EDE6',
-      hudMuted: '#9EA6B4',
-      hudAccent: '#E07A5F',
-      matchGold: '#D9A441',
-      coverScrim: 'rgba(16, 19, 24, 0.95)',
-      themeColor: '#191D24',
+      deskBg: '#0B1120',
+      deskVignette: 'rgba(56, 189, 248, 0.1)',
+      hudBg: '#0B1120',
+      hudSurface: '#131C31',
+      hudCard: '#18233B',
+      hudBorder: 'rgba(148, 163, 184, 0.16)',
+      hudInk: '#F8FAFC',
+      hudMuted: '#94A3B8',
+      hudAccent: '#38BDF8',
+      matchGold: '#FBBF24',
+      coverScrim: '#0B1120',
+      themeColor: '#0B1120',
     },
     sage: {
-      deskBg: '#E6ECE5',
-      deskVignette: 'rgba(42, 68, 52, 0.14)',
-      hudBg: '#E6ECE5',
-      hudSurface: '#DAE3D9',
-      hudCard: '#F7FAF6',
-      hudBorder: '#C1CEC0',
-      hudInk: '#1C2B23',
-      hudMuted: '#55685E',
-      hudAccent: '#2E6A4E',
-      matchGold: '#C49228',
-      coverScrim: 'rgba(230, 236, 229, 0.96)',
-      themeColor: '#E6ECE5',
+      deskBg: '#F2F8F5',
+      deskVignette: 'rgba(16, 185, 129, 0.08)',
+      hudBg: '#F2F8F5',
+      hudSurface: '#E5F2EC',
+      hudCard: '#FFFFFF',
+      hudBorder: '#CBE3D7',
+      hudInk: '#0F291E',
+      hudMuted: '#4D7362',
+      hudAccent: '#10B981',
+      matchGold: '#F59E0B',
+      coverScrim: '#F2F8F5',
+      themeColor: '#F2F8F5',
     },
     christmas: {
-      deskBg: '#192D24',
-      deskVignette: 'rgba(8, 18, 13, 0.44)',
-      hudBg: '#192D24',
-      hudSurface: '#213A2F',
-      hudCard: '#264337',
-      hudBorder: '#37594A',
-      hudInk: '#F7F3EA',
-      hudMuted: '#B6C5BC',
-      hudAccent: '#E0534A',
-      matchGold: '#D69D26',
-      coverScrim: 'rgba(21, 38, 30, 0.95)',
-      themeColor: '#192D24',
+      deskBg: '#0B1F1B',
+      deskVignette: 'rgba(16, 185, 129, 0.14)',
+      hudBg: '#0B1F1B',
+      hudSurface: '#122B26',
+      hudCard: '#173630',
+      hudBorder: 'rgba(148, 210, 189, 0.2)',
+      hudInk: '#F8FAFC',
+      hudMuted: '#9BBDB2',
+      hudAccent: '#F43F5E',
+      matchGold: '#FBBF24',
+      coverScrim: '#0B1F1B',
+      themeColor: '#0B1F1B',
     },
   };
 
@@ -968,9 +978,24 @@ function bootstrapGame(mount: HTMLElement): void {
     return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
   }
 
+  function syncQuickThemeButton(): void {
+    const t = data.settings.colorTheme;
+    if (t === 'christmas') {
+      coverThemeBtn.innerHTML = icons.snowflake;
+      coverThemeBtn.setAttribute('data-tooltip', 'Theme: Nordic Frost');
+    } else if (t === 'midnight' || t === 'cobalt') {
+      coverThemeBtn.innerHTML = icons.moon;
+      coverThemeBtn.setAttribute('data-tooltip', 'Theme: Dark');
+    } else {
+      coverThemeBtn.innerHTML = icons.sun;
+      coverThemeBtn.setAttribute('data-tooltip', 'Theme: Light');
+    }
+  }
+
   function applyStagePalette(theme: StageTheme): void {
     const s = document.documentElement.style;
     const choice = data.settings.colorTheme;
+    syncQuickThemeButton();
     renderer.setSnowfallEnabled(Boolean(theme.snowfall) || choice === 'christmas');
     if (choice !== 'suite') {
       const o = COLOR_THEME_OVERRIDES[choice];
@@ -1371,6 +1396,30 @@ function bootstrapGame(mount: HTMLElement): void {
     } else if (outcome.kind === 'match') {
       renderer.triggerMatch(outcome.firstIndex, outcome.secondIndex, outcome.pigment);
       sound.playMatch(currentTheme.acoustics, outcome.streak);
+
+      // Fire crisp modern match burst at the matched tile's screen coordinates
+      const geom = renderer.getGeometry();
+      const canvasRect = canvas.getBoundingClientRect();
+      if (geom && geom.tiles[outcome.secondIndex]) {
+        const t2 = geom.tiles[outcome.secondIndex];
+        const pt = camera.worldToScreen(t2.cx, t2.cy);
+        const sx = canvasRect.left + pt.x;
+        const sy = canvasRect.top + pt.y;
+        celebrations.triggerMatchBurst(
+          sx,
+          sy,
+          [outcome.pigment, '#F59E0B', '#10B981', '#38BDF8'],
+          outcome.streak >= 3 ? 22 : 14,
+        );
+      }
+      if (!outcome.completed && (outcome.streak === 3 || outcome.streak === 5)) {
+        celebrations.showAchievement(
+          `${outcome.streak}× Match Streak`,
+          'Sharp memory — keep the chain going',
+          '#F59E0B',
+        );
+      }
+
       if (outcome.unsealedIndices.length > 0 && !outcome.completed) {
         showToast(
           outcome.unsealedIndices.length === 1 ? 'Wax seal broken' : 'Wax seals broken',
@@ -1379,8 +1428,15 @@ function bootstrapGame(mount: HTMLElement): void {
 
       if (outcome.completed) {
         const evalRes = evaluateRank(board.flips, board.pairCount);
+        let isNewBest = false;
         if (board.mode === 'atlas') {
-          recordAtlasCompletion(data, currentTheme.id, board.flips, board.elapsedMs, evalRes);
+          isNewBest = recordAtlasCompletion(
+            data,
+            currentTheme.id,
+            board.flips,
+            board.elapsedMs,
+            evalRes,
+          );
         } else if (board.mode === 'daily' && board.dateKey) {
           recordDailyCompletion(data, board.dateKey, board.flips, board.elapsedMs, evalRes);
         } else {
@@ -1388,6 +1444,14 @@ function bootstrapGame(mount: HTMLElement): void {
         }
         completionTimer = window.setTimeout(() => {
           sound.playComplete(currentTheme.acoustics);
+          celebrations.triggerVictoryBurst(['#4F46E5', '#F43F5E', '#F59E0B', '#10B981', '#38BDF8']);
+          if (evalRes.rank === 'Photographic') {
+            celebrations.showAchievement('Photographic Memory', 'Perfect minimum flips cleared', '#F59E0B');
+          } else if (board.mode === 'daily') {
+            celebrations.showAchievement('Daily Board Cleared', `${data.daily.currentStreak}-day streak`, '#10B981');
+          } else if (isNewBest) {
+            celebrations.showAchievement('New Personal Best', `${currentTheme.name} · ${board.flips} flips`, '#4F46E5');
+          }
           openCompletionModal();
         }, data.settings.reducedMotion ? 260 : 620);
       }
@@ -1477,6 +1541,7 @@ function bootstrapGame(mount: HTMLElement): void {
     const sharedHost = {
       data,
       sound,
+      celebrations,
       onPersist: () => {
         savePersistedData(data);
         syncHubBestBadges();
@@ -1673,6 +1738,7 @@ function bootstrapGame(mount: HTMLElement): void {
         sound.setHapticsEnabled(data.settings.hapticsEnabled);
         camera.setReducedMotion(data.settings.reducedMotion);
         renderer.setReducedMotion(data.settings.reducedMotion);
+        celebrations.setReducedMotion(data.settings.reducedMotion);
         syncSoundButton();
       },
       (difficulty) => {
@@ -1715,8 +1781,8 @@ function bootstrapGame(mount: HTMLElement): void {
     coverTitle.textContent = 'PUZZLE HUB';
     coverTagline.textContent =
       data.settings.colorTheme === 'christmas'
-        ? 'Winter Hearth Edition · 6 Tabletop Brain Games'
-        : 'Tactile Studio · 6 Tabletop Brain Games';
+        ? 'Nordic Frost Holiday · 6 Modern Brain Games'
+        : '6 Modern Brain Games';
     coverUsernameInput.value = data.playerName;
     syncHubBestBadges();
     syncDifficultyControls();
@@ -1774,6 +1840,26 @@ function bootstrapGame(mount: HTMLElement): void {
     openRulesModal(activeStudioGame ?? 'pairs');
   });
   studioSettingsBtn.addEventListener('click', openSettingsModal);
+  coverThemeBtn.addEventListener('click', () => {
+    const cycle: ColorTheme[] = ['parchment', 'midnight', 'christmas'];
+    const idx = cycle.indexOf(data.settings.colorTheme);
+    const next = cycle[(idx + 1) % cycle.length];
+    updateSettings(data, { colorTheme: next });
+    applyStagePalette(currentTheme);
+    const names: Record<ColorTheme, string> = {
+      parchment: 'Studio Light',
+      midnight: 'Obsidian Dark',
+      christmas: 'Nordic Frost · Holiday',
+      cobalt: 'Electric Cobalt',
+      sage: 'Mint Daylight',
+      suite: 'Suite Adaptive',
+    };
+    coverTagline.textContent =
+      next === 'christmas'
+        ? 'Nordic Frost Holiday · 6 Modern Brain Games'
+        : '6 Modern Brain Games';
+    showToast(`Theme: ${names[next]}`);
+  });
   coverSettingsBtn.addEventListener('click', () => {
     coverOpen = false;
     titleCover.classList.remove('open');
