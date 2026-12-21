@@ -3510,3 +3510,108 @@ kbd {
     opacity: 0;
   }
 }
+
+/* ============================================================================
+   6-GAME STUDIO GRID, 7-TAB RANKS & GAME #6 LANTERN MAZE
+   ============================================================================ */
+.hub-shell {
+  max-width: 960px;
+}
+
+.hub-six-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+@media (max-width: 860px) {
+  .hub-six-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .hub-six-games {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.lb-mode-tabs-7 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.lb-mode-tabs-7 .diff-tab {
+  padding: 6px 1px;
+  font-size: 10px;
+}
+
+.lm-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.lm-status {
+  min-height: 20px;
+  font-size: 12.5px;
+}
+
+.lm-canvas-frame {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--recess-shadow);
+}
+
+.lm-canvas {
+  display: block;
+  border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.lm-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.lm-dpad-mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lm-dir-btn {
+  width: 44px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  color: var(--hud-ink);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 2px 0 var(--bevel-bottom), var(--shadow-sm);
+  transition: transform 100ms var(--ease-spring), border-color 140ms ease;
+}
+
+.lm-dir-btn:hover {
+  border-color: var(--match-gold);
+}
+
+.lm-dir-btn:active {
+  transform: translateY(1.5px);
+}

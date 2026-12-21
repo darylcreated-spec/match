@@ -229,6 +229,7 @@ export interface PersistedData {
   echoBest: number;
   kilnCrossBest: number;
   glazeCascadeBest: number;
+  lanternMazeBest: number;
 }
 
 export interface GridOption {

@@ -24,7 +24,7 @@ export default defineConfig({
       manifest: {
         name: 'Puzzle Hub',
         short_name: 'Puzzle Hub',
-        description: '5 handcrafted tabletop brain games: Pairs, Kiln Cross, Glaze Cascade, Imprint, and Echo.',
+        description: '6 handcrafted tabletop brain games: Pairs, Kiln Cross, Glaze Cascade, Lantern Maze, Imprint, and Echo.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

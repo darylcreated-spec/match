@@ -124,9 +124,9 @@ const ogCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="
 
   <!-- Right: Editorial Typography -->
   <text x="514" y="264" fill="#FCF9F3" font-family="Georgia, 'Palatino Linotype', serif" font-size="78" font-weight="600" letter-spacing="-1">PUZZLE HUB</text>
-  <text x="518" y="328" fill="#DDA333" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600">5 Handcrafted Tabletop Brain Games</text>
+  <text x="518" y="328" fill="#DDA333" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600">6 Handcrafted Tabletop Brain Games</text>
   <line x1="518" y1="366" x2="1068" y2="366" stroke="#37594A" stroke-width="2"/>
-  <text x="518" y="416" fill="#C9D6CE" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="500">Pairs · Kiln Cross · Glaze Cascade · Imprint · Echo</text>
+  <text x="518" y="416" fill="#C9D6CE" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Pairs · Kiln Cross · Cascade · Maze · Imprint · Echo</text>
   <text x="518" y="474" fill="#E06D64" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="600">daryl.created@gmail.com</text>
 </svg>`;
 
@@ -166,7 +166,7 @@ function buildSplashSvg(w, h) {
 
   <!-- Editorial Wordmark & Subtitle -->
   <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25)}" text-anchor="middle" fill="#FCF9F3" font-family="Georgia, 'Palatino Linotype', serif" font-size="${titleSize}" font-weight="600" letter-spacing="1.5">PUZZLE HUB</text>
-  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25 + subSize * 1.7)}" text-anchor="middle" fill="rgba(221,163,51,0.9)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${subSize}" font-weight="600" letter-spacing="1">5 Tabletop Brain Games</text>
+  <text x="${cx}" y="${Math.round(iy + iconSize + titleSize * 1.25 + subSize * 1.7)}" text-anchor="middle" fill="rgba(221,163,51,0.9)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${subSize}" font-weight="600" letter-spacing="1">6 Tabletop Brain Games</text>
 
   <!-- Creator Contact Footer -->
   <text x="${cx}" y="${Math.round(h - unit * 0.11)}" text-anchor="middle" fill="rgba(252,249,243,0.78)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="${footSize}" font-weight="500">daryl.created@gmail.com</text>

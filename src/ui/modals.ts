@@ -577,7 +577,7 @@ export function buildFailedContent(
   return wrap;
 }
 
-export type RulesGameKey = 'pairs' | 'kilnCross' | 'glazeCascade' | 'imprint' | 'echo';
+export type RulesGameKey = 'pairs' | 'kilnCross' | 'glazeCascade' | 'lanternMaze' | 'imprint' | 'echo';
 
 export function buildRulesContent(game: RulesGameKey = 'pairs'): HTMLElement {
   const wrap = document.createElement('div');
@@ -606,6 +606,18 @@ export function buildRulesContent(game: RulesGameKey = 'pairs'): HTMLElement {
         <li><strong>Special Power Tiles:</strong> Match <strong>4</strong> for a <em>Line Clear</em> (sweeps an entire row or column), match an <strong>L or T</strong> shape for a <em>3×3 Burst</em>, or match <strong>5 in a row</strong> for a <em>Wild Seal</em> (swap it with any motif to clear every matching tile on the board).</li>
         <li><strong>Combo Swaps:</strong> Swapping two special tiles together triggers both powers at once.</li>
         <li><strong>3× Recall Gold Twist:</strong> At the start of each level, 3 tiles flash gilded <em>3×</em> for 3 seconds. Matching through a remembered Recall tile triples that cascade’s points and cracks an extra frosted socket.</li>
+      </ul>
+    `;
+    return wrap;
+  }
+
+  if (game === 'lanternMaze') {
+    wrap.innerHTML = `
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Guide your brass lantern token from the top-left entrance to the <strong>gilded Exit Gate</strong> in the bottom-right corner across escalating labyrinths (<em>7×7 → 15×15</em>).</li>
+        <li><strong>Controls:</strong> Swipe in any direction on the maze (glides cleanly to the next junction), tap any unobstructed corridor tile in your row or column, use the D-pad, or press <kbd>Arrows</kbd> / <kbd>WASD</kbd>.</li>
+        <li><strong>Lantern Fog Twist:</strong> When enabled, the whole labyrinth lights up for 3 seconds at the start before dimming into hearth shadow around your lantern—clearing in Lantern Fog earns <strong>+25 Bonus pts</strong>, and <em>Flare Peek (-10 pts)</em> re-lights the maze briefly anytime.</li>
+        <li><strong>Par &amp; Global Ranks:</strong> Fewer steps relative to Par earn higher efficiency bonuses; your run score posts automatically to the <em>Maze</em> Global Leaderboard.</li>
       </ul>
     `;
     return wrap;
@@ -927,7 +939,7 @@ export function buildSettingsContent(
   return wrap;
 }
 
-export type LeaderboardTab = 'atlas' | 'daily' | 'mosaic' | 'glaze_flip' | 'imprint' | 'echo';
+export type LeaderboardTab = 'atlas' | 'daily' | 'mosaic' | 'glaze_flip' | 'maze' | 'imprint' | 'echo';
 
 export function buildLeaderboardContent(
   initial: { mode: LeaderboardTab; stageId: number; difficulty: Difficulty },
@@ -993,14 +1005,15 @@ export function buildLeaderboardContent(
   userBar.append(userRow, userHint);
   wrap.appendChild(userBar);
 
-  // Top filter bar: Daily / Stages / Kiln Cross / Cascade / Imprint / Echo
+  // Top filter bar: Daily / Stages / Words / Cascade / Maze / Imprint / Echo
   const modeBar = document.createElement('div');
-  modeBar.className = 'lb-mode-tabs lb-mode-tabs-6';
+  modeBar.className = 'lb-mode-tabs lb-mode-tabs-7';
   modeBar.innerHTML = `
     <button type="button" class="diff-tab${mode === 'daily' ? ' active' : ''}" data-lb-mode="daily">Daily</button>
     <button type="button" class="diff-tab${mode === 'atlas' ? ' active' : ''}" data-lb-mode="atlas">Stages</button>
     <button type="button" class="diff-tab${mode === 'mosaic' ? ' active' : ''}" data-lb-mode="mosaic">Words</button>
     <button type="button" class="diff-tab${mode === 'glaze_flip' ? ' active' : ''}" data-lb-mode="glaze_flip">Cascade</button>
+    <button type="button" class="diff-tab${mode === 'maze' ? ' active' : ''}" data-lb-mode="maze">Maze</button>
     <button type="button" class="diff-tab${mode === 'imprint' ? ' active' : ''}" data-lb-mode="imprint">Imprint</button>
     <button type="button" class="diff-tab${mode === 'echo' ? ' active' : ''}" data-lb-mode="echo">Echo</button>
   `;
@@ -1041,6 +1054,74 @@ export function buildLeaderboardContent(
   async function load(): Promise<void> {
     const token = ++reqToken;
     listWrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
+
+    if (mode === 'maze') {
+      const mRes = await fetchLeaderboard({
+        mode: 'atlas',
+        stageId: 99,
+        difficulty: 'easy',
+        limit: 50,
+      });
+      if (token !== reqToken) return;
+      if (mRes.status === 'unconfigured') {
+        listWrap.innerHTML = '<div class="lb-empty">Database not connected yet.</div>';
+        return;
+      }
+      if (mRes.status === 'offline') {
+        listWrap.innerHTML = '<div class="lb-empty">Offline — reconnect to view global rankings.</div>';
+        return;
+      }
+      if (mRes.status === 'error') {
+        listWrap.innerHTML = `<div class="lb-empty">${mRes.message}</div>`;
+        return;
+      }
+      if (mRes.entries.length === 0) {
+        listWrap.innerHTML = '<div class="lb-empty">No Lantern Maze scores posted yet. Reach the exit to claim #1.</div>';
+        return;
+      }
+      const me = activeName.trim().toLowerCase();
+      const table = document.createElement('table');
+      table.className = 'lb-table';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th class="lb-col-rank">#</th>
+            <th>Player</th>
+            <th class="lb-col-num">Score</th>
+            <th class="lb-col-num">Time</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+      const tbody = table.querySelector('tbody')!;
+      mRes.entries.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        if (me && entry.player_name.trim().toLowerCase() === me) {
+          tr.className = 'lb-row-me';
+        }
+        const rankCell = document.createElement('td');
+        rankCell.className = 'lb-col-rank tabular';
+        rankCell.textContent = String(idx + 1);
+
+        const nameCell = document.createElement('td');
+        nameCell.className = 'lb-col-name';
+        nameCell.textContent = entry.player_name;
+
+        const scoreCell = document.createElement('td');
+        scoreCell.className = 'lb-col-num tabular';
+        scoreCell.textContent = String(Math.max(1, 500 - entry.flips));
+
+        const timeCell = document.createElement('td');
+        timeCell.className = 'lb-col-num tabular';
+        timeCell.textContent = formatTime(entry.time_ms);
+
+        tr.append(rankCell, nameCell, scoreCell, timeCell);
+        tbody.appendChild(tr);
+      });
+      listWrap.innerHTML = '';
+      listWrap.appendChild(table);
+      return;
+    }
 
     if (mode === 'imprint' || mode === 'echo' || mode === 'mosaic' || mode === 'glaze_flip') {
       const bRes = await fetchBrainGameLeaderboard(mode as BrainGameId, 50);

@@ -60,6 +60,7 @@ import {
 import { buildBrainGamesView } from './ui/brainGames';
 import { buildKilnCrossView } from './ui/kilnCrossView';
 import { buildGlazeCascadeView } from './ui/glazeCascadeView';
+import { buildLanternMazeView } from './ui/lanternMazeView';
 import { renderStageGallery } from './ui/gallery';
 
 const root = document.getElementById('app')!;
@@ -304,7 +305,7 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
             <div class="hub-brand-text">
               <h2 class="hub-title" id="cover-title">PUZZLE HUB</h2>
-              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 5 Tabletop Brain Games</p>
+              <p class="hub-subtitle" id="cover-tagline">Winter Hearth Edition · 6 Tabletop Brain Games</p>
             </div>
           </div>
           <div class="hub-header-right">
@@ -343,8 +344,8 @@ function bootstrapGame(mount: HTMLElement): void {
           <span class="seasonal-banner-cta">Play Holiday Board →</span>
         </button>
 
-        <!-- 4 Equal Standalone Games Grid (2x2 on Desktop, 1-col on Mobile) -->
-        <div class="hub-games-grid hub-four-games" id="hub-games-grid">
+        <!-- 6 Equal Standalone Games Grid (3x2 on Wide Desktop, 2x3 Tablet, 1-col Mobile) -->
+        <div class="hub-games-grid hub-six-games" id="hub-games-grid">
           <!-- Game 1: Pairs -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artPairs}</div>
@@ -401,7 +402,21 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
 
-          <!-- Game 4: Imprint -->
+          <!-- Game 4: Lantern Maze -->
+          <div class="game-card standalone-card">
+            <div class="standalone-art-banner">${icons.artLanternMaze}</div>
+            <div class="game-card-head">
+              <div class="game-card-title">Lantern Maze</div>
+              <span class="game-badge accent tabular" id="hub-maze-best">Labyrinth</span>
+            </div>
+            <div class="game-card-desc">Navigate carved ceramic labyrinths from entrance to gilded exit with optional Lantern Fog memory mode.</div>
+            <div class="standalone-meta-note">Swipe, tap, or arrows · 7×7 to 15×15</div>
+            <div class="standalone-card-footer">
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Lantern Maze</button>
+            </div>
+          </div>
+
+          <!-- Game 5: Imprint -->
           <div class="game-card standalone-card">
             <div class="standalone-art-banner">${icons.artImprint}</div>
             <div class="game-card-head">
@@ -532,10 +547,12 @@ function bootstrapGame(mount: HTMLElement): void {
   const coverLbBtn = document.getElementById('cover-lb-btn')!;
   const coverKilnCrossBtn = document.getElementById('cover-kilncross-btn')!;
   const coverCascadeBtn = document.getElementById('cover-cascade-btn')!;
+  const coverMazeBtn = document.getElementById('cover-maze-btn')!;
   const coverImprintBtn = document.getElementById('cover-imprint-btn')!;
   const coverEchoBtn = document.getElementById('cover-echo-btn')!;
   const hubKilnCrossBest = document.getElementById('hub-kilncross-best')!;
   const hubCascadeBest = document.getElementById('hub-cascade-best')!;
+  const hubMazeBest = document.getElementById('hub-maze-best')!;
   const hubImprintBest = document.getElementById('hub-imprint-best')!;
   const hubEchoBest = document.getElementById('hub-echo-best')!;
   const hubGamesGrid = document.getElementById('hub-games-grid')!;
@@ -553,7 +570,7 @@ function bootstrapGame(mount: HTMLElement): void {
   const studioStageInner = document.getElementById('studio-stage-inner')!;
   const snowOverlay = document.getElementById('snow-overlay') as HTMLCanvasElement;
   const snowCtx = snowOverlay.getContext('2d');
-  let activeStudioGame: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade' | null = null;
+  let activeStudioGame: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade' | 'lanternMaze' | null = null;
   let studioCleanup: (() => void) | null = null;
 
   // Lightweight app-wide holiday snow particles for Home Screen & Standalone Games
@@ -616,6 +633,8 @@ function bootstrapGame(mount: HTMLElement): void {
       data.kilnCrossBest > 0 ? `Best · ${data.kilnCrossBest} pts` : 'Word Swap';
     hubCascadeBest.textContent =
       data.glazeCascadeBest > 0 ? `Best · ${data.glazeCascadeBest} pts` : 'Match-3 Cascade';
+    hubMazeBest.textContent =
+      data.lanternMazeBest > 0 ? `Best · ${data.lanternMazeBest} pts` : 'Labyrinth';
     hubImprintBest.textContent =
       data.imprintBest > 0 ? `Best · Lv ${data.imprintBest}` : 'Spatial Matrix';
     hubEchoBest.textContent =
@@ -1423,7 +1442,9 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   }
 
-  function openStudioGame(game: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade'): void {
+  function openStudioGame(
+    game: 'imprint' | 'echo' | 'kilnCross' | 'glazeCascade' | 'lanternMaze',
+  ): void {
     if (modalOpen) closeModal();
     if (studioCleanup) {
       studioCleanup();
@@ -1437,17 +1458,21 @@ function bootstrapGame(mount: HTMLElement): void {
         ? 'Kiln Cross'
         : game === 'glazeCascade'
           ? 'Glaze Cascade'
-          : game === 'imprint'
-            ? 'Imprint'
-            : 'Echo';
+          : game === 'lanternMaze'
+            ? 'Lantern Maze'
+            : game === 'imprint'
+              ? 'Imprint'
+              : 'Echo';
     studioSubtitle.textContent =
       game === 'kilnCross'
         ? 'Interlocking Ceramic Word Swap'
         : game === 'glazeCascade'
           ? 'Match-3 Ceramic Cascade'
-          : game === 'imprint'
-            ? 'Spatial Memory Matrix'
-            : 'Ceramic Chime Sequence';
+          : game === 'lanternMaze'
+            ? 'Carved Ceramic Labyrinth'
+            : game === 'imprint'
+              ? 'Spatial Memory Matrix'
+              : 'Ceramic Chime Sequence';
 
     const sharedHost = {
       data,
@@ -1465,6 +1490,9 @@ function bootstrapGame(mount: HTMLElement): void {
       onOpenRanks: (gameId: 'imprint' | 'echo' | 'glaze_flip' | 'mosaic') => {
         openLeaderboardModal({ mode: gameId });
       },
+      onOpenMazeRanks: () => {
+        openLeaderboardModal({ mode: 'maze' });
+      },
     };
 
     const view =
@@ -1472,7 +1500,9 @@ function bootstrapGame(mount: HTMLElement): void {
         ? buildKilnCrossView(sharedHost)
         : game === 'glazeCascade'
           ? buildGlazeCascadeView(sharedHost)
-          : buildBrainGamesView(sharedHost, game, true);
+          : game === 'lanternMaze'
+            ? buildLanternMazeView(sharedHost)
+            : buildBrainGamesView(sharedHost, game, true);
 
     studioStageInner.innerHTML = '';
     studioStageInner.appendChild(view.element);
@@ -1591,6 +1621,7 @@ function bootstrapGame(mount: HTMLElement): void {
       pairs: 'How to Play · Pairs',
       kilnCross: 'How to Play · Kiln Cross',
       glazeCascade: 'How to Play · Glaze Cascade',
+      lanternMaze: 'How to Play · Lantern Maze',
       imprint: 'How to Play · Imprint',
       echo: 'How to Play · Echo',
     };
@@ -1684,8 +1715,8 @@ function bootstrapGame(mount: HTMLElement): void {
     coverTitle.textContent = 'PUZZLE HUB';
     coverTagline.textContent =
       data.settings.colorTheme === 'christmas'
-        ? 'Winter Hearth Edition · 5 Tabletop Brain Games'
-        : 'Tactile Studio · 5 Tabletop Brain Games';
+        ? 'Winter Hearth Edition · 6 Tabletop Brain Games'
+        : 'Tactile Studio · 6 Tabletop Brain Games';
     coverUsernameInput.value = data.playerName;
     syncHubBestBadges();
     syncDifficultyControls();
@@ -1715,9 +1746,11 @@ function bootstrapGame(mount: HTMLElement): void {
         ? 'mosaic'
         : activeStudioGame === 'glazeCascade'
           ? 'glaze_flip'
-          : activeStudioGame === 'echo'
-            ? 'echo'
-            : 'imprint';
+          : activeStudioGame === 'lanternMaze'
+            ? 'maze'
+            : activeStudioGame === 'echo'
+              ? 'echo'
+              : 'imprint';
     openLeaderboardModal({ mode: tab });
   });
   studioSoundBtn.addEventListener('click', () => {
@@ -1863,6 +1896,13 @@ function bootstrapGame(mount: HTMLElement): void {
     sound.unlock();
     void enterMobileFullscreen();
     openStudioGame('glazeCascade');
+  });
+  coverMazeBtn.addEventListener('click', () => {
+    pendingLinkChallenge = null;
+    clearChallengeUrlParam();
+    sound.unlock();
+    void enterMobileFullscreen();
+    openStudioGame('lanternMaze');
   });
   coverImprintBtn.addEventListener('click', () => {
     pendingLinkChallenge = null;

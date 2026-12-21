@@ -141,4 +141,14 @@ export const icons = {
       <path d="M4.5 14.8 H34" stroke="#F6D169" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
     </g>
   </svg>`,
+  artLanternMaze: `<svg class="hub-art" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+    <rect x="6" y="4" width="52" height="40" rx="9" fill="#162920"/>
+    <g stroke="#E8DFCF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="14" y="10" width="36" height="28" rx="3" stroke-opacity="0.75"/>
+      <path d="M23 10 V24 H32 V17 H41 V30"/>
+      <path d="M14 24 H20 M32 38 V30 H41"/>
+    </g>
+    <circle cx="18.5" cy="15" r="3" fill="#E0534A" stroke="#F6D169" stroke-width="1.3"/>
+    <path d="M45.5 31 L48 33.5 L45.5 36 L43 33.5 Z" fill="#DDA333"/>
+  </svg>`,
 };

@@ -14,6 +14,13 @@ import {
   hasAnyValidMove,
   performCascadeSwap,
 } from '../src/game/glazeCascade';
+import {
+  canStep,
+  computeShortestPathSteps,
+  createLanternMazeState,
+  moveMazePlayer,
+  type Dir,
+} from '../src/game/lanternMaze';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -337,5 +344,26 @@ describe('Glaze Cascade Match-3 Engine', () => {
       }
     }
     expect(swapped).toBe(true);
+  });
+});
+
+describe('Lantern Maze Procedural Labyrinth & BFS Solver', () => {
+  it('generates guaranteed-solvable labyrinths across escalating sizes and enforces walls', () => {
+    for (const lvl of [1, 3, 5, 8, 11]) {
+      const m = createLanternMazeState({ level: lvl, lanternFog: true, seed: 1000 + lvl });
+      const shortest = computeShortestPathSteps(m.cells, m.size, m.exitR, m.exitC);
+      expect(shortest).toBeGreaterThanOrEqual(m.size * 2 - 2);
+      expect(m.parSteps).toBe(shortest);
+    }
+
+    const state = createLanternMazeState({ level: 1, lanternFog: true, seed: 4242 });
+    const openDir = (['E', 'S'] as Dir[]).find((d) => canStep(state, d))!;
+    expect(openDir).toBeDefined();
+    const res = moveMazePlayer(state, openDir, false);
+    expect(res.moved).toBe(true);
+    expect(state.steps).toBe(1);
+    // North from (0,0) is always an outer wall
+    const blocked = moveMazePlayer(createLanternMazeState({ level: 1, seed: 4242 }), 'N', false);
+    expect(blocked.moved).toBe(false);
   });
 });
