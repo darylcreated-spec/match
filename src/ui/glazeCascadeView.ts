@@ -269,6 +269,33 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
     }, 2800);
   }
 
+  function spawnFloatingScore(indices: number[], text: string, isGold: boolean): void {
+    const stageRect = boardStage.getBoundingClientRect();
+    const tiles = gridEl.querySelectorAll<HTMLButtonElement>('.gc-tile');
+    if (stageRect.width === 0 || indices.length === 0) return;
+
+    let sumX = 0;
+    let sumY = 0;
+    let count = 0;
+    for (const idx of indices) {
+      const el = tiles[idx];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      sumX += r.left - stageRect.left + r.width / 2;
+      sumY += r.top - stageRect.top + r.height / 2;
+      count++;
+    }
+    if (count === 0) return;
+
+    const pop = document.createElement('div');
+    pop.className = `gc-float-score${isGold ? ' gold' : ''}`;
+    pop.textContent = text;
+    pop.style.left = `${(sumX / count).toFixed(1)}px`;
+    pop.style.top = `${(sumY / count).toFixed(1)}px`;
+    shardLayer.appendChild(pop);
+    scheduleAnim(() => pop.remove(), 760);
+  }
+
   function spawnShatterShards(indices: number[], boardSnapshot: CascadeCell[]): void {
     const stageRect = boardStage.getBoundingClientRect();
     const tiles = gridEl.querySelectorAll<HTMLButtonElement>('.gc-tile');
@@ -390,14 +417,27 @@ export function buildGlazeCascadeView(host: GlazeCascadeHost): GlazeCascadeView 
         matchedSet: clearedSet,
       });
 
-      // Phase 2: Shatter matched ceramic tiles & spray glaze shards
+      // Phase 2: Shatter matched ceramic tiles & spray glaze shards + floating score
       scheduleAnim(() => {
-        host.sound.playMatch(CASCADE_ACOUSTICS, Math.min(8, step.combo));
+        host.sound.playShatter(step.combo, step.recallHits > 0);
         render(stepMsg, {
           boardOverride: step.beforeBoard,
           shatteringSet: clearedSet,
         });
         spawnShatterShards(step.clearedIndices, step.beforeBoard);
+        const popLabel =
+          step.recallHits > 0
+            ? `3× Recall +${step.stepPoints}`
+            : step.combo >= 2
+              ? `${step.combo}× +${step.stepPoints}`
+              : `+${step.stepPoints}`;
+        spawnFloatingScore(step.clearedIndices, popLabel, step.recallHits > 0 || step.combo >= 2);
+
+        if (step.clearedIndices.length >= 4 || step.recallHits > 0) {
+          boardStage.classList.remove('gc-impact');
+          void boardStage.offsetWidth;
+          boardStage.classList.add('gc-impact');
+        }
 
         // Phase 3: Gravity drop & refill into cleared sockets
         scheduleAnim(() => {

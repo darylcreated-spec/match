@@ -347,22 +347,27 @@ describe('Glaze Cascade Match-3 Engine', () => {
   });
 });
 
-describe('Lantern Maze Procedural Labyrinth & BFS Solver', () => {
-  it('generates guaranteed-solvable labyrinths across escalating sizes and enforces walls', () => {
-    for (const lvl of [1, 3, 5, 8, 11]) {
+describe('Lantern Maze Procedural Labyrinth, Keys, Portals & Oil Solver', () => {
+  it('generates guaranteed-solvable labyrinths with Brass Keys, Oil budget, and Portals', () => {
+    for (const lvl of [1, 2, 3, 5, 8, 11]) {
       const m = createLanternMazeState({ level: lvl, lanternFog: true, seed: 1000 + lvl });
       const shortest = computeShortestPathSteps(m.cells, m.size, m.exitR, m.exitC);
       expect(shortest).toBeGreaterThanOrEqual(m.size * 2 - 2);
-      expect(m.parSteps).toBe(shortest);
+      expect(m.parSteps).toBeGreaterThanOrEqual(shortest);
+      expect(m.keysTotal).toBe(lvl === 1 ? 1 : lvl <= 4 ? 2 : 3);
+      expect(m.maxOil).toBeGreaterThan(m.parSteps);
+      if (lvl >= 2) expect(m.oilFlasks.size).toBeGreaterThanOrEqual(1);
+      if (lvl >= 3) expect(m.portals).not.toBeNull();
     }
 
     const state = createLanternMazeState({ level: 1, lanternFog: true, seed: 4242 });
+    const prevOil = state.oilLeft;
     const openDir = (['E', 'S'] as Dir[]).find((d) => canStep(state, d))!;
     expect(openDir).toBeDefined();
     const res = moveMazePlayer(state, openDir, false);
     expect(res.moved).toBe(true);
     expect(state.steps).toBe(1);
-    // North from (0,0) is always an outer wall
+    expect(state.oilLeft).toBe(prevOil - 1);
     const blocked = moveMazePlayer(createLanternMazeState({ level: 1, seed: 4242 }), 'N', false);
     expect(blocked.moved).toBe(false);
   });

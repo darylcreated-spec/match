@@ -2985,14 +2985,15 @@ kbd {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 20px 16px 28px;
+  padding: 18px 16px 26px;
 }
 
 .studio-stage-inner {
   width: 100%;
   max-width: 440px;
+  margin: auto 0;
   padding: 20px 20px 22px;
   border-radius: 22px;
   background: var(--hud-card);
@@ -3614,4 +3615,204 @@ kbd {
 
 .lm-dir-btn:active {
   transform: translateY(1.5px);
+}
+
+/* ============================================================================
+   FLAGSHIP STUDIO MATERIALITY, LIGHTING, SHEEN & GAME JUICE
+   ============================================================================ */
+/* Subtle stoneware/linen paper micro-grain across the entire studio */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 64;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Warm top-left candlelight ambience + staggered Hub card entrance */
+.title-cover.open .standalone-card {
+  animation: hubCardRise 360ms var(--ease-spring) backwards;
+}
+
+.title-cover.open .standalone-card:nth-child(1) { animation-delay: 20ms; }
+.title-cover.open .standalone-card:nth-child(2) { animation-delay: 55ms; }
+.title-cover.open .standalone-card:nth-child(3) { animation-delay: 90ms; }
+.title-cover.open .standalone-card:nth-child(4) { animation-delay: 125ms; }
+.title-cover.open .standalone-card:nth-child(5) { animation-delay: 160ms; }
+.title-cover.open .standalone-card:nth-child(6) { animation-delay: 195ms; }
+
+@keyframes hubCardRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Specular brass sheen sweep on Hub cards & holiday banner */
+.standalone-card,
+.seasonal-banner {
+  overflow: hidden;
+}
+
+.standalone-card::before,
+.seasonal-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 248, 224, 0.09) 50%, transparent 72%);
+  transform: translateX(-115%);
+  transition: transform 520ms var(--ease-spring);
+  pointer-events: none;
+}
+
+.standalone-card:hover::before,
+.seasonal-banner:hover::before {
+  transform: translateX(115%);
+}
+
+.standalone-card {
+  transition: transform 180ms var(--ease-spring), border-color 180ms ease, box-shadow 200ms ease;
+}
+
+.standalone-card:hover {
+  transform: translateY(-3px);
+  box-shadow: inset 0 1px 0 var(--bevel-top), 0 12px 28px rgba(10, 18, 14, 0.28);
+}
+
+/* Glaze Cascade Floating Score Popups & Impact Micro-Bump */
+.gc-float-score {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 34, 28, 0.92);
+  border: 1px solid rgba(252, 249, 243, 0.35);
+  color: #fcf9f3;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: gcFloatUp 740ms var(--ease-spring) forwards;
+  pointer-events: none;
+}
+
+.gc-float-score.gold {
+  background: #d69d26;
+  color: #1a160c;
+  border-color: #f6d169;
+  font-size: 13px;
+}
+
+@keyframes gcFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.72);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -65%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -175%) scale(0.96);
+  }
+}
+
+.gc-board-stage.gc-impact {
+  animation: gcBoardBump 210ms var(--ease-spring);
+}
+
+@keyframes gcBoardBump {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.016); }
+}
+
+.gc-tile.special-lineH,
+.gc-tile.special-lineV,
+.gc-tile.special-burst,
+.gc-tile.special-prism {
+  box-shadow: inset 0 0 0 1.5px rgba(246, 209, 105, 0.72), 0 0 10px rgba(246, 209, 105, 0.28), 0 2.5px 0 rgba(0, 0, 0, 0.36);
+}
+
+/* Kiln Cross 3D Tile Swap & Emerald Lock Pulse */
+.kc-tile.kc-swapped {
+  animation: kcFlipSwap 220ms var(--ease-spring);
+}
+
+@keyframes kcFlipSwap {
+  0% { transform: perspective(220px) rotateY(75deg) scale(0.92); }
+  100% { transform: perspective(220px) rotateY(0deg) scale(1); }
+}
+
+.kc-tile.kc-just-locked {
+  animation: kcLockPulse 340ms var(--ease-spring);
+}
+
+@keyframes kcLockPulse {
+  0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(47, 132, 95, 0.7); }
+  55% { transform: scale(1.09); box-shadow: 0 0 0 8px rgba(47, 132, 95, 0); }
+  100% { transform: scale(1); }
+}
+
+/* Imprint & Echo Chime Ripple Glow */
+.bg-tile.lit {
+  animation: bgChimePulse 320ms var(--ease-spring);
+}
+
+@keyframes bgChimePulse {
+  0% { transform: scale(0.94); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* Lantern Maze Legend Dots */
+.lm-legend {
+  gap: 8px 12px;
+}
+
+.lm-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.lm-dot.key {
+  background: #f6d169;
+  box-shadow: 0 0 5px rgba(246, 209, 105, 0.65);
+}
+
+.lm-dot.oil {
+  background: #eb9b34;
+}
+
+.lm-dot.portal {
+  background: #62c2be;
+  box-shadow: 0 0 5px rgba(98, 194, 190, 0.65);
+}
+
+.lm-dot.exit {
+  background: #e0534a;
+  border: 1.5px solid #f6d169;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-cover.open .standalone-card,
+  .gc-float-score,
+  .gc-board-stage.gc-impact,
+  .kc-tile.kc-swapped,
+  .kc-tile.kc-just-locked,
+  .bg-tile.lit,
+  .gc-tile.gc-shatter,
+  .gc-tile.gc-drop,
+  .gc-shard {
+    animation: none !important;
+  }
 }

@@ -49,6 +49,8 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
   let endlessIdx = 0;
   let state: KilnCrossState;
   let peekTimer: number | null = null;
+  let recentSwapped = new Set<number>();
+  let recentLocked = new Set<number>();
 
   const clearPeekTimer = () => {
     if (peekTimer !== null) {
@@ -264,8 +266,13 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
       return;
     }
 
-    const res = swapKilnTiles(state, state.selectedIdx, idx);
+    const prevRecallBonus = state.recallBonusCount;
+    const prevA = state.selectedIdx;
+    const res = swapKilnTiles(state, prevA, idx);
     if (!res.swapped) return;
+
+    recentSwapped = new Set([prevA, idx]);
+    recentLocked = new Set(res.newlyLocked);
 
     if (res.solved) {
       host.sound.playComplete(KILN_ACOUSTICS);
@@ -278,6 +285,9 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
       renderPostScore(finalScore);
     } else if (res.failed) {
       host.sound.playMismatch(KILN_ACOUSTICS);
+      render();
+    } else if (state.recallBonusCount > prevRecallBonus) {
+      host.sound.playKeyPickup();
       render();
     } else if (res.newlyLocked.length > 0) {
       host.sound.playMatch(KILN_ACOUSTICS, res.newlyLocked.length);
@@ -328,8 +338,13 @@ export function buildKilnCrossView(host: KilnCrossHost): KilnCrossView {
       const isSelected = state.selectedIdx === i;
 
       const btn = document.createElement('button');
+      const animCls = recentLocked.has(i)
+        ? ' kc-just-locked'
+        : recentSwapped.has(i)
+          ? ' kc-swapped'
+          : '';
       btn.type = 'button';
-      btn.className = `kc-tile ${fb}${isHidden ? ' hidden-face' : ''}${isSelected ? ' selected' : ''}${isGold ? ' gold-socket' : ''}`;
+      btn.className = `kc-tile ${fb}${isHidden ? ' hidden-face' : ''}${isSelected ? ' selected' : ''}${isGold ? ' gold-socket' : ''}${animCls}`;
       btn.disabled = state.completed || state.failed || fb === 'correct';
       btn.setAttribute(
         'aria-label',

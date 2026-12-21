@@ -614,10 +614,10 @@ export function buildRulesContent(game: RulesGameKey = 'pairs'): HTMLElement {
   if (game === 'lanternMaze') {
     wrap.innerHTML = `
       <ul class="rules-list">
-        <li><strong>Goal:</strong> Guide your brass lantern token from the top-left entrance to the <strong>gilded Exit Gate</strong> in the bottom-right corner across escalating labyrinths (<em>7×7 → 15×15</em>).</li>
+        <li><strong>Goal:</strong> Hunt down every <strong>Brass Key</strong> hidden inside the carved stone labyrinth to unlock the crimson <strong>Exit Gate</strong>, then reach the exit before your <strong>Lantern Oil</strong> runs out (<em>7×7 → 15×15</em>).</li>
         <li><strong>Controls:</strong> Swipe in any direction on the maze (glides cleanly to the next junction), tap any unobstructed corridor tile in your row or column, use the D-pad, or press <kbd>Arrows</kbd> / <kbd>WASD</kbd>.</li>
-        <li><strong>Lantern Fog Twist:</strong> When enabled, the whole labyrinth lights up for 3 seconds at the start before dimming into hearth shadow around your lantern—clearing in Lantern Fog earns <strong>+25 Bonus pts</strong>, and <em>Flare Peek (-10 pts)</em> re-lights the maze briefly anytime.</li>
-        <li><strong>Par &amp; Global Ranks:</strong> Fewer steps relative to Par earn higher efficiency bonuses; your run score posts automatically to the <em>Maze</em> Global Leaderboard.</li>
+        <li><strong>Oil Flasks &amp; Brass Portals:</strong> Starting on Level 2, collect amber <em>Oil Flasks</em> for <strong>+8 Lantern Oil</strong>. On Level 3+, step onto linked teal-and-gold <em>Brass Portals</em> to warp across the labyrinth.</li>
+        <li><strong>Lantern Fog Twist:</strong> The entire labyrinth illuminates for 3 seconds at the start before dimming to flickering candlelight around your token. Clearing in Lantern Fog earns <strong>+25 Bonus pts</strong>; tap <em>Flare Peek (-10 pts)</em> anytime to re-light the corridors briefly.</li>
       </ul>
     `;
     return wrap;

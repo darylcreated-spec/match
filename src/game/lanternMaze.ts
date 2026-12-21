@@ -17,8 +17,18 @@ export interface LanternMazeState {
   playerC: number;
   exitR: number;
   exitC: number;
+  /** Uncollected Brass Key cell indices */
+  keys: Set<number>;
+  keysTotal: number;
+  keysCollected: number;
+  /** Uncollected Oil Flask cell indices (+8 oil each) */
+  oilFlasks: Set<number>;
+  /** Optional linked brass portal pair [idxA, idxB] on Level 3+ */
+  portals: [number, number] | null;
   parSteps: number;
   steps: number;
+  oilLeft: number;
+  maxOil: number;
   elapsedMs: number;
   started: boolean;
   lanternFog: boolean;
@@ -26,13 +36,26 @@ export interface LanternMazeState {
   peeksUsed: number;
   score: number;
   levelCleared: boolean;
+  failed: boolean;
+}
+
+export interface MazeMoveResult {
+  moved: boolean;
+  stepsTaken: number;
+  pickedKey: boolean;
+  unlockedGate: boolean;
+  pickedOil: boolean;
+  warpedPortal: boolean;
+  hitLockedGate: boolean;
+  reachedExit: boolean;
+  outOfOil: boolean;
 }
 
 export function mazeSizeForLevel(level: number): number {
-  if (level <= 2) return 7;
-  if (level <= 4) return 9;
-  if (level <= 7) return 11;
-  if (level <= 10) return 13;
+  if (level === 1) return 7;
+  if (level <= 3) return 9;
+  if (level <= 6) return 11;
+  if (level <= 9) return 13;
   return 15;
 }
 
@@ -41,9 +64,8 @@ export function cellIndex(r: number, c: number, size: number): number {
 }
 
 /**
- * Generates a 100% solvable spanning-tree labyrinth using deterministic
- * Mulberry32 iterative recursive backtracker, plus a few strategic extra
- * loops on higher levels (Level 3+) so players have genuine route choices.
+ * Generates a 100% solvable labyrinth using deterministic Mulberry32 iterative
+ * recursive backtracker, with selective extra loops on higher levels.
  */
 export function generateMazeGrid(size: number, seed: number, level = 1): MazeCell[] {
   const rng = mulberry32(seed);
@@ -98,7 +120,7 @@ export function generateMazeGrid(size: number, seed: number, level = 1): MazeCel
     }
   }
 
-  // On Level 3+, open a few extra internal passages for alternate routes
+  // On Level 3+, add a few internal loops for genuine route optimization
   if (level >= 3) {
     const extraOpenings = Math.min(6, Math.floor(size / 2));
     for (let k = 0; k < extraOpenings; k++) {
@@ -121,24 +143,16 @@ export function generateMazeGrid(size: number, seed: number, level = 1): MazeCel
 }
 
 /**
- * Exact BFS shortest-path length from (0,0) to (exitR, exitC).
- * Returns -1 only if unreachable (never happens on valid mazes).
+ * Computes BFS distance map from any start cell index.
  */
-export function computeShortestPathSteps(
-  cells: MazeCell[],
-  size: number,
-  exitR: number,
-  exitC: number,
-): number {
+function bfsDistancesFrom(cells: MazeCell[], size: number, startIdx: number): Int32Array {
   const dist = new Int32Array(size * size).fill(-1);
-  const queue: number[] = [0];
-  dist[0] = 0;
+  const queue: number[] = [startIdx];
+  dist[startIdx] = 0;
   let head = 0;
-  const target = exitR * size + exitC;
 
   while (head < queue.length) {
     const cur = queue[head++];
-    if (cur === target) return dist[cur];
     const cell = cells[cur];
     const d = dist[cur] + 1;
 
@@ -156,7 +170,71 @@ export function computeShortestPathSteps(
     if (cell.r + 1 < size) tryPush(cell.r + 1, cell.c, cell.walls.S);
     if (cell.c > 0) tryPush(cell.r, cell.c - 1, cell.walls.W);
   }
-  return -1;
+  return dist;
+}
+
+/**
+ * Exact BFS shortest-path length from (0,0) to (exitR, exitC).
+ */
+export function computeShortestPathSteps(
+  cells: MazeCell[],
+  size: number,
+  exitR: number,
+  exitC: number,
+): number {
+  const dist = bfsDistancesFrom(cells, size, 0);
+  return dist[exitR * size + exitC];
+}
+
+/**
+ * Exact shortest route visiting every key in any order, then reaching exit.
+ * (Since keysTotal <= 3, exact permutation check is instantaneous!)
+ */
+function computeOptimalMultiKeyPar(
+  cells: MazeCell[],
+  size: number,
+  keyIndices: number[],
+  exitIdx: number,
+): number {
+  if (keyIndices.length === 0) {
+    return bfsDistancesFrom(cells, size, 0)[exitIdx];
+  }
+  const nodes = [0, ...keyIndices, exitIdx];
+  const distMaps = nodes.map((idx) => bfsDistancesFrom(cells, size, idx));
+
+  const perms: number[][] = [];
+  const kCount = keyIndices.length;
+  const used = new Array<boolean>(kCount).fill(false);
+  const cur: number[] = [];
+  const buildPerms = () => {
+    if (cur.length === kCount) {
+      perms.push([...cur]);
+      return;
+    }
+    for (let i = 0; i < kCount; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      cur.push(i + 1); // index into `nodes`
+      buildPerms();
+      cur.pop();
+      used[i] = false;
+    }
+  };
+  buildPerms();
+
+  let best = Infinity;
+  const exitNode = nodes.length - 1;
+  for (const order of perms) {
+    let total = 0;
+    let prevNode = 0;
+    for (const nextNode of order) {
+      total += distMaps[prevNode][nodes[nextNode]];
+      prevNode = nextNode;
+    }
+    total += distMaps[prevNode][nodes[exitNode]];
+    if (total < best) best = total;
+  }
+  return Number.isFinite(best) ? best : bfsDistancesFrom(cells, size, 0)[exitIdx];
 }
 
 export function createLanternMazeState(opts: {
@@ -168,10 +246,101 @@ export function createLanternMazeState(opts: {
   const level = opts.level ?? 1;
   const size = mazeSizeForLevel(level);
   const seed = opts.seed ?? hashString(`puzzle-hub-maze-L${level}-${Date.now()}`);
+  const rng = mulberry32(seed ^ 0x9e3779b9);
   const cells = generateMazeGrid(size, seed, level);
   const exitR = size - 1;
   const exitC = size - 1;
-  const parSteps = computeShortestPathSteps(cells, size, exitR, exitC);
+  const exitIdx = exitR * size + exitC;
+
+  // Prefer dead-end cells (3 walls) far from start & exit for Brass Keys
+  const distStart = bfsDistancesFrom(cells, size, 0);
+  const occupied = new Set<number>([0, exitIdx]);
+
+  const candidates = cells
+    .map((c, idx) => {
+      const wallCount =
+        (c.walls.N ? 1 : 0) +
+        (c.walls.E ? 1 : 0) +
+        (c.walls.S ? 1 : 0) +
+        (c.walls.W ? 1 : 0);
+      return { idx, wallCount, dist: distStart[idx] };
+    })
+    .filter((x) => !occupied.has(x.idx) && x.dist >= Math.max(3, Math.floor(size * 0.55)));
+
+  // Sort dead-ends first, then medium-to-far distance with slight deterministic tie-break
+  candidates.sort((a, b) => {
+    if (b.wallCount !== a.wallCount) return b.wallCount - a.wallCount;
+    return b.dist - a.dist;
+  });
+
+  const keysTotal = level === 1 ? 1 : level <= 4 ? 2 : 3;
+  const keys = new Set<number>();
+  for (const cand of candidates) {
+    if (keys.size >= keysTotal) break;
+    // Keep keys reasonably spaced apart
+    const cr = Math.floor(cand.idx / size);
+    const cc = cand.idx % size;
+    let tooClose = false;
+    for (const kIdx of keys) {
+      const kr = Math.floor(kIdx / size);
+      const kc = kIdx % size;
+      if (Math.abs(cr - kr) + Math.abs(cc - kc) < Math.max(3, Math.floor(size / 3))) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (!tooClose) {
+      keys.add(cand.idx);
+      occupied.add(cand.idx);
+    }
+  }
+  // Fallback if spacing filtered too tightly
+  for (const cand of candidates) {
+    if (keys.size >= keysTotal) break;
+    if (!occupied.has(cand.idx)) {
+      keys.add(cand.idx);
+      occupied.add(cand.idx);
+    }
+  }
+
+  // Place 1-2 Oil Flasks on Level 2+
+  const oilFlasks = new Set<number>();
+  const flaskCount = level === 1 ? 0 : level <= 5 ? 1 : 2;
+  const openPool = cells
+    .map((_, idx) => idx)
+    .filter((idx) => !occupied.has(idx) && distStart[idx] >= 4);
+  for (let i = openPool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [openPool[i], openPool[j]] = [openPool[j], openPool[i]];
+  }
+  for (let k = 0; k < Math.min(flaskCount, openPool.length); k++) {
+    oilFlasks.add(openPool[k]);
+    occupied.add(openPool[k]);
+  }
+
+  // Place 1 Linked Brass Portal Pair on Level 3+
+  let portals: [number, number] | null = null;
+  if (level >= 3) {
+    const portalPool = openPool.filter((idx) => !occupied.has(idx));
+    if (portalPool.length >= 2) {
+      const a = portalPool[0];
+      const ar = Math.floor(a / size);
+      const ac = a % size;
+      const b =
+        portalPool.find((idx) => {
+          const br = Math.floor(idx / size);
+          const bc = idx % size;
+          return Math.abs(ar - br) + Math.abs(ac - bc) >= Math.floor(size * 0.7);
+        }) ?? portalPool[1];
+      portals = [a, b];
+      occupied.add(a);
+      occupied.add(b);
+    }
+  }
+
+  const parSteps = Math.max(1, computeOptimalMultiKeyPar(cells, size, [...keys], exitIdx));
+  const oilFactor = level === 1 ? 1.55 : level <= 3 ? 1.42 : 1.32;
+  const maxOil = Math.ceil(parSteps * oilFactor) + 5;
   const lanternFog = opts.lanternFog ?? true;
 
   return {
@@ -182,15 +351,23 @@ export function createLanternMazeState(opts: {
     playerC: 0,
     exitR,
     exitC,
-    parSteps: Math.max(1, parSteps),
+    keys,
+    keysTotal: keys.size,
+    keysCollected: 0,
+    oilFlasks,
+    portals,
+    parSteps,
     steps: 0,
+    oilLeft: maxOil,
+    maxOil,
     elapsedMs: 0,
     started: false,
     lanternFog,
-    peeking: lanternFog, // brief opening illumination
+    peeking: lanternFog,
     peeksUsed: 0,
     score: opts.carryScore ?? 0,
     levelCleared: false,
+    failed: false,
   };
 }
 
@@ -201,24 +378,36 @@ export function canStep(state: LanternMazeState, dir: Dir): boolean {
 
 export function computeLevelMazePoints(state: LanternMazeState): number {
   const ratio = state.parSteps / Math.max(state.parSteps, state.steps);
-  const base = 35 + state.level * 12;
-  const efficiencyBonus = Math.round(ratio * 25);
+  const base = 36 + state.level * 14;
+  const efficiencyBonus = Math.round(ratio * 28);
   const fogBonus = state.lanternFog ? 25 : 0;
   const peekPenalty = state.peeksUsed * 10;
-  return Math.max(15, base + efficiencyBonus + fogBonus - peekPenalty);
+  return Math.max(18, base + efficiencyBonus + fogBonus - peekPenalty);
 }
 
 /**
  * Moves the player 1 cell (or glides through straight corridors if glide=true).
- * Returns whether the player moved and whether they reached the Exit Gate.
+ * Stops automatically on keys, oil flasks, portals, junctions, or the exit.
  */
 export function moveMazePlayer(
   state: LanternMazeState,
   dir: Dir,
   glide = false,
-): { moved: boolean; stepsTaken: number; reachedExit: boolean } {
-  if (state.levelCleared || !canStep(state, dir)) {
-    return { moved: false, stepsTaken: 0, reachedExit: false };
+): MazeMoveResult {
+  const empty: MazeMoveResult = {
+    moved: false,
+    stepsTaken: 0,
+    pickedKey: false,
+    unlockedGate: false,
+    pickedOil: false,
+    warpedPortal: false,
+    hitLockedGate: false,
+    reachedExit: false,
+    outOfOil: false,
+  };
+
+  if (state.levelCleared || state.failed || !canStep(state, dir)) {
+    return empty;
   }
 
   state.started = true;
@@ -233,53 +422,144 @@ export function moveMazePlayer(
   const opp: Record<Dir, Dir> = { N: 'S', E: 'W', S: 'N', W: 'E' };
 
   let stepsTaken = 0;
-  let curDir: Dir = dir;
+  let pickedKey = false;
+  let unlockedGate = false;
+  let pickedOil = false;
+  let warpedPortal = false;
+  let hitLockedGate = false;
 
   while (true) {
-    const [dr, dc] = delta[curDir];
+    const [dr, dc] = delta[dir];
     const curCell = state.cells[cellIndex(state.playerR, state.playerC, state.size)];
-    if (curCell.walls[curDir]) break;
+    if (curCell.walls[dir]) break;
 
-    state.playerR += dr;
-    state.playerC += dc;
+    const nr = state.playerR + dr;
+    const nc = state.playerC + dc;
+
+    // Prevent entering locked exit gate before all Brass Keys are collected
+    if (nr === state.exitR && nc === state.exitC && state.keysCollected < state.keysTotal) {
+      hitLockedGate = true;
+      break;
+    }
+
+    state.playerR = nr;
+    state.playerC = nc;
     state.steps += 1;
+    state.oilLeft = Math.max(0, state.oilLeft - 1);
     stepsTaken += 1;
 
-    const nextCell = state.cells[cellIndex(state.playerR, state.playerC, state.size)];
+    const curIdx = cellIndex(state.playerR, state.playerC, state.size);
+    const nextCell = state.cells[curIdx];
     nextCell.visited = true;
 
+    // Check Brass Key pickup
+    if (state.keys.has(curIdx)) {
+      state.keys.delete(curIdx);
+      state.keysCollected += 1;
+      pickedKey = true;
+      if (state.keysCollected >= state.keysTotal) {
+        unlockedGate = true;
+      }
+      break;
+    }
+
+    // Check Oil Flask pickup
+    if (state.oilFlasks.has(curIdx)) {
+      state.oilFlasks.delete(curIdx);
+      state.oilLeft = Math.min(state.maxOil + 8, state.oilLeft + 8);
+      pickedOil = true;
+      break;
+    }
+
+    // Check Linked Brass Portal warp
+    if (state.portals && (curIdx === state.portals[0] || curIdx === state.portals[1])) {
+      const destIdx = curIdx === state.portals[0] ? state.portals[1] : state.portals[0];
+      state.playerR = Math.floor(destIdx / state.size);
+      state.playerC = destIdx % state.size;
+      state.cells[destIdx].visited = true;
+      warpedPortal = true;
+      break;
+    }
+
+    // Check Exit Gate reached (unlocked!)
     if (state.playerR === state.exitR && state.playerC === state.exitC) {
       state.levelCleared = true;
       state.peeking = true;
       state.score = Math.min(488, state.score + computeLevelMazePoints(state));
-      return { moved: true, stepsTaken, reachedExit: true };
+      return {
+        moved: true,
+        stepsTaken,
+        pickedKey,
+        unlockedGate,
+        pickedOil,
+        warpedPortal,
+        hitLockedGate: false,
+        reachedExit: true,
+        outOfOil: false,
+      };
+    }
+
+    // Check Lantern Oil exhausted
+    if (state.oilLeft <= 0) {
+      state.failed = true;
+      state.peeking = true;
+      return {
+        moved: true,
+        stepsTaken,
+        pickedKey,
+        unlockedGate,
+        pickedOil,
+        warpedPortal,
+        hitLockedGate: false,
+        reachedExit: false,
+        outOfOil: true,
+      };
     }
 
     if (!glide) break;
 
-    // Continue gliding only if this cell is a straight corridor (exactly 2 open exits: where we came from + forward)
     const openDirs = (['N', 'E', 'S', 'W'] as Dir[]).filter((d) => !nextCell.walls[d]);
-    if (openDirs.length === 2 && openDirs.includes(curDir) && openDirs.includes(opp[curDir])) {
+    if (openDirs.length === 2 && openDirs.includes(dir) && openDirs.includes(opp[dir])) {
       continue;
     }
     break;
   }
 
-  return { moved: stepsTaken > 0, stepsTaken, reachedExit: false };
+  return {
+    moved: stepsTaken > 0,
+    stepsTaken,
+    pickedKey,
+    unlockedGate,
+    pickedOil,
+    warpedPortal,
+    hitLockedGate,
+    reachedExit: false,
+    outOfOil: state.failed,
+  };
 }
 
 /**
- * Allows tapping any cell in the same row/column if an unobstructed straight line exists.
+ * Moves toward a tapped corridor cell in the same row or column.
  */
 export function moveMazeTowardCell(
   state: LanternMazeState,
   targetR: number,
   targetC: number,
-): { moved: boolean; stepsTaken: number; reachedExit: boolean } {
-  if (state.levelCleared) return { moved: false, stepsTaken: 0, reachedExit: false };
-  if (targetR === state.playerR && targetC === state.playerC) {
-    return { moved: false, stepsTaken: 0, reachedExit: false };
-  }
+): MazeMoveResult {
+  const combined: MazeMoveResult = {
+    moved: false,
+    stepsTaken: 0,
+    pickedKey: false,
+    unlockedGate: false,
+    pickedOil: false,
+    warpedPortal: false,
+    hitLockedGate: false,
+    reachedExit: false,
+    outOfOil: false,
+  };
+
+  if (state.levelCleared || state.failed) return combined;
+  if (targetR === state.playerR && targetC === state.playerC) return combined;
 
   let dir: Dir | null = null;
   let dist = 0;
@@ -290,16 +570,29 @@ export function moveMazeTowardCell(
     dir = targetR > state.playerR ? 'S' : 'N';
     dist = Math.abs(targetR - state.playerR);
   }
-  if (!dir || dist === 0) return { moved: false, stepsTaken: 0, reachedExit: false };
+  if (!dir || dist === 0) return combined;
 
-  let totalSteps = 0;
   for (let i = 0; i < dist; i++) {
     const res = moveMazePlayer(state, dir, false);
+    if (res.hitLockedGate) combined.hitLockedGate = true;
     if (!res.moved) break;
-    totalSteps += res.stepsTaken;
+    combined.moved = true;
+    combined.stepsTaken += res.stepsTaken;
+    if (res.pickedKey) combined.pickedKey = true;
+    if (res.unlockedGate) combined.unlockedGate = true;
+    if (res.pickedOil) combined.pickedOil = true;
+    if (res.warpedPortal) {
+      combined.warpedPortal = true;
+      break;
+    }
     if (res.reachedExit) {
-      return { moved: true, stepsTaken: totalSteps, reachedExit: true };
+      combined.reachedExit = true;
+      break;
+    }
+    if (res.outOfOil) {
+      combined.outOfOil = true;
+      break;
     }
   }
-  return { moved: totalSteps > 0, stepsTaken: totalSteps, reachedExit: false };
+  return combined;
 }

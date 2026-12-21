@@ -409,8 +409,8 @@ function bootstrapGame(mount: HTMLElement): void {
               <div class="game-card-title">Lantern Maze</div>
               <span class="game-badge accent tabular" id="hub-maze-best">Labyrinth</span>
             </div>
-            <div class="game-card-desc">Navigate carved ceramic labyrinths from entrance to gilded exit with optional Lantern Fog memory mode.</div>
-            <div class="standalone-meta-note">Swipe, tap, or arrows · 7×7 to 15×15</div>
+            <div class="game-card-desc">Hunt Brass Keys, manage Lantern Oil, and warp through Portals inside 3D-lit ceramic labyrinths.</div>
+            <div class="standalone-meta-note">Keys · Oil limit · Portals · 7×7 to 15×15</div>
             <div class="standalone-card-footer">
               <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Lantern Maze</button>
             </div>
@@ -1734,6 +1734,16 @@ function bootstrapGame(mount: HTMLElement): void {
     coverOpen = true;
     titleCover.classList.add('open');
   }
+
+  // Subtle ceramic UI click feedback on studio buttons & tabs
+  mount.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement | null)?.closest(
+      '.pill-btn, .icon-btn, .mode-tab, .diff-tab, .sub-link-btn, .seasonal-banner, .atlas-item, .theme-swatch-btn',
+    );
+    if (target) {
+      sound.playUiClick();
+    }
+  });
 
   // Bind UI buttons
   document.getElementById('d-home-btn')!.addEventListener('click', openHub);
