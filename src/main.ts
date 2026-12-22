@@ -165,8 +165,8 @@ function bootstrapGame(mount: HTMLElement): void {
       <aside class="sidebar" aria-label="Game controls and status">
         <div class="sidebar-top">
           <div class="sidebar-header">
-            <div class="sidebar-brand">
-              <button type="button" class="brand-mark" data-brand-contact data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">${icons.brandMark}</button>
+            <div class="sidebar-brand" data-brand-contact role="button" tabindex="0" data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Contact daryl.created@gmail.com">
+              <span class="brand-mark">${icons.brandMark}</span>
               <div class="sidebar-brand-text">
                 <h1>Puzzle Hub</h1>
                 <span class="brand-tagline">Pairs · Tile Craft</span>
@@ -281,7 +281,7 @@ function bootstrapGame(mount: HTMLElement): void {
     <div class="title-cover open" id="title-cover" role="dialog" aria-modal="true" aria-label="Puzzle Hub game studio">
       <div class="hub-shell">
         <div class="hub-header">
-          <div class="hub-brand">
+          <div class="hub-brand" data-brand-contact role="button" tabindex="0" data-tooltip="daryl.created@gmail.com" data-tooltip-pos="bottom-start" aria-label="Puzzle Hub · daryl.created@gmail.com">
             <div class="cover-emblem">
               <svg width="44" height="44" viewBox="0 0 128 128" fill="none" aria-hidden="true">
                 <rect width="128" height="128" rx="30" fill="#0F172A"/>
@@ -1879,9 +1879,16 @@ function bootstrapGame(mount: HTMLElement): void {
     returnToHubOnModalDismiss = true;
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-brand-contact]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      showToast('daryl.created@gmail.com', 3200);
+  document.querySelectorAll<HTMLElement>('[data-brand-contact]').forEach((el) => {
+    const showContact = () => {
+      showToast('daryl.created@gmail.com', 3600);
+    };
+    el.addEventListener('click', showContact);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showContact();
+      }
     });
   });
 
