@@ -128,14 +128,13 @@ export const icons = {
 
   artLanternMaze: `<svg class="hub-art" viewBox="0 0 112 76" fill="none" aria-hidden="true">
     <rect x="16" y="6" width="80" height="64" rx="14" fill="#0F172A"/>
-    <g stroke="#94A3B8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="26" y="14" width="60" height="48" rx="6" stroke="#334155"/>
-      <path d="M40 14 V38 H56 V26 H72 V48"/>
-      <path d="M26 42 H38 M56 62 V48 H72"/>
-    </g>
-    <circle cx="33" cy="24" r="5" fill="#F43F5E" stroke="#FBBF24" stroke-width="2"/>
-    <circle cx="64" cy="36" r="4.5" stroke="#38BDF8" stroke-width="2" stroke-dasharray="2.5 2"/>
-    <path d="M79 49 L83 53 L79 57 L75 53 Z" fill="#10B981"/>
+    <rect x="24" y="14" width="64" height="48" rx="8" stroke="#334155" stroke-width="2"/>
+    <rect x="24" y="30" width="34" height="5" rx="2.5" fill="#64748B"/>
+    <rect x="54" y="45" width="34" height="5" rx="2.5" fill="#64748B"/>
+    <circle cx="77" cy="55" r="6" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
+    <circle cx="57" cy="37" r="5.5" fill="#94A3B8" stroke="#1E293B" stroke-width="1.6"/>
+    <circle cx="34" cy="22" r="5.2" fill="#F43F5E" stroke="#FDA4AF" stroke-width="1.4"/>
+    <circle cx="32.5" cy="20.5" r="1.4" fill="#FFFFFF"/>
   </svg>`,
 
   artImprint: `<svg class="hub-art" viewBox="0 0 112 76" fill="none" aria-hidden="true">

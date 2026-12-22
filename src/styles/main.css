@@ -3772,7 +3772,7 @@ body::before {
   100% { transform: scale(1); }
 }
 
-/* Lantern Maze Legend Dots */
+/* Marble Maze Legend Dots */
 .lm-legend {
   gap: 8px 12px;
 }
@@ -3784,23 +3784,35 @@ body::before {
   border-radius: 50%;
 }
 
-.lm-dot.key {
-  background: #f6d169;
-  box-shadow: 0 0 5px rgba(246, 209, 105, 0.65);
+.lm-dot.hero {
+  background: radial-gradient(circle at 35% 35%, #fda4af, #e11d48);
+  box-shadow: 0 0 5px rgba(244, 63, 94, 0.65);
 }
 
-.lm-dot.oil {
-  background: #eb9b34;
+.lm-dot.blocker {
+  background: radial-gradient(circle at 35% 35%, #e2e8f0, #475569);
+  border: 1px solid #1e293b;
 }
 
-.lm-dot.portal {
-  background: #62c2be;
-  box-shadow: 0 0 5px rgba(98, 194, 190, 0.65);
+.lm-dot.bumper {
+  background: radial-gradient(circle at 35% 35%, #fde68a, #d97706);
+}
+
+.lm-dot.trap {
+  background: #450a0a;
+  border: 1.5px solid #ef4444;
 }
 
 .lm-dot.exit {
-  background: #e0534a;
-  border: 1.5px solid #f6d169;
+  background: #064e3b;
+  border: 1.5px solid #34d399;
+  box-shadow: 0 0 5px rgba(16, 185, 129, 0.65);
+}
+
+.lm-dir-btn.pressed {
+  transform: scale(0.93);
+  border-color: var(--hud-accent) !important;
+  color: var(--hud-accent) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

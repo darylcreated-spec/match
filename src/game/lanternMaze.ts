@@ -1,598 +1,634 @@
-import { mulberry32, hashString } from './rng';
+/**
+ * Tilt-Physics Marble Labyrinth Engine (formerly Lantern Maze -> Marble Maze).
+ * Features:
+ * - Smooth 2D rigid-body marble physics (gravity from phone tilt / drag / keys)
+ * - Elastic Hero-vs-Blocker & Blocker-vs-Blocker marble collisions so players
+ *   must maneuver heavy obstacle marbles into side alcoves out of their path
+ * - Brass Bumper Pegs that ricochet marbles cleanly
+ * - Trap Pits that can be plugged permanently by rolling a Blocker Marble into them
+ * - Recessed Exit Hole with rim-capture physics
+ */
 
-export type Dir = 'N' | 'E' | 'S' | 'W';
-
-export interface MazeCell {
-  r: number;
-  c: number;
-  walls: { N: boolean; E: boolean; S: boolean; W: boolean };
-  visited: boolean;
+export interface WallRect {
+  x: number; // normalized 0..1 of board interior
+  y: number;
+  w: number;
+  h: number;
 }
 
-export interface LanternMazeState {
+export interface MarbleBody {
+  id: number;
+  kind: 'hero' | 'blocker';
+  x: number; // normalized 0..1
+  y: number;
+  vx: number;
+  vy: number;
+  r: number; // normalized radius
+  mass: number;
+  active: boolean; // false if a blocker plugged a pit
+}
+
+export interface HoleNode {
+  x: number;
+  y: number;
+  r: number;
+  kind: 'exit' | 'trap';
+  plugged: boolean;
+}
+
+export interface BumperPeg {
+  x: number;
+  y: number;
+  r: number;
+  flash: number; // 0..1 visual flash decay
+}
+
+export interface MarbleLevelDef {
   level: number;
-  size: number;
-  cells: MazeCell[];
-  playerR: number;
-  playerC: number;
-  exitR: number;
-  exitC: number;
-  /** Uncollected Brass Key cell indices */
-  keys: Set<number>;
-  keysTotal: number;
-  keysCollected: number;
-  /** Uncollected Oil Flask cell indices (+8 oil each) */
-  oilFlasks: Set<number>;
-  /** Optional linked brass portal pair [idxA, idxB] on Level 3+ */
-  portals: [number, number] | null;
-  parSteps: number;
-  steps: number;
-  oilLeft: number;
-  maxOil: number;
+  title: string;
+  parSec: number;
+  heroStart: [number, number];
+  exitHole: [number, number];
+  blockers: [number, number][];
+  traps: [number, number][];
+  bumpers: [number, number][];
+  /** Walls defined on a clean 10x10 coordinate grid (0..10), normalized automatically */
+  walls: [number, number, number, number][]; // [x, y, w, h] in 0..10 units
+}
+
+export interface MarbleMazeState {
+  level: number;
+  title: string;
+  parSec: number;
+  marbles: MarbleBody[];
+  holes: HoleNode[];
+  bumpers: BumperPeg[];
+  walls: WallRect[];
+  tiltX: number; // -1..1
+  tiltY: number; // -1..1
   elapsedMs: number;
   started: boolean;
-  lanternFog: boolean;
-  peeking: boolean;
-  peeksUsed: number;
   score: number;
+  collisions: number;
+  trapsPlugged: number;
   levelCleared: boolean;
-  failed: boolean;
+  fellInTrap: boolean;
+  /** Animation progress 0..1 when hero marble spirals into exit hole */
+  sinkProgress: number;
 }
 
-export interface MazeMoveResult {
-  moved: boolean;
-  stepsTaken: number;
-  pickedKey: boolean;
-  unlockedGate: boolean;
-  pickedOil: boolean;
-  warpedPortal: boolean;
-  hitLockedGate: boolean;
+export interface PhysicsStepEvents {
+  marbleClack: number; // collision speed 0..1
+  wallBump: number;
+  bumperHit: boolean;
+  trapPlugged: boolean;
+  fellInTrap: boolean;
   reachedExit: boolean;
-  outOfOil: boolean;
 }
 
-export function mazeSizeForLevel(level: number): number {
-  if (level === 1) return 7;
-  if (level <= 3) return 9;
-  if (level <= 6) return 11;
-  if (level <= 9) return 13;
-  return 15;
+const HERO_RADIUS = 0.038;
+const BLOCKER_RADIUS = 0.044;
+const EXIT_RADIUS = 0.052;
+const TRAP_RADIUS = 0.046;
+const BUMPER_RADIUS = 0.032;
+
+export const MARBLE_LEVELS: readonly MarbleLevelDef[] = [
+  {
+    level: 1,
+    title: 'First Alcove',
+    parSec: 16,
+    heroStart: [1.5, 1.5],
+    exitHole: [8.5, 8.5],
+    blockers: [[5.2, 5.0]],
+    traps: [],
+    bumpers: [],
+    walls: [
+      // Corridor with a generous upper-right alcove to roll the blocker out of the way
+      [0.0, 3.2, 6.4, 0.55],
+      [3.6, 6.4, 6.4, 0.55],
+    ],
+  },
+  {
+    level: 2,
+    title: 'Twin Gatekeepers',
+    parSec: 22,
+    heroStart: [1.3, 1.3],
+    exitHole: [8.6, 8.6],
+    blockers: [
+      [4.5, 2.0],
+      [5.5, 8.0],
+    ],
+    traps: [],
+    bumpers: [[5.0, 5.0]],
+    walls: [
+      [0.0, 3.3, 4.0, 0.5],
+      [6.0, 3.3, 4.0, 0.5],
+      [3.2, 6.2, 3.8, 0.5],
+      [0.0, 6.2, 1.6, 0.5],
+    ],
+  },
+  {
+    level: 3,
+    title: 'Plug the Pit',
+    parSec: 26,
+    heroStart: [1.3, 1.3],
+    exitHole: [8.7, 8.6],
+    blockers: [
+      [4.8, 1.8],
+      [2.2, 5.2],
+    ],
+    traps: [[5.0, 5.0]],
+    bumpers: [[7.8, 2.2]],
+    walls: [
+      [0.0, 3.4, 3.6, 0.5],
+      [6.4, 3.4, 3.6, 0.5],
+      [3.4, 6.6, 6.6, 0.5],
+    ],
+  },
+  {
+    level: 4,
+    title: 'Switchback Hall',
+    parSec: 30,
+    heroStart: [1.2, 1.2],
+    exitHole: [8.8, 8.8],
+    blockers: [
+      [7.4, 1.5],
+      [2.8, 4.8],
+      [6.6, 8.1],
+    ],
+    traps: [[5.0, 4.8]],
+    bumpers: [
+      [8.4, 4.8],
+      [1.6, 8.2],
+    ],
+    walls: [
+      [0.0, 2.8, 7.2, 0.48],
+      [2.8, 6.3, 7.2, 0.48],
+    ],
+  },
+  {
+    level: 5,
+    title: 'The Courtyard Vault',
+    parSec: 34,
+    heroStart: [1.2, 8.8],
+    exitHole: [8.8, 1.2],
+    blockers: [
+      [3.4, 6.6],
+      [6.6, 3.4],
+      [5.0, 5.0],
+    ],
+    traps: [
+      [2.2, 2.2],
+      [7.8, 7.8],
+    ],
+    bumpers: [
+      [5.0, 1.8],
+      [5.0, 8.2],
+    ],
+    walls: [
+      [2.8, 2.8, 0.48, 2.6],
+      [6.7, 4.6, 0.48, 2.6],
+      [2.8, 2.8, 2.4, 0.48],
+      [4.8, 6.72, 2.38, 0.48],
+    ],
+  },
+  {
+    level: 6,
+    title: 'Pinball Sluice',
+    parSec: 36,
+    heroStart: [1.3, 5.0],
+    exitHole: [8.7, 5.0],
+    blockers: [
+      [3.6, 5.0],
+      [6.2, 2.6],
+      [6.2, 7.4],
+    ],
+    traps: [
+      [5.0, 3.4],
+      [5.0, 6.6],
+    ],
+    bumpers: [
+      [3.2, 2.0],
+      [3.2, 8.0],
+      [7.6, 5.0],
+    ],
+    walls: [
+      [2.2, 0.0, 0.48, 3.4],
+      [2.2, 6.6, 0.48, 3.4],
+      [7.2, 0.0, 0.48, 3.1],
+      [7.2, 6.9, 0.48, 3.1],
+    ],
+  },
+  {
+    level: 7,
+    title: 'Spiral Chamber',
+    parSec: 40,
+    heroStart: [1.1, 1.1],
+    exitHole: [5.0, 5.0],
+    blockers: [
+      [8.4, 2.4],
+      [7.6, 8.4],
+      [1.8, 7.4],
+      [5.0, 2.8],
+    ],
+    traps: [
+      [8.6, 5.2],
+      [3.2, 7.6],
+    ],
+    bumpers: [
+      [5.0, 8.4],
+      [2.6, 4.2],
+    ],
+    walls: [
+      [0.0, 2.3, 7.4, 0.46],
+      [7.2, 2.3, 0.46, 5.4],
+      [2.4, 7.24, 5.26, 0.46],
+      [2.4, 4.2, 0.46, 3.5],
+      [2.4, 4.2, 3.2, 0.46],
+    ],
+  },
+  {
+    level: 8,
+    title: 'Grand Foundry',
+    parSec: 44,
+    heroStart: [1.2, 1.2],
+    exitHole: [8.8, 8.8],
+    blockers: [
+      [4.2, 1.5],
+      [7.5, 4.2],
+      [2.5, 5.8],
+      [5.8, 8.4],
+    ],
+    traps: [
+      [5.0, 3.2],
+      [5.0, 6.8],
+      [7.8, 1.8],
+    ],
+    bumpers: [
+      [2.0, 3.6],
+      [8.0, 6.4],
+      [5.0, 5.0],
+    ],
+    walls: [
+      [0.0, 2.6, 3.4, 0.46],
+      [6.4, 2.6, 3.6, 0.46],
+      [3.2, 4.8, 3.6, 0.46],
+      [0.0, 7.0, 3.6, 0.46],
+      [6.6, 7.0, 3.4, 0.46],
+    ],
+  },
+];
+
+export function createMarbleMazeState(
+  level = 1,
+  carryScore = 0,
+): MarbleMazeState {
+  const def = MARBLE_LEVELS[(Math.max(1, level) - 1) % MARBLE_LEVELS.length];
+  const walls: WallRect[] = def.walls.map(([x, y, w, h]) => ({
+    x: x / 10,
+    y: y / 10,
+    w: w / 10,
+    h: h / 10,
+  }));
+
+  let nextId = 1;
+  const marbles: MarbleBody[] = [
+    {
+      id: nextId++,
+      kind: 'hero',
+      x: def.heroStart[0] / 10,
+      y: def.heroStart[1] / 10,
+      vx: 0,
+      vy: 0,
+      r: HERO_RADIUS,
+      mass: 1.0,
+      active: true,
+    },
+    ...def.blockers.map(([bx, by]) => ({
+      id: nextId++,
+      kind: 'blocker' as const,
+      x: bx / 10,
+      y: by / 10,
+      vx: 0,
+      vy: 0,
+      r: BLOCKER_RADIUS,
+      mass: 1.55,
+      active: true,
+    })),
+  ];
+
+  const holes: HoleNode[] = [
+    {
+      x: def.exitHole[0] / 10,
+      y: def.exitHole[1] / 10,
+      r: EXIT_RADIUS,
+      kind: 'exit',
+      plugged: false,
+    },
+    ...def.traps.map(([tx, ty]) => ({
+      x: tx / 10,
+      y: ty / 10,
+      r: TRAP_RADIUS,
+      kind: 'trap' as const,
+      plugged: false,
+    })),
+  ];
+
+  const bumpers: BumperPeg[] = def.bumpers.map(([px, py]) => ({
+    x: px / 10,
+    y: py / 10,
+    r: BUMPER_RADIUS,
+    flash: 0,
+  }));
+
+  return {
+    level,
+    title: def.title,
+    parSec: def.parSec,
+    marbles,
+    holes,
+    bumpers,
+    walls,
+    tiltX: 0,
+    tiltY: 0,
+    elapsedMs: 0,
+    started: false,
+    score: carryScore,
+    collisions: 0,
+    trapsPlugged: 0,
+    levelCleared: false,
+    fellInTrap: false,
+    sinkProgress: 0,
+  };
 }
 
-export function cellIndex(r: number, c: number, size: number): number {
-  return r * size + c;
+export function computeMarbleLevelPoints(state: MarbleMazeState): number {
+  const sec = Math.max(1, state.elapsedMs / 1000);
+  const speedRatio = Math.min(1.5, state.parSec / sec);
+  const base = 42 + state.level * 12;
+  const speedBonus = Math.round(speedRatio * 24);
+  const plugBonus = state.trapsPlugged * 18;
+  return Math.max(25, base + speedBonus + plugBonus);
 }
 
 /**
- * Generates a 100% solvable labyrinth using deterministic Mulberry32 iterative
- * recursive backtracker, with selective extra loops on higher levels.
+ * Advances marble labyrinth physics by `dtSec` using 3 sub-steps for rock-solid
+ * wall and marble-to-marble collision resolution with zero tunneling.
  */
-export function generateMazeGrid(size: number, seed: number, level = 1): MazeCell[] {
-  const rng = mulberry32(seed);
-  const cells: MazeCell[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      cells.push({
-        r,
-        c,
-        walls: { N: true, E: true, S: true, W: true },
-        visited: false,
-      });
-    }
+export function stepMarblePhysics(
+  state: MarbleMazeState,
+  dtSec: number,
+): PhysicsStepEvents {
+  const events: PhysicsStepEvents = {
+    marbleClack: 0,
+    wallBump: 0,
+    bumperHit: false,
+    trapPlugged: false,
+    fellInTrap: false,
+    reachedExit: false,
+  };
+
+  // Decay bumper flash
+  for (const b of state.bumpers) {
+    if (b.flash > 0) b.flash = Math.max(0, b.flash - dtSec * 3.5);
   }
 
-  const carved = new Uint8Array(size * size);
-  const stack: number[] = [0];
-  carved[0] = 1;
+  if (state.levelCleared) {
+    state.sinkProgress = Math.min(1, state.sinkProgress + dtSec * 2.6);
+    const hero = state.marbles[0];
+    const exit = state.holes[0];
+    hero.x += (exit.x - hero.x) * Math.min(1, dtSec * 12);
+    hero.y += (exit.y - hero.y) * Math.min(1, dtSec * 12);
+    return events;
+  }
 
-  const dirs: { d: Dir; opp: Dir; dr: number; dc: number }[] = [
-    { d: 'N', opp: 'S', dr: -1, dc: 0 },
-    { d: 'E', opp: 'W', dr: 0, dc: 1 },
-    { d: 'S', opp: 'N', dr: 1, dc: 0 },
-    { d: 'W', opp: 'E', dr: 0, dc: -1 },
-  ];
+  if (state.fellInTrap) {
+    return events;
+  }
 
-  while (stack.length > 0) {
-    const cur = stack[stack.length - 1];
-    const cr = Math.floor(cur / size);
-    const cc = cur % size;
+  const clampedDt = Math.min(0.04, Math.max(0.001, dtSec));
+  if (Math.hypot(state.tiltX, state.tiltY) > 0.04) {
+    state.started = true;
+  }
+  if (state.started) {
+    state.elapsedMs += clampedDt * 1000;
+  }
 
-    const neighbors: { next: number; d: Dir; opp: Dir }[] = [];
-    for (const dir of dirs) {
-      const nr = cr + dir.dr;
-      const nc = cc + dir.dc;
-      if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
-        const ni = nr * size + nc;
-        if (!carved[ni]) {
-          neighbors.push({ next: ni, d: dir.d, opp: dir.opp });
+  const SUBSTEPS = 3;
+  const subDt = clampedDt / SUBSTEPS;
+  const GRAVITY = 1.65; // normalized board units / s^2
+  const HERO_DRAG = 0.986;
+  const BLOCKER_DRAG = 0.974; // blocker marbles feel slightly heavier/grippier
+  const WALL_RESTITUTION = 0.36;
+  const MARBLE_RESTITUTION = 0.78;
+
+  for (let s = 0; s < SUBSTEPS; s++) {
+    // 1. Apply tilt gravity + rolling friction
+    for (const m of state.marbles) {
+      if (!m.active) continue;
+      const gScale = m.kind === 'hero' ? 1.0 : 0.72;
+      m.vx += state.tiltX * GRAVITY * gScale * subDt;
+      m.vy += state.tiltY * GRAVITY * gScale * subDt;
+
+      // Gentle rim gravity pull when near an open hole
+      for (const h of state.holes) {
+        if (h.plugged) continue;
+        // Blockers cannot fall into the Exit Hole (only hero exits!)
+        if (h.kind === 'exit' && m.kind === 'blocker') continue;
+        const dx = h.x - m.x;
+        const dy = h.y - m.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.0001 && dist < h.r * 1.45) {
+          const pull = (1 - dist / (h.r * 1.45)) * 1.15;
+          m.vx += (dx / dist) * pull * subDt;
+          m.vy += (dy / dist) * pull * subDt;
+        }
+      }
+
+      const drag = m.kind === 'hero' ? HERO_DRAG : BLOCKER_DRAG;
+      const damp = Math.pow(drag, subDt * 60);
+      m.vx *= damp;
+      m.vy *= damp;
+
+      // Clamp max velocity to prevent tunneling
+      const spd = Math.hypot(m.vx, m.vy);
+      if (spd > 1.35) {
+        m.vx = (m.vx / spd) * 1.35;
+        m.vy = (m.vy / spd) * 1.35;
+      }
+
+      m.x += m.vx * subDt;
+      m.y += m.vy * subDt;
+    }
+
+    // 2. Marble-vs-Marble elastic collisions (maneuver blockers out of your path!)
+    for (let i = 0; i < state.marbles.length; i++) {
+      const a = state.marbles[i];
+      if (!a.active) continue;
+      for (let j = i + 1; j < state.marbles.length; j++) {
+        const b = state.marbles[j];
+        if (!b.active) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.r + b.r;
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+          const totalInvMass = 1 / a.mass + 1 / b.mass;
+
+          // Positional separation weighted by inverse mass
+          a.x -= nx * overlap * ((1 / a.mass) / totalInvMass);
+          a.y -= ny * overlap * ((1 / a.mass) / totalInvMass);
+          b.x += nx * overlap * ((1 / b.mass) / totalInvMass);
+          b.y += ny * overlap * ((1 / b.mass) / totalInvMass);
+
+          // Relative velocity along normal
+          const rvx = b.vx - a.vx;
+          const rvy = b.vy - a.vy;
+          const velAlongNormal = rvx * nx + rvy * ny;
+          if (velAlongNormal < 0) {
+            const impulse = (-(1 + MARBLE_RESTITUTION) * velAlongNormal) / totalInvMass;
+            a.vx -= (impulse / a.mass) * nx;
+            a.vy -= (impulse / a.mass) * ny;
+            b.vx += (impulse / b.mass) * nx;
+            b.vy += (impulse / b.mass) * ny;
+            const impact = Math.min(1, Math.abs(velAlongNormal) * 2.2);
+            if (impact > 0.14) {
+              events.marbleClack = Math.max(events.marbleClack, impact);
+              state.collisions += 1;
+            }
+          }
         }
       }
     }
 
-    if (neighbors.length === 0) {
-      stack.pop();
-    } else {
-      const pick = neighbors[Math.floor(rng() * neighbors.length)];
-      cells[cur].walls[pick.d] = false;
-      cells[pick.next].walls[pick.opp] = false;
-      carved[pick.next] = 1;
-      stack.push(pick.next);
+    // 3. Marble-vs-Bumper Peg collisions (spring ricochet!)
+    for (const m of state.marbles) {
+      if (!m.active) continue;
+      for (const peg of state.bumpers) {
+        const dx = m.x - peg.x;
+        const dy = m.y - peg.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = m.r + peg.r;
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          m.x = peg.x + nx * minDist;
+          m.y = peg.y + ny * minDist;
+          const vn = m.vx * nx + m.vy * ny;
+          if (vn < 0) {
+            m.vx -= 1.85 * vn * nx;
+            m.vy -= 1.85 * vn * ny;
+            // Small crisp brass kick
+            m.vx += nx * 0.14;
+            m.vy += ny * 0.14;
+            peg.flash = 1;
+            events.bumperHit = true;
+          }
+        }
+      }
     }
-  }
 
-  // On Level 3+, add a few internal loops for genuine route optimization
-  if (level >= 3) {
-    const extraOpenings = Math.min(6, Math.floor(size / 2));
-    for (let k = 0; k < extraOpenings; k++) {
-      const r = 1 + Math.floor(rng() * (size - 2));
-      const c = 1 + Math.floor(rng() * (size - 2));
-      const idx = r * size + c;
-      const horiz = rng() < 0.5;
-      if (horiz && cells[idx].walls.E) {
-        cells[idx].walls.E = false;
-        cells[idx + 1].walls.W = false;
-      } else if (!horiz && cells[idx].walls.S) {
-        cells[idx].walls.S = false;
-        cells[idx + size].walls.N = false;
+    // 4. Marble-vs-Internal Walls (circle vs AABB) + Outer Tray Bounds
+    for (const m of state.marbles) {
+      if (!m.active) continue;
+
+      // Outer bounds [0..1]
+      if (m.x < m.r) {
+        m.x = m.r;
+        if (m.vx < -0.18) events.wallBump = Math.max(events.wallBump, Math.min(1, -m.vx));
+        m.vx = -m.vx * WALL_RESTITUTION;
+      } else if (m.x > 1 - m.r) {
+        m.x = 1 - m.r;
+        if (m.vx > 0.18) events.wallBump = Math.max(events.wallBump, Math.min(1, m.vx));
+        m.vx = -m.vx * WALL_RESTITUTION;
+      }
+      if (m.y < m.r) {
+        m.y = m.r;
+        if (m.vy < -0.18) events.wallBump = Math.max(events.wallBump, Math.min(1, -m.vy));
+        m.vy = -m.vy * WALL_RESTITUTION;
+      } else if (m.y > 1 - m.r) {
+        m.y = 1 - m.r;
+        if (m.vy > 0.18) events.wallBump = Math.max(events.wallBump, Math.min(1, m.vy));
+        m.vy = -m.vy * WALL_RESTITUTION;
+      }
+
+      // Internal wall rectangles
+      for (const w of state.walls) {
+        const closestX = Math.max(w.x, Math.min(m.x, w.x + w.w));
+        const closestY = Math.max(w.y, Math.min(m.y, w.y + w.h));
+        const dx = m.x - closestX;
+        const dy = m.y - closestY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < m.r * m.r) {
+          const dist = Math.sqrt(distSq);
+          let nx = 0;
+          let ny = 0;
+          let pen = 0;
+          if (dist > 0.00001) {
+            nx = dx / dist;
+            ny = dy / dist;
+            pen = m.r - dist;
+          } else {
+            // Center inside rect fallback
+            const left = m.x - w.x;
+            const right = w.x + w.w - m.x;
+            const top = m.y - w.y;
+            const bottom = w.y + w.h - m.y;
+            const minSide = Math.min(left, right, top, bottom);
+            if (minSide === left) { nx = -1; pen = left + m.r; }
+            else if (minSide === right) { nx = 1; pen = right + m.r; }
+            else if (minSide === top) { ny = -1; pen = top + m.r; }
+            else { ny = 1; pen = bottom + m.r; }
+          }
+          m.x += nx * pen;
+          m.y += ny * pen;
+          const vn = m.vx * nx + m.vy * ny;
+          if (vn < 0) {
+            if (-vn > 0.18) {
+              events.wallBump = Math.max(events.wallBump, Math.min(1, -vn));
+            }
+            m.vx -= (1 + WALL_RESTITUTION) * vn * nx;
+            m.vy -= (1 + WALL_RESTITUTION) * vn * ny;
+          }
+        }
+      }
+    }
+
+    // 5. Hole capture checks (Exit Hole & Trap Pits)
+    for (const m of state.marbles) {
+      if (!m.active) continue;
+      for (const h of state.holes) {
+        if (h.plugged) continue;
+        const dist = Math.hypot(m.x - h.x, m.y - h.y);
+        if (h.kind === 'exit') {
+          if (m.kind === 'hero' && dist < h.r * 0.72) {
+            state.levelCleared = true;
+            state.score = Math.min(488, state.score + computeMarbleLevelPoints(state));
+            events.reachedExit = true;
+            return events;
+          }
+        } else if (h.kind === 'trap') {
+          if (dist < h.r * 0.68) {
+            if (m.kind === 'blocker') {
+              // Blocker marble plugs the trap pit permanently!
+              m.active = false;
+              h.plugged = true;
+              state.trapsPlugged += 1;
+              events.trapPlugged = true;
+            } else {
+              // Hero fell into an unplugged trap pit
+              state.fellInTrap = true;
+              events.fellInTrap = true;
+              return events;
+            }
+          }
+        }
       }
     }
   }
 
-  cells[0].visited = true;
-  return cells;
-}
-
-/**
- * Computes BFS distance map from any start cell index.
- */
-function bfsDistancesFrom(cells: MazeCell[], size: number, startIdx: number): Int32Array {
-  const dist = new Int32Array(size * size).fill(-1);
-  const queue: number[] = [startIdx];
-  dist[startIdx] = 0;
-  let head = 0;
-
-  while (head < queue.length) {
-    const cur = queue[head++];
-    const cell = cells[cur];
-    const d = dist[cur] + 1;
-
-    const tryPush = (nr: number, nc: number, blocked: boolean) => {
-      if (blocked) return;
-      const ni = nr * size + nc;
-      if (dist[ni] === -1) {
-        dist[ni] = d;
-        queue.push(ni);
-      }
-    };
-
-    if (cell.r > 0) tryPush(cell.r - 1, cell.c, cell.walls.N);
-    if (cell.c + 1 < size) tryPush(cell.r, cell.c + 1, cell.walls.E);
-    if (cell.r + 1 < size) tryPush(cell.r + 1, cell.c, cell.walls.S);
-    if (cell.c > 0) tryPush(cell.r, cell.c - 1, cell.walls.W);
-  }
-  return dist;
-}
-
-/**
- * Exact BFS shortest-path length from (0,0) to (exitR, exitC).
- */
-export function computeShortestPathSteps(
-  cells: MazeCell[],
-  size: number,
-  exitR: number,
-  exitC: number,
-): number {
-  const dist = bfsDistancesFrom(cells, size, 0);
-  return dist[exitR * size + exitC];
-}
-
-/**
- * Exact shortest route visiting every key in any order, then reaching exit.
- * (Since keysTotal <= 3, exact permutation check is instantaneous!)
- */
-function computeOptimalMultiKeyPar(
-  cells: MazeCell[],
-  size: number,
-  keyIndices: number[],
-  exitIdx: number,
-): number {
-  if (keyIndices.length === 0) {
-    return bfsDistancesFrom(cells, size, 0)[exitIdx];
-  }
-  const nodes = [0, ...keyIndices, exitIdx];
-  const distMaps = nodes.map((idx) => bfsDistancesFrom(cells, size, idx));
-
-  const perms: number[][] = [];
-  const kCount = keyIndices.length;
-  const used = new Array<boolean>(kCount).fill(false);
-  const cur: number[] = [];
-  const buildPerms = () => {
-    if (cur.length === kCount) {
-      perms.push([...cur]);
-      return;
-    }
-    for (let i = 0; i < kCount; i++) {
-      if (used[i]) continue;
-      used[i] = true;
-      cur.push(i + 1); // index into `nodes`
-      buildPerms();
-      cur.pop();
-      used[i] = false;
-    }
-  };
-  buildPerms();
-
-  let best = Infinity;
-  const exitNode = nodes.length - 1;
-  for (const order of perms) {
-    let total = 0;
-    let prevNode = 0;
-    for (const nextNode of order) {
-      total += distMaps[prevNode][nodes[nextNode]];
-      prevNode = nextNode;
-    }
-    total += distMaps[prevNode][nodes[exitNode]];
-    if (total < best) best = total;
-  }
-  return Number.isFinite(best) ? best : bfsDistancesFrom(cells, size, 0)[exitIdx];
-}
-
-export function createLanternMazeState(opts: {
-  level?: number;
-  carryScore?: number;
-  lanternFog?: boolean;
-  seed?: number;
-}): LanternMazeState {
-  const level = opts.level ?? 1;
-  const size = mazeSizeForLevel(level);
-  const seed = opts.seed ?? hashString(`puzzle-hub-maze-L${level}-${Date.now()}`);
-  const rng = mulberry32(seed ^ 0x9e3779b9);
-  const cells = generateMazeGrid(size, seed, level);
-  const exitR = size - 1;
-  const exitC = size - 1;
-  const exitIdx = exitR * size + exitC;
-
-  // Prefer dead-end cells (3 walls) far from start & exit for Brass Keys
-  const distStart = bfsDistancesFrom(cells, size, 0);
-  const occupied = new Set<number>([0, exitIdx]);
-
-  const candidates = cells
-    .map((c, idx) => {
-      const wallCount =
-        (c.walls.N ? 1 : 0) +
-        (c.walls.E ? 1 : 0) +
-        (c.walls.S ? 1 : 0) +
-        (c.walls.W ? 1 : 0);
-      return { idx, wallCount, dist: distStart[idx] };
-    })
-    .filter((x) => !occupied.has(x.idx) && x.dist >= Math.max(3, Math.floor(size * 0.55)));
-
-  // Sort dead-ends first, then medium-to-far distance with slight deterministic tie-break
-  candidates.sort((a, b) => {
-    if (b.wallCount !== a.wallCount) return b.wallCount - a.wallCount;
-    return b.dist - a.dist;
-  });
-
-  const keysTotal = level === 1 ? 1 : level <= 4 ? 2 : 3;
-  const keys = new Set<number>();
-  for (const cand of candidates) {
-    if (keys.size >= keysTotal) break;
-    // Keep keys reasonably spaced apart
-    const cr = Math.floor(cand.idx / size);
-    const cc = cand.idx % size;
-    let tooClose = false;
-    for (const kIdx of keys) {
-      const kr = Math.floor(kIdx / size);
-      const kc = kIdx % size;
-      if (Math.abs(cr - kr) + Math.abs(cc - kc) < Math.max(3, Math.floor(size / 3))) {
-        tooClose = true;
-        break;
-      }
-    }
-    if (!tooClose) {
-      keys.add(cand.idx);
-      occupied.add(cand.idx);
-    }
-  }
-  // Fallback if spacing filtered too tightly
-  for (const cand of candidates) {
-    if (keys.size >= keysTotal) break;
-    if (!occupied.has(cand.idx)) {
-      keys.add(cand.idx);
-      occupied.add(cand.idx);
-    }
-  }
-
-  // Place 1-2 Oil Flasks on Level 2+
-  const oilFlasks = new Set<number>();
-  const flaskCount = level === 1 ? 0 : level <= 5 ? 1 : 2;
-  const openPool = cells
-    .map((_, idx) => idx)
-    .filter((idx) => !occupied.has(idx) && distStart[idx] >= 4);
-  for (let i = openPool.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [openPool[i], openPool[j]] = [openPool[j], openPool[i]];
-  }
-  for (let k = 0; k < Math.min(flaskCount, openPool.length); k++) {
-    oilFlasks.add(openPool[k]);
-    occupied.add(openPool[k]);
-  }
-
-  // Place 1 Linked Brass Portal Pair on Level 3+
-  let portals: [number, number] | null = null;
-  if (level >= 3) {
-    const portalPool = openPool.filter((idx) => !occupied.has(idx));
-    if (portalPool.length >= 2) {
-      const a = portalPool[0];
-      const ar = Math.floor(a / size);
-      const ac = a % size;
-      const b =
-        portalPool.find((idx) => {
-          const br = Math.floor(idx / size);
-          const bc = idx % size;
-          return Math.abs(ar - br) + Math.abs(ac - bc) >= Math.floor(size * 0.7);
-        }) ?? portalPool[1];
-      portals = [a, b];
-      occupied.add(a);
-      occupied.add(b);
-    }
-  }
-
-  const parSteps = Math.max(1, computeOptimalMultiKeyPar(cells, size, [...keys], exitIdx));
-  const oilFactor = level === 1 ? 1.55 : level <= 3 ? 1.42 : 1.32;
-  const maxOil = Math.ceil(parSteps * oilFactor) + 5;
-  const lanternFog = opts.lanternFog ?? true;
-
-  return {
-    level,
-    size,
-    cells,
-    playerR: 0,
-    playerC: 0,
-    exitR,
-    exitC,
-    keys,
-    keysTotal: keys.size,
-    keysCollected: 0,
-    oilFlasks,
-    portals,
-    parSteps,
-    steps: 0,
-    oilLeft: maxOil,
-    maxOil,
-    elapsedMs: 0,
-    started: false,
-    lanternFog,
-    peeking: lanternFog,
-    peeksUsed: 0,
-    score: opts.carryScore ?? 0,
-    levelCleared: false,
-    failed: false,
-  };
-}
-
-export function canStep(state: LanternMazeState, dir: Dir): boolean {
-  const cell = state.cells[cellIndex(state.playerR, state.playerC, state.size)];
-  return !cell.walls[dir];
-}
-
-export function computeLevelMazePoints(state: LanternMazeState): number {
-  const ratio = state.parSteps / Math.max(state.parSteps, state.steps);
-  const base = 36 + state.level * 14;
-  const efficiencyBonus = Math.round(ratio * 28);
-  const fogBonus = state.lanternFog ? 25 : 0;
-  const peekPenalty = state.peeksUsed * 10;
-  return Math.max(18, base + efficiencyBonus + fogBonus - peekPenalty);
-}
-
-/**
- * Moves the player 1 cell (or glides through straight corridors if glide=true).
- * Stops automatically on keys, oil flasks, portals, junctions, or the exit.
- */
-export function moveMazePlayer(
-  state: LanternMazeState,
-  dir: Dir,
-  glide = false,
-): MazeMoveResult {
-  const empty: MazeMoveResult = {
-    moved: false,
-    stepsTaken: 0,
-    pickedKey: false,
-    unlockedGate: false,
-    pickedOil: false,
-    warpedPortal: false,
-    hitLockedGate: false,
-    reachedExit: false,
-    outOfOil: false,
-  };
-
-  if (state.levelCleared || state.failed || !canStep(state, dir)) {
-    return empty;
-  }
-
-  state.started = true;
-  state.peeking = false;
-
-  const delta: Record<Dir, [number, number]> = {
-    N: [-1, 0],
-    E: [0, 1],
-    S: [1, 0],
-    W: [0, -1],
-  };
-  const opp: Record<Dir, Dir> = { N: 'S', E: 'W', S: 'N', W: 'E' };
-
-  let stepsTaken = 0;
-  let pickedKey = false;
-  let unlockedGate = false;
-  let pickedOil = false;
-  let warpedPortal = false;
-  let hitLockedGate = false;
-
-  while (true) {
-    const [dr, dc] = delta[dir];
-    const curCell = state.cells[cellIndex(state.playerR, state.playerC, state.size)];
-    if (curCell.walls[dir]) break;
-
-    const nr = state.playerR + dr;
-    const nc = state.playerC + dc;
-
-    // Prevent entering locked exit gate before all Brass Keys are collected
-    if (nr === state.exitR && nc === state.exitC && state.keysCollected < state.keysTotal) {
-      hitLockedGate = true;
-      break;
-    }
-
-    state.playerR = nr;
-    state.playerC = nc;
-    state.steps += 1;
-    state.oilLeft = Math.max(0, state.oilLeft - 1);
-    stepsTaken += 1;
-
-    const curIdx = cellIndex(state.playerR, state.playerC, state.size);
-    const nextCell = state.cells[curIdx];
-    nextCell.visited = true;
-
-    // Check Brass Key pickup
-    if (state.keys.has(curIdx)) {
-      state.keys.delete(curIdx);
-      state.keysCollected += 1;
-      pickedKey = true;
-      if (state.keysCollected >= state.keysTotal) {
-        unlockedGate = true;
-      }
-      break;
-    }
-
-    // Check Oil Flask pickup
-    if (state.oilFlasks.has(curIdx)) {
-      state.oilFlasks.delete(curIdx);
-      state.oilLeft = Math.min(state.maxOil + 8, state.oilLeft + 8);
-      pickedOil = true;
-      break;
-    }
-
-    // Check Linked Brass Portal warp
-    if (state.portals && (curIdx === state.portals[0] || curIdx === state.portals[1])) {
-      const destIdx = curIdx === state.portals[0] ? state.portals[1] : state.portals[0];
-      state.playerR = Math.floor(destIdx / state.size);
-      state.playerC = destIdx % state.size;
-      state.cells[destIdx].visited = true;
-      warpedPortal = true;
-      break;
-    }
-
-    // Check Exit Gate reached (unlocked!)
-    if (state.playerR === state.exitR && state.playerC === state.exitC) {
-      state.levelCleared = true;
-      state.peeking = true;
-      state.score = Math.min(488, state.score + computeLevelMazePoints(state));
-      return {
-        moved: true,
-        stepsTaken,
-        pickedKey,
-        unlockedGate,
-        pickedOil,
-        warpedPortal,
-        hitLockedGate: false,
-        reachedExit: true,
-        outOfOil: false,
-      };
-    }
-
-    // Check Lantern Oil exhausted
-    if (state.oilLeft <= 0) {
-      state.failed = true;
-      state.peeking = true;
-      return {
-        moved: true,
-        stepsTaken,
-        pickedKey,
-        unlockedGate,
-        pickedOil,
-        warpedPortal,
-        hitLockedGate: false,
-        reachedExit: false,
-        outOfOil: true,
-      };
-    }
-
-    if (!glide) break;
-
-    const openDirs = (['N', 'E', 'S', 'W'] as Dir[]).filter((d) => !nextCell.walls[d]);
-    if (openDirs.length === 2 && openDirs.includes(dir) && openDirs.includes(opp[dir])) {
-      continue;
-    }
-    break;
-  }
-
-  return {
-    moved: stepsTaken > 0,
-    stepsTaken,
-    pickedKey,
-    unlockedGate,
-    pickedOil,
-    warpedPortal,
-    hitLockedGate,
-    reachedExit: false,
-    outOfOil: state.failed,
-  };
-}
-
-/**
- * Moves toward a tapped corridor cell in the same row or column.
- */
-export function moveMazeTowardCell(
-  state: LanternMazeState,
-  targetR: number,
-  targetC: number,
-): MazeMoveResult {
-  const combined: MazeMoveResult = {
-    moved: false,
-    stepsTaken: 0,
-    pickedKey: false,
-    unlockedGate: false,
-    pickedOil: false,
-    warpedPortal: false,
-    hitLockedGate: false,
-    reachedExit: false,
-    outOfOil: false,
-  };
-
-  if (state.levelCleared || state.failed) return combined;
-  if (targetR === state.playerR && targetC === state.playerC) return combined;
-
-  let dir: Dir | null = null;
-  let dist = 0;
-  if (targetR === state.playerR) {
-    dir = targetC > state.playerC ? 'E' : 'W';
-    dist = Math.abs(targetC - state.playerC);
-  } else if (targetC === state.playerC) {
-    dir = targetR > state.playerR ? 'S' : 'N';
-    dist = Math.abs(targetR - state.playerR);
-  }
-  if (!dir || dist === 0) return combined;
-
-  for (let i = 0; i < dist; i++) {
-    const res = moveMazePlayer(state, dir, false);
-    if (res.hitLockedGate) combined.hitLockedGate = true;
-    if (!res.moved) break;
-    combined.moved = true;
-    combined.stepsTaken += res.stepsTaken;
-    if (res.pickedKey) combined.pickedKey = true;
-    if (res.unlockedGate) combined.unlockedGate = true;
-    if (res.pickedOil) combined.pickedOil = true;
-    if (res.warpedPortal) {
-      combined.warpedPortal = true;
-      break;
-    }
-    if (res.reachedExit) {
-      combined.reachedExit = true;
-      break;
-    }
-    if (res.outOfOil) {
-      combined.outOfOil = true;
-      break;
-    }
-  }
-  return combined;
+  return events;
 }

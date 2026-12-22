@@ -405,17 +405,17 @@ function bootstrapGame(mount: HTMLElement): void {
             </div>
           </div>
 
-          <!-- Game 4: Lantern Maze -->
+          <!-- Game 4: Marble Maze (Tilt-Physics Labyrinth) -->
           <div class="game-card standalone-card" data-accent="teal">
             <div class="standalone-art-banner">${icons.artLanternMaze}</div>
             <div class="game-card-head">
-              <div class="game-card-title">Lantern Maze</div>
-              <span class="game-badge accent tabular" id="hub-maze-best">Labyrinth</span>
+              <div class="game-card-title">Marble Maze</div>
+              <span class="game-badge accent tabular" id="hub-maze-best">Tilt Physics</span>
             </div>
-            <div class="game-card-desc">Collect Brass Keys, manage Oil, and warp through Portals.</div>
-            <div class="standalone-meta-note">Fog of war · 7×7 to 15×15</div>
+            <div class="game-card-desc">Tilt your phone to roll your marble to the exit hole—maneuver blocker marbles out of your path.</div>
+            <div class="standalone-meta-note">Phone tilt · Blocker physics · 8 levels</div>
             <div class="standalone-card-footer">
-              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Maze</button>
+              <button type="button" class="pill-btn primary standalone-play-btn" id="cover-maze-btn">Play Marble Maze</button>
             </div>
           </div>
 
@@ -644,7 +644,7 @@ function bootstrapGame(mount: HTMLElement): void {
     hubCascadeBest.textContent =
       data.glazeCascadeBest > 0 ? `Best · ${data.glazeCascadeBest} pts` : 'Match-3 Cascade';
     hubMazeBest.textContent =
-      data.lanternMazeBest > 0 ? `Best · ${data.lanternMazeBest} pts` : 'Labyrinth';
+      data.lanternMazeBest > 0 ? `Best · ${data.lanternMazeBest} pts` : 'Tilt Physics';
     hubImprintBest.textContent =
       data.imprintBest > 0 ? `Best · Lv ${data.imprintBest}` : 'Spatial Matrix';
     hubEchoBest.textContent =
@@ -1523,7 +1523,7 @@ function bootstrapGame(mount: HTMLElement): void {
         : game === 'glazeCascade'
           ? 'Glaze Cascade'
           : game === 'lanternMaze'
-            ? 'Lantern Maze'
+            ? 'Marble Maze'
             : game === 'imprint'
               ? 'Imprint'
               : 'Echo';
@@ -1533,7 +1533,7 @@ function bootstrapGame(mount: HTMLElement): void {
         : game === 'glazeCascade'
           ? 'Match-3 Ceramic Cascade'
           : game === 'lanternMaze'
-            ? 'Carved Ceramic Labyrinth'
+            ? 'Tilt-Physics Marble Labyrinth'
             : game === 'imprint'
               ? 'Spatial Memory Matrix'
               : 'Ceramic Chime Sequence';
@@ -1686,7 +1686,7 @@ function bootstrapGame(mount: HTMLElement): void {
       pairs: 'How to Play · Pairs',
       kilnCross: 'How to Play · Kiln Cross',
       glazeCascade: 'How to Play · Glaze Cascade',
-      lanternMaze: 'How to Play · Lantern Maze',
+      lanternMaze: 'How to Play · Marble Maze',
       imprint: 'How to Play · Imprint',
       echo: 'How to Play · Echo',
     };

@@ -15,11 +15,10 @@ import {
   performCascadeSwap,
 } from '../src/game/glazeCascade';
 import {
-  canStep,
-  computeShortestPathSteps,
-  createLanternMazeState,
-  moveMazePlayer,
-  type Dir,
+  computeMarbleLevelPoints,
+  createMarbleMazeState,
+  MARBLE_LEVELS,
+  stepMarblePhysics,
 } from '../src/game/lanternMaze';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -347,28 +346,75 @@ describe('Glaze Cascade Match-3 Engine', () => {
   });
 });
 
-describe('Lantern Maze Procedural Labyrinth, Keys, Portals & Oil Solver', () => {
-  it('generates guaranteed-solvable labyrinths with Brass Keys, Oil budget, and Portals', () => {
-    for (const lvl of [1, 2, 3, 5, 8, 11]) {
-      const m = createLanternMazeState({ level: lvl, lanternFog: true, seed: 1000 + lvl });
-      const shortest = computeShortestPathSteps(m.cells, m.size, m.exitR, m.exitC);
-      expect(shortest).toBeGreaterThanOrEqual(m.size * 2 - 2);
-      expect(m.parSteps).toBeGreaterThanOrEqual(shortest);
-      expect(m.keysTotal).toBe(lvl === 1 ? 1 : lvl <= 4 ? 2 : 3);
-      expect(m.maxOil).toBeGreaterThan(m.parSteps);
-      if (lvl >= 2) expect(m.oilFlasks.size).toBeGreaterThanOrEqual(1);
-      if (lvl >= 3) expect(m.portals).not.toBeNull();
+describe('Marble Maze Tilt-Physics Labyrinth Engine', () => {
+  it('validates all 8 handcrafted levels, tilt rolling, marble-to-marble collisions, trap plugging, and exit capture', () => {
+    expect(MARBLE_LEVELS.length).toBe(8);
+    for (const def of MARBLE_LEVELS) {
+      const m = createMarbleMazeState(def.level, 0);
+      expect(m.marbles[0].kind).toBe('hero');
+      expect(m.marbles.length).toBe(1 + def.blockers.length);
+      expect(m.holes[0].kind).toBe('exit');
+      expect(m.holes.length).toBe(1 + def.traps.length);
+      // Verify hero and blockers are within valid board interior [0..1]
+      for (const body of m.marbles) {
+        expect(body.x).toBeGreaterThan(body.r);
+        expect(body.x).toBeLessThan(1 - body.r);
+        expect(body.y).toBeGreaterThan(body.r);
+        expect(body.y).toBeLessThan(1 - body.r);
+      }
     }
 
-    const state = createLanternMazeState({ level: 1, lanternFog: true, seed: 4242 });
-    const prevOil = state.oilLeft;
-    const openDir = (['E', 'S'] as Dir[]).find((d) => canStep(state, d))!;
-    expect(openDir).toBeDefined();
-    const res = moveMazePlayer(state, openDir, false);
-    expect(res.moved).toBe(true);
-    expect(state.steps).toBe(1);
-    expect(state.oilLeft).toBe(prevOil - 1);
-    const blocked = moveMazePlayer(createLanternMazeState({ level: 1, seed: 4242 }), 'N', false);
-    expect(blocked.moved).toBe(false);
+    // 1. Tilt gravity accelerates hero smoothly
+    const s = createMarbleMazeState(1, 0);
+    const startX = s.marbles[0].x;
+    s.tiltX = 0.85;
+    s.tiltY = 0;
+    for (let i = 0; i < 12; i++) stepMarblePhysics(s, 0.016);
+    expect(s.marbles[0].x).toBeGreaterThan(startX + 0.02);
+    expect(s.started).toBe(true);
+
+    // 2. Hero colliding with a Blocker Marble transfers momentum to the Blocker
+    const colState = createMarbleMazeState(1, 0);
+    colState.walls = [];
+    const hero = colState.marbles[0];
+    const blocker = colState.marbles[1];
+    hero.x = 0.3;
+    hero.y = 0.5;
+    hero.vx = 0.8;
+    hero.vy = 0;
+    blocker.x = 0.3 + hero.r + blocker.r + 0.01;
+    blocker.y = 0.5;
+    blocker.vx = 0;
+    blocker.vy = 0;
+    let clacked = false;
+    for (let i = 0; i < 10; i++) {
+      const ev = stepMarblePhysics(colState, 0.016);
+      if (ev.marbleClack > 0) clacked = true;
+    }
+    expect(clacked).toBe(true);
+    expect(blocker.vx).toBeGreaterThan(0.15);
+
+    // 3. Blocker rolling into a Trap Pit permanently plugs it
+    const trapState = createMarbleMazeState(3, 0);
+    const trap = trapState.holes.find((h) => h.kind === 'trap')!;
+    const b = trapState.marbles[1];
+    b.x = trap.x;
+    b.y = trap.y;
+    const trapEv = stepMarblePhysics(trapState, 0.016);
+    expect(trapEv.trapPlugged).toBe(true);
+    expect(trap.plugged).toBe(true);
+    expect(b.active).toBe(false);
+    expect(trapState.trapsPlugged).toBe(1);
+
+    // 4. Hero rolling into Exit Hole clears the level and awards points
+    const winState = createMarbleMazeState(1, 0);
+    winState.elapsedMs = 8000;
+    winState.marbles[0].x = winState.holes[0].x;
+    winState.marbles[0].y = winState.holes[0].y;
+    const winEv = stepMarblePhysics(winState, 0.016);
+    expect(winEv.reachedExit).toBe(true);
+    expect(winState.levelCleared).toBe(true);
+    expect(winState.score).toBe(computeMarbleLevelPoints(winState));
+    expect(winState.score).toBeGreaterThan(40);
   });
 });

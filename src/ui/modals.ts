@@ -614,10 +614,11 @@ export function buildRulesContent(game: RulesGameKey = 'pairs'): HTMLElement {
   if (game === 'lanternMaze') {
     wrap.innerHTML = `
       <ul class="rules-list">
-        <li><strong>Goal:</strong> Hunt down every <strong>Brass Key</strong> hidden inside the carved stone labyrinth to unlock the crimson <strong>Exit Gate</strong>, then reach the exit before your <strong>Lantern Oil</strong> runs out (<em>7×7 → 15×15</em>).</li>
-        <li><strong>Controls:</strong> Swipe in any direction on the maze (glides cleanly to the next junction), tap any unobstructed corridor tile in your row or column, use the D-pad, or press <kbd>Arrows</kbd> / <kbd>WASD</kbd>.</li>
-        <li><strong>Oil Flasks &amp; Brass Portals:</strong> Starting on Level 2, collect amber <em>Oil Flasks</em> for <strong>+8 Lantern Oil</strong>. On Level 3+, step onto linked teal-and-gold <em>Brass Portals</em> to warp across the labyrinth.</li>
-        <li><strong>Lantern Fog Twist:</strong> The entire labyrinth illuminates for 3 seconds at the start before dimming to flickering candlelight around your token. Clearing in Lantern Fog earns <strong>+25 Bonus pts</strong>; tap <em>Flare Peek (-10 pts)</em> anytime to re-light the corridors briefly.</li>
+        <li><strong>Goal:</strong> Roll your glossy coral <strong>Hero Marble</strong> through 8 handcrafted labyrinths and drop it into the glowing green <strong>Exit Hole</strong>.</li>
+        <li><strong>Phone Tilt Controls:</strong> Tap <strong>Enable Phone Tilt</strong> on mobile and gently tilt your phone to steer gravity across the tray. Tap <em>Recenter Tilt</em> anytime to calibrate your comfortable holding angle.</li>
+        <li><strong>Desktop &amp; Touch Controls:</strong> Press and drag anywhere on the board to tilt smoothly in any direction, hold the on-screen D-pad arrows, or hold <kbd>Arrows</kbd> / <kbd>WASD</kbd>.</li>
+        <li><strong>Blocker Marbles:</strong> Heavy brushed-steel <em>Blocker Marbles</em> sit in key corridors. Tilt carefully to bump and maneuver them into side alcoves so your path opens up.</li>
+        <li><strong>Brass Bumpers &amp; Trap Pits:</strong> Golden <em>Brass Bumpers</em> ricochet marbles on contact. Open crimson <em>Trap Pits</em> will swallow your Hero Marble—unless you roll a <strong>Blocker Marble</strong> into a pit first to permanently plug it (+18 pts)!</li>
       </ul>
     `;
     return wrap;
@@ -1093,7 +1094,7 @@ export function buildLeaderboardContent(
         return;
       }
       if (mRes.entries.length === 0) {
-        listWrap.innerHTML = '<div class="lb-empty">No Lantern Maze scores posted yet. Reach the exit to claim #1.</div>';
+        listWrap.innerHTML = '<div class="lb-empty">No Marble Maze scores posted yet. Roll into the exit hole to claim #1.</div>';
         return;
       }
       const me = activeName.trim().toLowerCase();

@@ -1,13 +1,10 @@
 import type { PersistedData } from '../types/game';
 import type { SoundEngine } from '../audio/soundEngine';
 import {
-  cellIndex,
-  createLanternMazeState,
-  moveMazePlayer,
-  moveMazeTowardCell,
-  type Dir,
-  type LanternMazeState,
-  type MazeMoveResult,
+  createMarbleMazeState,
+  MARBLE_LEVELS,
+  stepMarblePhysics,
+  type MarbleMazeState,
 } from '../game/lanternMaze';
 import {
   isLeaderboardConfigured,
@@ -37,62 +34,69 @@ export interface LanternMazeView {
 
 const MAZE_ACOUSTICS = STAGES[0].acoustics;
 
-interface DustMote {
-  angle: number;
-  dist: number;
-  speed: number;
-  r: number;
-  phase: number;
+function formatElapsed(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
 }
 
 export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
   const wrap = document.createElement('div');
   wrap.className = 'lm-wrap';
 
-  let lanternFog = true;
-  let state: LanternMazeState;
-  let peekTimer: number | null = null;
-  let startTimeMs = 0;
-  let dragStart: { x: number; y: number } | null = null;
-  let visR = 0;
-  let visC = 0;
-  let shakeMag = 0;
+  let state: MarbleMazeState = createMarbleMazeState(1, 0);
   let rafId = 0;
+  let lastFrameMs = 0;
   let destroyed = false;
 
-  const dustMotes: DustMote[] = Array.from({ length: 14 }, (_, i) => ({
-    angle: (i / 14) * Math.PI * 2,
-    dist: 0.35 + (i % 5) * 0.34,
-    speed: 0.25 + (i % 4) * 0.14,
-    r: 1.0 + (i % 3) * 0.55,
-    phase: i * 1.1,
-  }));
+  // Sensor & Input state
+  let tiltSensorActive = false;
+  let sensorTiltX = 0;
+  let sensorTiltY = 0;
+  let neutralBeta: number | null = null;
+  let neutralGamma: number | null = null;
 
-  const clearPeekTimer = () => {
-    if (peekTimer !== null) {
-      window.clearTimeout(peekTimer);
-      peekTimer = null;
-    }
-  };
+  // Pointer drag-to-tilt
+  let dragging = false;
+  let dragOrigin: { x: number; y: number } | null = null;
+  let dragCurrent: { x: number; y: number } | null = null;
+  let dragTiltX = 0;
+  let dragTiltY = 0;
 
-  // Top Controls (Lantern Fog toggle + Flare Peek)
+  // Keyboard & D-Pad continuous hold state
+  const heldDirs = new Set<'N' | 'S' | 'E' | 'W'>();
+
+  // Rate-limited audio & feedback timestamps
+  let lastClackAt = 0;
+  let lastWallAt = 0;
+  let shakeMag = 0;
+  let cachedCssSize = 0;
+  let lastTimerText = '';
+
+  // Top Controls (Phone Tilt Sensor + Recenter + Restart Level)
   const controlsBar = document.createElement('div');
   controlsBar.className = 'kc-controls';
   controlsBar.innerHTML = `
-    <button type="button" class="pill-btn kc-twist-btn active" id="lm-fog-btn" aria-pressed="true">
-      <span>Lantern Fog: On</span>
+    <button type="button" class="pill-btn kc-twist-btn lm-tilt-btn" id="lm-tilt-btn" aria-pressed="false">
+      <span>Enable Phone Tilt</span>
     </button>
-    <button type="button" class="pill-btn" id="lm-peek-btn">Flare Peek (-10 pts)</button>
+    <button type="button" class="pill-btn" id="lm-recenter-btn" style="display:none;">Recenter Tilt</button>
+    <button type="button" class="pill-btn" id="lm-retry-top-btn">Reset Level</button>
   `;
   wrap.appendChild(controlsBar);
 
-  // Metric Strip: Level, Keys, Lantern Oil, Score
+  // Metric Strip: Level, Blockers, Time, Score
   const statsBar = document.createElement('div');
   statsBar.className = 'bg-stats gc-stats';
   statsBar.innerHTML = `
-    <div class="bg-stat"><span class="stat-label">Level</span><span class="stat-value tabular" id="lm-level">1</span></div>
-    <div class="bg-stat"><span class="stat-label">Keys</span><span class="stat-value tabular" id="lm-keys">0/1</span></div>
-    <div class="bg-stat"><span class="stat-label">Oil</span><span class="stat-value tabular" id="lm-oil">24</span></div>
+    <div class="bg-stat"><span class="stat-label">Level</span><span class="stat-value tabular" id="lm-level">1/8</span></div>
+    <div class="bg-stat"><span class="stat-label">Blockers</span><span class="stat-value tabular" id="lm-blockers">1</span></div>
+    <div class="bg-stat"><span class="stat-label">Time</span><span class="stat-value tabular" id="lm-time">0:00</span></div>
     <div class="bg-stat"><span class="stat-label">Score</span><span class="stat-value tabular" id="lm-score">0</span></div>
   `;
   wrap.appendChild(statsBar);
@@ -101,12 +105,12 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
   statusEl.className = 'bg-status lm-status';
   wrap.appendChild(statusEl);
 
-  // High-DPI 3D-Lit Canvas Frame
+  // High-DPI 3D Marble Labyrinth Canvas Frame
   const canvasFrame = document.createElement('div');
   canvasFrame.className = 'lm-canvas-frame';
   const canvas = document.createElement('canvas');
   canvas.className = 'lm-canvas';
-  canvas.setAttribute('aria-label', 'Lantern Maze ceramic labyrinth');
+  canvas.setAttribute('aria-label', 'Marble Maze tilt-physics labyrinth');
   canvasFrame.appendChild(canvas);
   wrap.appendChild(canvasFrame);
 
@@ -114,22 +118,23 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
   const legendEl = document.createElement('div');
   legendEl.className = 'kc-legend lm-legend';
   legendEl.innerHTML = `
-    <span class="kc-leg-item"><i class="lm-dot key"></i>Brass Key</span>
-    <span class="kc-leg-item"><i class="lm-dot oil"></i>+8 Oil</span>
-    <span class="kc-leg-item"><i class="lm-dot portal"></i>Portal</span>
-    <span class="kc-leg-item"><i class="lm-dot exit"></i>Exit Gate</span>
+    <span class="kc-leg-item"><i class="lm-dot hero"></i>Your Marble</span>
+    <span class="kc-leg-item"><i class="lm-dot blocker"></i>Blocker</span>
+    <span class="kc-leg-item"><i class="lm-dot bumper"></i>Bumper</span>
+    <span class="kc-leg-item"><i class="lm-dot trap"></i>Trap Pit</span>
+    <span class="kc-leg-item"><i class="lm-dot exit"></i>Exit Hole</span>
   `;
   wrap.appendChild(legendEl);
 
-  // Modern Circular Tactile SVG D-Pad
+  // Modern Circular Tactile Hold-to-Tilt SVG D-Pad
   const dpad = document.createElement('div');
   dpad.className = 'lm-dpad';
   dpad.innerHTML = `
-    <button type="button" class="lm-dir-btn lm-up" data-dir="N" aria-label="Move up">${icons.chevronUp}</button>
+    <button type="button" class="lm-dir-btn lm-up" data-dir="N" aria-label="Tilt up">${icons.chevronUp}</button>
     <div class="lm-dpad-mid">
-      <button type="button" class="lm-dir-btn" data-dir="W" aria-label="Move left">${icons.chevronLeft}</button>
-      <button type="button" class="lm-dir-btn" data-dir="S" aria-label="Move down">${icons.chevronDown}</button>
-      <button type="button" class="lm-dir-btn" data-dir="E" aria-label="Move right">${icons.chevronRight}</button>
+      <button type="button" class="lm-dir-btn" data-dir="W" aria-label="Tilt left">${icons.chevronLeft}</button>
+      <button type="button" class="lm-dir-btn" data-dir="S" aria-label="Tilt down">${icons.chevronDown}</button>
+      <button type="button" class="lm-dir-btn" data-dir="E" aria-label="Tilt right">${icons.chevronRight}</button>
     </div>
   `;
   wrap.appendChild(dpad);
@@ -143,11 +148,12 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
   wrap.appendChild(postBox);
 
   const elLevel = statsBar.querySelector('#lm-level')!;
-  const elKeys = statsBar.querySelector('#lm-keys')!;
-  const elOil = statsBar.querySelector('#lm-oil')!;
+  const elBlockers = statsBar.querySelector('#lm-blockers')!;
+  const elTime = statsBar.querySelector('#lm-time')!;
   const elScore = statsBar.querySelector('#lm-score')!;
-  const fogBtn = controlsBar.querySelector('#lm-fog-btn') as HTMLButtonElement;
-  const peekBtn = controlsBar.querySelector('#lm-peek-btn') as HTMLButtonElement;
+  const tiltBtn = controlsBar.querySelector('#lm-tilt-btn') as HTMLButtonElement;
+  const recenterBtn = controlsBar.querySelector('#lm-recenter-btn') as HTMLButtonElement;
+  const retryTopBtn = controlsBar.querySelector('#lm-retry-top-btn') as HTMLButtonElement;
 
   function renderPostScore(score: number, elapsedMs: number): void {
     postBox.innerHTML = '';
@@ -242,11 +248,277 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
     }
   }
 
-  let cachedCssSize = 0;
+  function syncHud(): void {
+    const activeBlockers = state.marbles.filter((m) => m.kind === 'blocker' && m.active).length;
+    elLevel.textContent = `${state.level}/${MARBLE_LEVELS.length}`;
+    elBlockers.textContent = String(activeBlockers);
+    elScore.textContent = String(state.score);
+    const tStr = formatElapsed(state.elapsedMs);
+    if (tStr !== lastTimerText) {
+      lastTimerText = tStr;
+      elTime.textContent = tStr;
+    }
+  }
 
-  function drawMaze(nowMs: number): void {
+  function startLevel(level: number, carryScore: number): void {
+    state = createMarbleMazeState(level, carryScore);
+    heldDirs.clear();
+    dragging = false;
+    dragOrigin = null;
+    dragCurrent = null;
+    dragTiltX = 0;
+    dragTiltY = 0;
+    actionsEl.innerHTML = '';
+    postBox.innerHTML = '';
+    lastTimerText = '';
+    const hasTraps = state.holes.some((h) => h.kind === 'trap');
+    statusEl.textContent = hasTraps
+      ? `Level ${state.level}: ${state.title} — Push blocker marbles aside or drop them into Trap Pits.`
+      : `Level ${state.level}: ${state.title} — Tilt your phone, drag on the board, or use keys to roll into the green Exit Hole.`;
+    syncHud();
+  }
+
+  function showTrapRetry(): void {
+    actionsEl.innerHTML = '';
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'pill-btn primary';
+    retryBtn.textContent = `Retry Level ${state.level}`;
+    retryBtn.addEventListener('click', () => {
+      host.sound.unlock();
+      startLevel(state.level, state.score);
+    });
+    actionsEl.appendChild(retryBtn);
+  }
+
+  function showLevelComplete(): void {
+    actionsEl.innerHTML = '';
+    const isFinal = state.level >= MARBLE_LEVELS.length;
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'pill-btn primary';
+    nextBtn.textContent = isFinal ? 'Play Again from Level 1' : `Next · Level ${state.level + 1}`;
+    nextBtn.addEventListener('click', () => {
+      host.sound.unlock();
+      if (isFinal) {
+        startLevel(1, 0);
+      } else {
+        startLevel(state.level + 1, state.score);
+      }
+    });
+
+    const ranksBtn = document.createElement('button');
+    ranksBtn.type = 'button';
+    ranksBtn.className = 'pill-btn';
+    ranksBtn.textContent = 'Global Ranks';
+    ranksBtn.addEventListener('click', () => host.onOpenMazeRanks());
+
+    actionsEl.append(nextBtn, ranksBtn);
+  }
+
+  // Phone Orientation Handler (Gyroscope / Tilt)
+  const onDeviceOrientation = (e: DeviceOrientationEvent): void => {
+    if (!tiltSensorActive) return;
+    const rawBeta = typeof e.beta === 'number' ? e.beta : null;
+    const rawGamma = typeof e.gamma === 'number' ? e.gamma : null;
+    if (rawBeta === null || rawGamma === null) return;
+
+    if (neutralBeta === null || neutralGamma === null) {
+      neutralBeta = clamp(rawBeta, -15, 65);
+      neutralGamma = clamp(rawGamma, -20, 20);
+    }
+
+    const dGamma = rawGamma - neutralGamma;
+    const dBeta = rawBeta - neutralBeta;
+    const deadzone = 2.4;
+
+    const gx = Math.abs(dGamma) < deadzone ? 0 : dGamma;
+    const gy = Math.abs(dBeta) < deadzone ? 0 : dBeta;
+
+    sensorTiltX = clamp(gx / 28, -1, 1);
+    sensorTiltY = clamp(gy / 28, -1, 1);
+  };
+
+  const setTiltSensor = (enabled: boolean): void => {
+    tiltSensorActive = enabled;
+    tiltBtn.classList.toggle('active', enabled);
+    tiltBtn.setAttribute('aria-pressed', String(enabled));
+    tiltBtn.querySelector('span')!.textContent = enabled ? 'Phone Tilt: On' : 'Enable Phone Tilt';
+    recenterBtn.style.display = enabled ? '' : 'none';
+    if (enabled) {
+      neutralBeta = null;
+      neutralGamma = null;
+      window.addEventListener('deviceorientation', onDeviceOrientation);
+    } else {
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
+      sensorTiltX = 0;
+      sensorTiltY = 0;
+    }
+  };
+
+  tiltBtn.addEventListener('click', async () => {
+    host.sound.unlock();
+    if (tiltSensorActive) {
+      setTiltSensor(false);
+      host.onToast('Phone tilt paused — drag or use keys anytime.');
+      return;
+    }
+
+    if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+      host.onToast('Motion sensor unavailable on this device — drag on the board or use keys.');
+      return;
+    }
+
+    const DOE = window.DeviceOrientationEvent as unknown as {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    if (typeof DOE.requestPermission === 'function') {
+      try {
+        const perm = await DOE.requestPermission();
+        if (perm !== 'granted') {
+          host.onToast('Motion permission declined — drag on the board to tilt.');
+          return;
+        }
+      } catch {
+        host.onToast('Could not access motion sensor — drag on the board to tilt.');
+        return;
+      }
+    }
+
+    setTiltSensor(true);
+    host.onToast('Phone tilt active — tilt gently to roll your marble.');
+  });
+
+  recenterBtn.addEventListener('click', () => {
+    neutralBeta = null;
+    neutralGamma = null;
+    host.onToast('Neutral holding angle recalibrated.');
+  });
+
+  retryTopBtn.addEventListener('click', () => {
+    host.sound.unlock();
+    startLevel(state.level, state.score);
+  });
+
+  // Pointer drag-to-tilt directly on the board
+  const updateDragTilt = (clientX: number, clientY: number) => {
+    if (!dragOrigin) return;
+    dragCurrent = { x: clientX, y: clientY };
+    const dx = clientX - dragOrigin.x;
+    const dy = clientY - dragOrigin.y;
+    const maxPull = 76;
+    dragTiltX = clamp(dx / maxPull, -1, 1);
+    dragTiltY = clamp(dy / maxPull, -1, 1);
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    host.sound.unlock();
+    dragging = true;
+    dragOrigin = { x: e.clientX, y: e.clientY };
+    dragCurrent = { x: e.clientX, y: e.clientY };
+    dragTiltX = 0;
+    dragTiltY = 0;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    updateDragTilt(e.clientX, e.clientY);
+  });
+
+  const endDrag = () => {
+    dragging = false;
+    dragOrigin = null;
+    dragCurrent = null;
+    dragTiltX = 0;
+    dragTiltY = 0;
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // Hold-to-tilt D-Pad controls
+  dpad.querySelectorAll<HTMLButtonElement>('.lm-dir-btn').forEach((btn) => {
+    const dir = btn.dataset.dir as 'N' | 'S' | 'E' | 'W';
+    const press = (e: Event) => {
+      e.preventDefault();
+      host.sound.unlock();
+      heldDirs.add(dir);
+      btn.classList.add('pressed');
+    };
+    const release = () => {
+      heldDirs.delete(dir);
+      btn.classList.remove('pressed');
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+  });
+
+  // Smooth Keyboard Arrow / WASD controls
+  const keyToDir = (key: string): 'N' | 'S' | 'E' | 'W' | null => {
+    if (key === 'ArrowUp' || key === 'w' || key === 'W') return 'N';
+    if (key === 'ArrowDown' || key === 's' || key === 'S') return 'S';
+    if (key === 'ArrowLeft' || key === 'a' || key === 'A') return 'W';
+    if (key === 'ArrowRight' || key === 'd' || key === 'D') return 'E';
+    return null;
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    const dir = keyToDir(e.key);
+    if (!dir) return;
+    e.preventDefault();
+    host.sound.unlock();
+    heldDirs.add(dir);
+  };
+
+  const onKeyUp = (e: KeyboardEvent) => {
+    const dir = keyToDir(e.key);
+    if (!dir) return;
+    heldDirs.delete(dir);
+  };
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  function computeTargetTilt(): { tx: number; ty: number } {
+    let tx = 0;
+    let ty = 0;
+    if (heldDirs.has('W')) tx -= 0.92;
+    if (heldDirs.has('E')) tx += 0.92;
+    if (heldDirs.has('N')) ty -= 0.92;
+    if (heldDirs.has('S')) ty += 0.92;
+
+    if (tx !== 0 || ty !== 0) {
+      const mag = Math.hypot(tx, ty);
+      if (mag > 1) {
+        tx /= mag;
+        ty /= mag;
+      }
+      return { tx, ty };
+    }
+
+    if (dragging) {
+      return { tx: dragTiltX, ty: dragTiltY };
+    }
+
+    if (tiltSensorActive) {
+      return { tx: sensorTiltX, ty: sensorTiltY };
+    }
+
+    return { tx: 0, ty: 0 };
+  }
+
+  function drawBoard(nowMs: number): void {
     const t = nowMs * 0.001;
-    const cssSize = Math.min(344, Math.max(240, canvasFrame.clientWidth - 16 || 316));
+    const cssSize = Math.min(356, Math.max(250, canvasFrame.clientWidth - 20 || 320));
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     if (cssSize !== cachedCssSize) {
       cachedCssSize = cssSize;
@@ -259,18 +531,11 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Smoothly interpolate player position & decay wall bump shake
-    const lerpSpeed = host.data.settings.reducedMotion ? 1 : 0.28;
-    visR += (state.playerR - visR) * lerpSpeed;
-    visC += (state.playerC - visC) * lerpSpeed;
-    if (Math.abs(state.playerR - visR) < 0.004) visR = state.playerR;
-    if (Math.abs(state.playerC - visC) < 0.004) visC = state.playerC;
-
     let sxOff = 0;
     let syOff = 0;
     if (shakeMag > 0.15) {
-      sxOff = Math.sin(t * 68) * shakeMag;
-      syOff = Math.cos(t * 54) * shakeMag * 0.6;
+      sxOff = Math.sin(t * 72) * shakeMag;
+      syOff = Math.cos(t * 58) * shakeMag * 0.65;
       shakeMag *= 0.82;
     } else {
       shakeMag = 0;
@@ -278,22 +543,34 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
 
     ctx.setTransform(dpr, 0, 0, dpr, sxOff * dpr, syOff * dpr);
 
-    const pad = 11;
+    const pad = 12;
     const inner = cssSize - pad * 2;
-    const cellSize = inner / state.size;
+    const toPx = (norm: number) => pad + norm * inner;
+    const scalePx = (norm: number) => norm * inner;
 
-    // Sleek modern architectural obsidian-slate floor
-    const floorGrad = ctx.createLinearGradient(0, 0, cssSize, cssSize);
-    floorGrad.addColorStop(0, '#131F36');
-    floorGrad.addColorStop(1, '#0B1221');
+    // 1. Sleek obsidian-slate board floor with tilt-responsive directional sheen
+    const lightX = cssSize * (0.5 - state.tiltX * 0.35);
+    const lightY = cssSize * (0.5 - state.tiltY * 0.35);
+    const floorGrad = ctx.createRadialGradient(
+      lightX,
+      lightY,
+      cssSize * 0.08,
+      cssSize * 0.5,
+      cssSize * 0.5,
+      cssSize * 0.85,
+    );
+    floorGrad.addColorStop(0, '#1B2B4B');
+    floorGrad.addColorStop(0.55, '#111C33');
+    floorGrad.addColorStop(1, '#09101E');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(-6, -6, cssSize + 12, cssSize + 12);
 
-    // Subtle geometric grid lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    // Subtle precision micro-grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
     ctx.lineWidth = 1;
-    for (let i = 0; i <= state.size; i++) {
-      const p = pad + i * cellSize;
+    const gridSteps = 10;
+    for (let i = 0; i <= gridSteps; i++) {
+      const p = pad + (inner * i) / gridSteps;
       ctx.beginPath();
       ctx.moveTo(p, pad);
       ctx.lineTo(p, pad + inner);
@@ -304,516 +581,340 @@ export function buildLanternMazeView(host: LanternMazeHost): LanternMazeView {
       ctx.stroke();
     }
 
-    // Visited breadcrumb dots
-    for (const cell of state.cells) {
-      if (!cell.visited) continue;
-      if (cell.r === state.playerR && cell.c === state.playerC) continue;
-      const cx = pad + (cell.c + 0.5) * cellSize;
-      const cy = pad + (cell.r + 0.5) * cellSize;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(2, cellSize * 0.095), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Outer recessed tray border
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(pad - 1, pad - 1, inner + 2, inner + 2, 10);
+    ctx.stroke();
 
-    // Linked Brass Portals (counter-rotating rune rings)
-    if (state.portals) {
-      for (const pIdx of state.portals) {
-        const pr = Math.floor(pIdx / state.size);
-        const pc = pIdx % state.size;
-        const cx = pad + (pc + 0.5) * cellSize;
-        const cy = pad + (pr + 0.5) * cellSize;
+    // 2. Holes (Exit Hole & Trap Pits)
+    for (const h of state.holes) {
+      const hx = toPx(h.x);
+      const hy = toPx(h.y);
+      const hr = scalePx(h.r);
 
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.fillStyle = 'rgba(72, 169, 166, 0.2)';
+      if (h.kind === 'exit') {
+        const pulse = 1 + Math.sin(t * 3.8) * 0.07;
+        // Soft emerald ambient beacon
+        const glow = ctx.createRadialGradient(hx, hy, hr * 0.3, hx, hy, hr * 1.9 * pulse);
+        glow.addColorStop(0, 'rgba(16, 185, 129, 0.48)');
+        glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(0, 0, cellSize * 0.36, 0, Math.PI * 2);
+        ctx.arc(hx, hy, hr * 1.9 * pulse, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.rotate(t * 1.4);
-        ctx.strokeStyle = '#62C2BE';
-        ctx.lineWidth = 1.8;
+        // Deep concave exit socket
+        const holeGrad = ctx.createRadialGradient(hx + hr * 0.15, hy + hr * 0.15, hr * 0.1, hx, hy, hr);
+        holeGrad.addColorStop(0, '#020617');
+        holeGrad.addColorStop(0.72, '#064E3B');
+        holeGrad.addColorStop(1, '#10B981');
+        ctx.fillStyle = holeGrad;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp emerald + gold rim ring
+        ctx.strokeStyle = '#34D399';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.arc(0, 0, cellSize * 0.28, 0, Math.PI * 2);
+        ctx.arc(hx, hy, hr * 1.22, t * 0.8, t * 0.8 + Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
-
-        ctx.rotate(-t * 2.8);
-        ctx.strokeStyle = '#F6D169';
-        ctx.lineWidth = 1.4;
+      } else if (h.plugged) {
+        // Trap Pit permanently plugged by a Blocker Marble (safe to roll across!)
+        const capGrad = ctx.createRadialGradient(hx - hr * 0.25, hy - hr * 0.25, hr * 0.1, hx, hy, hr);
+        capGrad.addColorStop(0, '#94A3B8');
+        capGrad.addColorStop(0.65, '#475569');
+        capGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = capGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, cellSize * 0.14, 0, Math.PI * 2);
+        ctx.arc(hx, hy, hr * 0.96, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    // Oil Flasks (+8 Lantern Oil)
-    for (const fIdx of state.oilFlasks) {
-      const fr = Math.floor(fIdx / state.size);
-      const fc = fIdx % state.size;
-      const cx = pad + (fc + 0.5) * cellSize;
-      const cy = pad + (fr + 0.5) * cellSize + Math.sin(t * 3 + fIdx) * 1.2;
-      const r = cellSize * 0.22;
-
-      ctx.fillStyle = 'rgba(230, 145, 42, 0.24)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#EB9B34';
-      ctx.strokeStyle = '#FCE6B8';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 1.15);
-      ctx.quadraticCurveTo(cx + r * 1.05, cy + r * 0.1, cx, cy + r * 0.95);
-      ctx.quadraticCurveTo(cx - r * 1.05, cy + r * 0.1, cx, cy - r * 1.15);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Brass Keys (glinting bobbing gold key emblem)
-    for (const kIdx of state.keys) {
-      const kr = Math.floor(kIdx / state.size);
-      const kc = kIdx % state.size;
-      const cx = pad + (kc + 0.5) * cellSize;
-      const cy = pad + (kr + 0.5) * cellSize + Math.sin(t * 3.4 + kIdx) * 1.5;
-      const s = cellSize * 0.26;
-
-      ctx.fillStyle = 'rgba(246, 209, 105, 0.24)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, s * 1.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#F6D169';
-      ctx.fillStyle = '#DDA333';
-      ctx.lineWidth = Math.max(1.8, cellSize * 0.075);
-      ctx.lineCap = 'round';
-      // Key bow
-      ctx.beginPath();
-      ctx.arc(cx - s * 0.35, cy, s * 0.42, 0, Math.PI * 2);
-      ctx.stroke();
-      // Key shaft & teeth
-      ctx.beginPath();
-      ctx.moveTo(cx + s * 0.08, cy);
-      ctx.lineTo(cx + s * 0.95, cy);
-      ctx.moveTo(cx + s * 0.6, cy);
-      ctx.lineTo(cx + s * 0.6, cy + s * 0.38);
-      ctx.moveTo(cx + s * 0.9, cy);
-      ctx.lineTo(cx + s * 0.9, cy + s * 0.32);
-      ctx.stroke();
-    }
-
-    // Exit Gate (Crimson Padlocked -> Shimmering Gold Unlocked!)
-    const gateUnlocked = state.keysCollected >= state.keysTotal;
-    const ex = pad + (state.exitC + 0.5) * cellSize;
-    const ey = pad + (state.exitR + 0.5) * cellSize;
-    const pulse = 1 + Math.sin(t * 3.6) * 0.08;
-
-    ctx.fillStyle = gateUnlocked
-      ? 'rgba(246, 209, 105, 0.28)'
-      : 'rgba(224, 83, 74, 0.24)';
-    ctx.beginPath();
-    ctx.arc(ex, ey, cellSize * 0.38 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = gateUnlocked ? '#F6D169' : '#E0534A';
-    ctx.lineWidth = 2.1;
-    ctx.beginPath();
-    ctx.arc(ex, ey, cellSize * 0.27, 0, Math.PI * 2);
-    ctx.stroke();
-
-    if (gateUnlocked) {
-      ctx.fillStyle = '#FCF9F3';
-      ctx.beginPath();
-      ctx.moveTo(ex, ey - cellSize * 0.16);
-      ctx.lineTo(ex + cellSize * 0.14, ey);
-      ctx.lineTo(ex, ey + cellSize * 0.16);
-      ctx.lineTo(ex - cellSize * 0.14, ey);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      // Crisp miniature crimson padlock
-      const pw = cellSize * 0.22;
-      const ph = cellSize * 0.18;
-      ctx.fillStyle = '#E0534A';
-      ctx.fillRect(ex - pw / 2, ey - ph * 0.15, pw, ph);
-      ctx.strokeStyle = '#FCF9F3';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(ex, ey - ph * 0.2, pw * 0.32, Math.PI, 0);
-      ctx.stroke();
-    }
-
-    // Modern elevated rounded architectural block walls
-    const wallW = Math.max(3, Math.min(4.8, cellSize * 0.155));
-    const drawAllWalls = (ox: number, oy: number, color: string, width: number) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      for (const cell of state.cells) {
-        const x = pad + cell.c * cellSize + ox;
-        const y = pad + cell.r * cellSize + oy;
-        if (cell.walls.N) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + cellSize, y);
-        }
-        if (cell.walls.W) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x, y + cellSize);
-        }
-        if (cell.r === state.size - 1 && cell.walls.S) {
-          ctx.moveTo(x, y + cellSize);
-          ctx.lineTo(x + cellSize, y + cellSize);
-        }
-        if (cell.c === state.size - 1 && cell.walls.E) {
-          ctx.moveTo(x + cellSize, y);
-          ctx.lineTo(x + cellSize, y + cellSize);
-        }
-      }
-      ctx.stroke();
-    };
-
-    drawAllWalls(2, 2.8, 'rgba(2, 6, 23, 0.72)', wallW + 1.2);
-    drawAllWalls(0, 0, '#94A3B8', wallW);
-    drawAllWalls(-0.5, -0.6, 'rgba(248, 250, 252, 0.75)', Math.max(1.1, wallW * 0.34));
-
-    // Player coordinates (smoothly interpolated)
-    const px = pad + (visC + 0.5) * cellSize;
-    const py = pad + (visR + 0.5) * cellSize;
-
-    // Lantern Fog of War with breathing candlelight & drifting dust motes
-    if (state.lanternFog && !state.peeking && !state.levelCleared && !state.failed) {
-      const flicker = 1 + Math.sin(t * 6.2) * 0.03 + Math.cos(t * 11.4) * 0.015;
-      const oilRatio = Math.max(0.35, state.oilLeft / Math.max(1, state.maxOil));
-      const outerR = cellSize * (2.05 + oilRatio * 0.5) * flicker;
-      const innerR = cellSize * 0.72 * flicker;
-
-      const fog = ctx.createRadialGradient(px, py, innerR, px, py, outerR);
-      fog.addColorStop(0, 'rgba(10, 22, 17, 0)');
-      fog.addColorStop(0.58, 'rgba(10, 22, 17, 0.72)');
-      fog.addColorStop(1, 'rgba(9, 19, 14, 0.965)');
-      ctx.fillStyle = fog;
-      ctx.fillRect(-6, -6, cssSize + 12, cssSize + 12);
-
-      // Warm candlelight tint around player
-      const candle = ctx.createRadialGradient(px, py, 2, px, py, outerR * 0.75);
-      candle.addColorStop(0, 'rgba(246, 209, 105, 0.22)');
-      candle.addColorStop(1, 'rgba(246, 209, 105, 0)');
-      ctx.fillStyle = candle;
-      ctx.beginPath();
-      ctx.arc(px, py, outerR * 0.75, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Subtle floating dust motes inside lantern pool
-      for (const m of dustMotes) {
-        const ang = m.angle + t * m.speed;
-        const d = cellSize * m.dist;
-        const mx = px + Math.cos(ang) * d;
-        const my = py + Math.sin(ang * 0.85) * d;
-        const alpha = 0.25 + 0.25 * Math.sin(t * 2.4 + m.phase);
-        ctx.fillStyle = `rgba(252, 232, 178, ${alpha.toFixed(2)})`;
+      } else {
+        // Active open crimson Trap Pit
+        const pitGrad = ctx.createRadialGradient(hx + hr * 0.12, hy + hr * 0.12, hr * 0.1, hx, hy, hr);
+        pitGrad.addColorStop(0, '#020617');
+        pitGrad.addColorStop(0.72, '#450A0A');
+        pitGrad.addColorStop(1, '#EF4444');
+        ctx.fillStyle = pitGrad;
         ctx.beginPath();
-        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Elevated 3D Architectural Walls with tilt-shifted shadows
+    const shX = 2.5 + state.tiltX * 3.5;
+    const shY = 3.2 + state.tiltY * 3.5;
+    for (const w of state.walls) {
+      const wx = toPx(w.x);
+      const wy = toPx(w.y);
+      const ww = scalePx(w.w);
+      const wh = scalePx(w.h);
+      const rad = Math.min(7, ww * 0.4, wh * 0.4);
+
+      // Cast drop shadow
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+      ctx.beginPath();
+      ctx.roundRect(wx + shX, wy + shY, ww, wh, rad);
+      ctx.fill();
+
+      // Brushed slate-ceramic wall body
+      const wallGrad = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+      wallGrad.addColorStop(0, '#64748B');
+      wallGrad.addColorStop(0.45, '#475569');
+      wallGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = wallGrad;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, rad);
+      ctx.fill();
+
+      // Top highlight bevel
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(wx + 0.6, wy + 0.6, Math.max(1, ww - 1.2), Math.max(1, wh - 1.2), rad);
+      ctx.stroke();
+    }
+
+    // 4. Brass Bumper Pegs
+    for (const peg of state.bumpers) {
+      const px = toPx(peg.x);
+      const py = toPx(peg.y);
+      const pr = scalePx(peg.r);
+
+      if (peg.flash > 0.02) {
+        ctx.fillStyle = `rgba(251, 191, 36, ${peg.flash * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(px, py, pr * (1.45 + peg.flash * 0.4), 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Faint distant exit glint through the fog
-      const exitGlow = ctx.createRadialGradient(ex, ey, 1, ex, ey, cellSize * 0.85);
-      exitGlow.addColorStop(
-        0,
-        gateUnlocked ? 'rgba(246, 209, 105, 0.55)' : 'rgba(224, 83, 74, 0.42)',
-      );
-      exitGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = exitGlow;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
       ctx.beginPath();
-      ctx.arc(ex, ey, cellSize * 0.85, 0, Math.PI * 2);
+      ctx.arc(px + shX * 0.7, py + shY * 0.7, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pegGrad = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.1, px, py, pr);
+      pegGrad.addColorStop(0, peg.flash > 0.2 ? '#FEF3C7' : '#FDE68A');
+      pegGrad.addColorStop(0.55, '#F59E0B');
+      pegGrad.addColorStop(1, '#92400E');
+      ctx.fillStyle = pegGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Player sculpted brass lantern token (always crisp on top)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.beginPath();
-    ctx.arc(px + 1.5, py + 2, cellSize * 0.29, 0, Math.PI * 2);
-    ctx.fill();
+    // 5. Marbles (Blocker Marbles first, then Hero Marble on top)
+    for (const m of state.marbles) {
+      if (!m.active) continue;
+      if (m.kind === 'hero' && state.fellInTrap) continue;
 
-    ctx.fillStyle = '#E0534A';
-    ctx.strokeStyle = '#F6D169';
-    ctx.lineWidth = 2.2;
+      const mx = toPx(m.x);
+      const my = toPx(m.y);
+      const sinkScale = m.kind === 'hero' && state.levelCleared ? Math.max(0.18, 1 - state.sinkProgress * 0.82) : 1;
+      const mr = scalePx(m.r) * sinkScale;
+
+      // Dynamic cast shadow
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.56)';
+      ctx.beginPath();
+      ctx.arc(mx + shX * 0.85, my + shY * 0.85, mr * 0.98, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (m.kind === 'blocker') {
+        // Heavy Brushed Steel Blocker Marble
+        const bGrad = ctx.createRadialGradient(mx - mr * 0.34, my - mr * 0.34, mr * 0.1, mx, my, mr);
+        bGrad.addColorStop(0, '#E2E8F0');
+        bGrad.addColorStop(0.38, '#94A3B8');
+        bGrad.addColorStop(0.8, '#475569');
+        bGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark inlaid industrial ring to distinguish from Hero
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.58)';
+        ctx.lineWidth = Math.max(1.5, mr * 0.16);
+        ctx.beginPath();
+        ctx.arc(mx, my, mr * 0.55, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp specular glint
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(mx - mr * 0.32, my - mr * 0.34, mr * 0.22, mr * 0.13, -Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Glossy Coral-to-Gold Hero Marble
+        const heroGlow = ctx.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 1.8);
+        heroGlow.addColorStop(0, 'rgba(244, 63, 94, 0.42)');
+        heroGlow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = heroGlow;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const hGrad = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.08, mx, my, mr);
+        hGrad.addColorStop(0, '#FFF1F2');
+        hGrad.addColorStop(0.28, '#FB7185');
+        hGrad.addColorStop(0.68, '#E11D48');
+        hGrad.addColorStop(1, '#881337');
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Specular highlight dot
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(mx - mr * 0.32, my - mr * 0.32, mr * 0.25, mr * 0.15, -Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 6. Drag-to-tilt visual guide arrow while dragging
+    if (dragging && dragOrigin && dragCurrent) {
+      const rect = canvas.getBoundingClientRect();
+      const ox = dragOrigin.x - rect.left;
+      const oy = dragOrigin.y - rect.top;
+      const cx = dragCurrent.x - rect.left;
+      const cy = dragCurrent.y - rect.top;
+      const dist = Math.hypot(cx - ox, cy - oy);
+      if (dist > 6) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.88)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 7. Live Spirit-Level Tilt Indicator (top-right corner)
+    const lvR = 13;
+    const lvX = cssSize - pad - lvR - 6;
+    const lvY = pad + lvR + 6;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(px, py, cellSize * 0.28, 0, Math.PI * 2);
+    ctx.arc(lvX, lvY, lvR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#FCF9F3';
+    ctx.fillStyle = Math.hypot(state.tiltX, state.tiltY) > 0.08 ? '#38BDF8' : '#64748B';
     ctx.beginPath();
-    ctx.arc(px, py, cellSize * 0.1, 0, Math.PI * 2);
+    ctx.arc(lvX + state.tiltX * (lvR - 4.5), lvY + state.tiltY * (lvR - 4.5), 3.6, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  function animLoop(now: number): void {
+  function frame(nowMs: number): void {
     if (destroyed) return;
-    drawMaze(now);
-    rafId = window.requestAnimationFrame(animLoop);
-  }
+    if (lastFrameMs === 0) lastFrameMs = nowMs;
+    const dtSec = Math.min(0.04, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
 
-  function syncUi(statusOverride?: string): void {
-    elLevel.textContent = `${state.level} (${state.size}×${state.size})`;
-    elKeys.textContent = `${state.keysCollected}/${state.keysTotal}`;
-    elKeys.classList.toggle('accent', state.keysCollected < state.keysTotal);
-    elOil.textContent = String(state.oilLeft);
-    elOil.classList.toggle('accent', state.oilLeft <= 8 && !state.levelCleared);
-    elScore.textContent = String(state.score);
+    // Smoothly approach target tilt for tactile physical weight
+    const { tx, ty } = computeTargetTilt();
+    const smooth = Math.min(1, dtSec * 14);
+    state.tiltX += (tx - state.tiltX) * smooth;
+    state.tiltY += (ty - state.tiltY) * smooth;
+    if (Math.abs(state.tiltX) < 0.004 && tx === 0) state.tiltX = 0;
+    if (Math.abs(state.tiltY) < 0.004 && ty === 0) state.tiltY = 0;
 
-    peekBtn.disabled = !state.lanternFog || state.peeking || state.levelCleared || state.failed;
-    peekBtn.style.display = state.lanternFog ? '' : 'none';
+    const ev = stepMarblePhysics(state, dtSec);
 
-    if (statusOverride !== undefined) {
-      statusEl.textContent = statusOverride;
-    } else if (state.levelCleared) {
-      statusEl.textContent = `Exit unlocked & cleared in ${state.steps} steps (Par ${state.parSteps}) · ${state.score} pts`;
-    } else if (state.failed) {
-      statusEl.textContent = `Lantern oil exhausted — retry Level ${state.level} with a tighter route`;
-    } else if (state.peeking && state.lanternFog) {
-      statusEl.textContent = `Memorize the ${state.keysTotal === 1 ? 'Brass Key' : `${state.keysTotal} Brass Keys`} & route before the lantern dims…`;
-    } else if (state.keysCollected < state.keysTotal) {
-      const rem = state.keysTotal - state.keysCollected;
-      statusEl.textContent = `Collect ${rem} more Brass ${rem === 1 ? 'Key' : 'Keys'} to unlock the Exit Gate`;
-    } else {
-      statusEl.textContent = 'Exit Gate unlocked — head to the gilded bottom-right corner';
+    if (ev.marbleClack > 0 && nowMs - lastClackAt > 85) {
+      lastClackAt = nowMs;
+      host.sound.playFlip(MAZE_ACOUSTICS);
     }
-
-    actionsEl.innerHTML = '';
-    if (state.levelCleared) {
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'pill-btn primary';
-      nextBtn.textContent = `Next Labyrinth (Level ${state.level + 1})`;
-      nextBtn.addEventListener('click', () => startLevel(state.level + 1, state.score));
-      actionsEl.appendChild(nextBtn);
-    } else if (state.failed) {
-      const retryBtn = document.createElement('button');
-      retryBtn.type = 'button';
-      retryBtn.className = 'pill-btn primary';
-      retryBtn.innerHTML = `${icons.restart}<span>Retry Level ${state.level}</span>`;
-      retryBtn.addEventListener('click', () =>
-        startLevel(state.level, state.level === 1 ? 0 : state.score),
-      );
-      actionsEl.appendChild(retryBtn);
-    } else {
-      const restartBtn = document.createElement('button');
-      restartBtn.type = 'button';
-      restartBtn.className = 'pill-btn';
-      restartBtn.innerHTML = `${icons.restart}<span>New Maze</span>`;
-      restartBtn.addEventListener('click', () =>
-        startLevel(state.level, state.level === 1 ? 0 : state.score),
-      );
-      actionsEl.appendChild(restartBtn);
-    }
-  }
-
-  function startLevel(level: number, carryScore: number): void {
-    clearPeekTimer();
-    postBox.innerHTML = '';
-    startTimeMs = performance.now();
-    state = createLanternMazeState({ level, carryScore, lanternFog });
-    visR = state.playerR;
-    visC = state.playerC;
-    shakeMag = 0;
-    syncUi();
-
-    if (state.lanternFog) {
-      peekTimer = window.setTimeout(() => {
-        peekTimer = null;
-        state.peeking = false;
-        syncUi();
-      }, 3200);
-    }
-  }
-
-  function processMoveResult(res: MazeMoveResult): void {
-    if (!res.moved) {
-      shakeMag = 3.5;
+    if (ev.wallBump > 0.35 && nowMs - lastWallAt > 125) {
+      lastWallAt = nowMs;
+      shakeMag = Math.min(3.2, ev.wallBump * 2.8);
       host.sound.playWallBump();
-      if (res.hitLockedGate) {
-        const rem = state.keysTotal - state.keysCollected;
-        syncUi(`Gate locked — collect ${rem} more Brass ${rem === 1 ? 'Key' : 'Keys'} first`);
-      }
-      return;
     }
-
-    if (res.reachedExit) {
-      state.elapsedMs = Math.max(3000, performance.now() - startTimeMs);
-      host.sound.playComplete(MAZE_ACOUSTICS);
-      const isBest = state.score > host.data.lanternMazeBest;
-      if (isBest) {
-        host.data.lanternMazeBest = state.score;
-        host.onPersist();
-      }
-      host.celebrations.triggerVictoryBurst(['#14B8A6', '#FBBF24', '#38BDF8', '#10B981']);
+    if (ev.bumperHit) {
+      host.sound.playKeyPickup();
+    }
+    if (ev.trapPlugged) {
+      host.sound.playGateUnlock();
+      host.celebrations.triggerElementBurst(canvasFrame, ['#10B981', '#38BDF8', '#94A3B8'], 16);
       host.celebrations.showAchievement(
-        isBest
-          ? 'New Personal Best'
-          : state.steps <= state.parSteps
-            ? 'Perfect Par Run'
-            : `Labyrinth ${state.level} Cleared`,
-        `${state.steps} steps (Par ${state.parSteps}) · ${state.score} pts`,
-        '#14B8A6',
+        'Trap Pit Plugged',
+        'Blocker marble sealed the hazard (+18 pts)',
+        '#10B981',
       );
-      syncUi();
-      renderPostScore(state.score, state.elapsedMs);
-    } else if (res.outOfOil) {
+      statusEl.textContent = 'Trap pit sealed! You can now roll safely right over it.';
+      syncHud();
+    }
+    if (ev.fellInTrap) {
+      host.sound.playMismatch(MAZE_ACOUSTICS);
       shakeMag = 4.5;
-      host.sound.playWallBump();
+      statusEl.textContent = 'Your marble fell into a trap pit — plug pits with blocker marbles or roll around them.';
+      showTrapRetry();
+    }
+    if (ev.reachedExit) {
+      host.sound.playComplete(MAZE_ACOUSTICS);
+      host.celebrations.triggerVictoryBurst(['#10B981', '#F59E0B', '#F43F5E', '#38BDF8']);
+      host.celebrations.showAchievement(
+        `Level ${state.level} Cleared`,
+        `${state.title} · Total Score ${state.score} pts`,
+        '#10B981',
+      );
       if (state.score > host.data.lanternMazeBest) {
         host.data.lanternMazeBest = state.score;
         host.onPersist();
       }
-      syncUi();
-      if (state.score >= 12) {
-        renderPostScore(state.score, Math.max(3000, performance.now() - startTimeMs));
-      }
-    } else if (res.unlockedGate) {
-      host.sound.playGateUnlock();
-      host.celebrations.triggerElementBurst(canvasFrame, ['#FBBF24', '#10B981', '#FFFFFF'], 22);
-      host.celebrations.showAchievement('Exit Gate Unlocked', 'All Brass Keys collected — race to the exit', '#10B981');
-      syncUi('All Brass Keys collected — Exit Gate unlocked!');
-    } else if (res.pickedKey) {
-      host.sound.playKeyPickup();
-      host.celebrations.triggerElementBurst(canvasFrame, ['#FBBF24', '#F59E0B', '#FFFFFF'], 16);
-      syncUi();
-    } else if (res.warpedPortal) {
-      visR = state.playerR;
-      visC = state.playerC;
-      host.sound.playPortalWarp();
-      host.celebrations.triggerElementBurst(canvasFrame, ['#38BDF8', '#14B8A6', '#FBBF24'], 16);
-      syncUi('Warped through linked Brass Portal');
-    } else if (res.pickedOil) {
-      host.sound.playOilRefill();
-      host.celebrations.triggerElementBurst(canvasFrame, ['#F59E0B', '#FBBF24'], 12);
-      syncUi('Oil Flask collected · +8 Lantern Oil');
-    } else {
-      host.sound.playStep(state.steps);
-      syncUi();
+      statusEl.textContent = `Level ${state.level} cleared in ${formatElapsed(state.elapsedMs)}! Score: ${state.score} pts.`;
+      syncHud();
+      showLevelComplete();
+      renderPostScore(state.score, state.elapsedMs);
     }
+
+    syncHud();
+    drawBoard(nowMs);
+    rafId = window.requestAnimationFrame(frame);
   }
-
-  function handleMove(dir: Dir, glide: boolean): void {
-    if (state.levelCleared || state.failed) return;
-    host.sound.unlock();
-    processMoveResult(moveMazePlayer(state, dir, glide));
-  }
-
-  // Controls binding
-  fogBtn.addEventListener('click', () => {
-    lanternFog = !lanternFog;
-    fogBtn.classList.toggle('active', lanternFog);
-    fogBtn.setAttribute('aria-pressed', String(lanternFog));
-    fogBtn.innerHTML = `<span>Lantern Fog: ${lanternFog ? 'On' : 'Off'}</span>`;
-    startLevel(state.level, state.level === 1 ? 0 : state.score);
-  });
-
-  peekBtn.addEventListener('click', () => {
-    if (!state.lanternFog || state.peeking || state.levelCleared || state.failed) return;
-    host.sound.unlock();
-    host.sound.playOilRefill();
-    state.peeksUsed += 1;
-    state.peeking = true;
-    syncUi('Lantern flared — keys & walls illuminated briefly…');
-    clearPeekTimer();
-    peekTimer = window.setTimeout(() => {
-      peekTimer = null;
-      state.peeking = false;
-      syncUi();
-    }, 2100);
-  });
-
-  dpad.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      handleMove(btn.dataset.dir as Dir, true);
-    });
-  });
-
-  // Canvas swipe + direct corridor tap
-  canvas.addEventListener('pointerdown', (e) => {
-    if (state.levelCleared || state.failed) return;
-    dragStart = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!dragStart) return;
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    if (Math.hypot(dx, dy) < 22) return;
-    dragStart = null;
-    const dir: Dir =
-      Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : dy > 0 ? 'S' : 'N';
-    handleMove(dir, true);
-  });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!dragStart) return;
-    dragStart = null;
-    if (state.levelCleared || state.failed) return;
-    const rect = canvas.getBoundingClientRect();
-    const pad = 11;
-    const inner = rect.width - pad * 2;
-    const cellSize = inner / state.size;
-    const c = Math.floor((e.clientX - rect.left - pad) / cellSize);
-    const r = Math.floor((e.clientY - rect.top - pad) / cellSize);
-    if (
-      r >= 0 &&
-      r < state.size &&
-      c >= 0 &&
-      c < state.size &&
-      cellIndex(r, c, state.size) !== cellIndex(state.playerR, state.playerC, state.size)
-    ) {
-      host.sound.unlock();
-      processMoveResult(moveMazeTowardCell(state, r, c));
-    }
-  });
-  canvas.addEventListener('pointercancel', () => {
-    dragStart = null;
-  });
-
-  // Keyboard support (Arrows / WASD)
-  const onKeyDown = (e: KeyboardEvent) => {
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    const map: Record<string, Dir> = {
-      ArrowUp: 'N',
-      w: 'N',
-      W: 'N',
-      ArrowRight: 'E',
-      d: 'E',
-      D: 'E',
-      ArrowDown: 'S',
-      s: 'S',
-      S: 'S',
-      ArrowLeft: 'W',
-      a: 'W',
-      A: 'W',
-    };
-    const dir = map[e.key];
-    if (dir) {
-      e.preventDefault();
-      handleMove(dir, false);
-    }
-  };
-  window.addEventListener('keydown', onKeyDown);
 
   startLevel(1, 0);
-  rafId = window.requestAnimationFrame(animLoop);
+  rafId = window.requestAnimationFrame(frame);
 
   return {
     element: wrap,
     cleanup: () => {
       destroyed = true;
-      window.cancelAnimationFrame(rafId);
-      clearPeekTimer();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      setTiltSensor(false);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
     },
   };
 }
