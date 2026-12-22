@@ -1811,6 +1811,18 @@ function bootstrapGame(mount: HTMLElement): void {
     }
   });
 
+  // Tapping anywhere on a Home Screen game card (artwork, title, or body) launches that game
+  hubGamesGrid.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target || target.closest('button')) return;
+    const card = target.closest<HTMLElement>('.standalone-card');
+    const playBtn = card?.querySelector<HTMLButtonElement>('.standalone-play-btn');
+    if (playBtn) {
+      sound.playUiClick();
+      playBtn.click();
+    }
+  });
+
   // Bind UI buttons
   document.getElementById('d-home-btn')!.addEventListener('click', openHub);
   document.getElementById('d-hub-footer-btn')!.addEventListener('click', openHub);

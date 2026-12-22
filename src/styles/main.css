@@ -3930,6 +3930,7 @@ body::before {
 .standalone-card {
   --card-accent: #4f46e5;
   --card-tint: rgba(79, 70, 229, 0.1);
+  cursor: pointer;
   border-radius: 22px !important;
   padding: 16px 17px 18px !important;
   background: var(--hud-card) !important;
