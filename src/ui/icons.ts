@@ -127,14 +127,35 @@ export const icons = {
   </svg>`,
 
   artLanternMaze: `<svg class="hub-art" viewBox="0 0 112 76" fill="none" aria-hidden="true">
-    <rect x="16" y="6" width="80" height="64" rx="14" fill="#0F172A"/>
-    <rect x="24" y="14" width="64" height="48" rx="8" stroke="#334155" stroke-width="2"/>
-    <rect x="24" y="30" width="34" height="5" rx="2.5" fill="#64748B"/>
-    <rect x="54" y="45" width="34" height="5" rx="2.5" fill="#64748B"/>
-    <circle cx="77" cy="55" r="6" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
-    <circle cx="57" cy="37" r="5.5" fill="#94A3B8" stroke="#1E293B" stroke-width="1.6"/>
-    <circle cx="34" cy="22" r="5.2" fill="#F43F5E" stroke="#FDA4AF" stroke-width="1.4"/>
-    <circle cx="32.5" cy="20.5" r="1.4" fill="#FFFFFF"/>
+    <defs>
+      <linearGradient id="mmWood" x1="16" y1="6" x2="96" y2="70" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#5C3A21"/>
+        <stop offset="100%" stop-color="#2B180C"/>
+      </linearGradient>
+      <linearGradient id="mmMaple" x1="22" y1="12" x2="90" y2="64" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#E3C7A0"/>
+        <stop offset="100%" stop-color="#BC915E"/>
+      </linearGradient>
+      <radialGradient id="mmHero" cx="35%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#FFF1F2"/>
+        <stop offset="35%" stop-color="#FB7185"/>
+        <stop offset="100%" stop-color="#9F1239"/>
+      </radialGradient>
+      <radialGradient id="mmSteel" cx="32%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="45%" stop-color="#94A3B8"/>
+        <stop offset="100%" stop-color="#1E293B"/>
+      </radialGradient>
+    </defs>
+    <rect x="16" y="6" width="80" height="64" rx="14" fill="url(#mmWood)" stroke="#D97706" stroke-width="1.4" stroke-opacity="0.55"/>
+    <rect x="23" y="13" width="66" height="50" rx="8" fill="url(#mmMaple)" stroke="#78350F" stroke-width="1.2"/>
+    <rect x="23" y="29" width="35" height="6" rx="3" fill="#4A2B16" stroke="#FDE68A" stroke-width="0.9" stroke-opacity="0.5"/>
+    <rect x="54" y="45" width="35" height="6" rx="3" fill="#4A2B16" stroke="#FDE68A" stroke-width="0.9" stroke-opacity="0.5"/>
+    <circle cx="77" cy="55" r="6.4" fill="#064E3B" stroke="#F59E0B" stroke-width="2"/>
+    <circle cx="77" cy="55" r="3" fill="#34D399"/>
+    <circle cx="57" cy="37" r="5.6" fill="url(#mmSteel)"/>
+    <circle cx="34" cy="21" r="5.4" fill="url(#mmHero)"/>
+    <circle cx="32.2" cy="19.3" r="1.4" fill="#FFFFFF"/>
   </svg>`,
 
   artImprint: `<svg class="hub-art" viewBox="0 0 112 76" fill="none" aria-hidden="true">
